@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  Eye,
+  Download,
   ChevronLeft,
   ChevronRight,
   LogIn,
@@ -44,6 +46,8 @@ const ACTION_ICONS: Record<string, typeof LogIn> = {
   UPLOAD: Upload,
   RENEW: RefreshCw,
   SEND_REMINDER: Send,
+  VIEW_PRIVATE: Eye,
+  EXPORT: Download,
 };
 
 const ACTION_COLORS: Record<string, string> = {
@@ -57,6 +61,8 @@ const ACTION_COLORS: Record<string, string> = {
   UPLOAD: "text-accent bg-accent/5 border-accent/20",
   RENEW: "text-signal-soon bg-signal-soonBg border-signal-soonBorder",
   SEND_REMINDER: "text-ink bg-ink/5 border-ink/10",
+  VIEW_PRIVATE: "text-signal-soon bg-signal-soonBg border-signal-soonBorder",
+  EXPORT: "text-accent bg-accent/5 border-accent/20",
 };
 
 // Keep in sync with AuditEntityType / AuditAction in src/lib/audit.ts.
@@ -78,6 +84,7 @@ const ENTITY_TYPES = [
   "ProjectMonitoring",
   "Equipment",
   "Supervisor",
+  "Branch",
 ];
 const ACTIONS = [
   "LOGIN",
@@ -90,6 +97,8 @@ const ACTIONS = [
   "UPLOAD",
   "RENEW",
   "SEND_REMINDER",
+  "VIEW_PRIVATE",
+  "EXPORT",
 ];
 
 export function AuditLogViewer() {

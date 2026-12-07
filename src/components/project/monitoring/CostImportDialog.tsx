@@ -134,6 +134,23 @@ export function CostImportDialog({ projectId, packageId, label = "Impor Excel bi
                 </div>
               )}
 
+              {(() => {
+                const suspects = [...costNew.filter((c) => c.message), ...costDup.filter((c) => c.message && c.message !== "Sudah pernah diimpor")];
+                return suspects.length > 0 ? (
+                  <div>
+                    <p className="font-medium text-ink dark:text-slate-100 mb-1">Kemungkinan biaya ganda</p>
+                    <ul className="max-h-40 space-y-1 overflow-y-auto rounded border border-signal-soonBorder bg-signal-soonBg px-3 py-2 text-xs text-signal-soon">
+                      {suspects.slice(0, 100).map((c) => (
+                        <li key={c.row}>
+                          Baris {c.row}, {formatRupiah(c.amount, true)}: {c.message}
+                          {c.status === "DUPLICATE" ? " (dilewati)" : " (tetap diimpor)"}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null;
+              })()}
+
               {problems.length > 0 && (
                 <div>
                   <p className="font-medium text-ink dark:text-slate-100 mb-1">Baris bermasalah (tidak akan diimpor)</p>

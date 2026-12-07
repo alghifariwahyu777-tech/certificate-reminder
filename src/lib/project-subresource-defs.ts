@@ -133,6 +133,8 @@ export const expenseDef: SubresourceDef<typeof projectExpenseSchema> = {
   update: (id, data) => prisma.projectExpense.update({ where: { id }, data }),
   remove: (id) => prisma.projectExpense.delete({ where: { id } }),
   findOwner: (id) => prisma.projectExpense.findUnique({ where: { id }, select: { projectId: true } }),
+  // biaya dari dokumen Realisasi Biaya (RBO) diubah lewat dokumennya, agar satu data satu tempat
+  lockedReason: async (id) => ((await prisma.projectExpense.findUnique({ where: { id }, select: { costLineId: true } }))?.costLineId ? "Biaya ini berasal dari dokumen di menu Realisasi Biaya. Ubah atau batalkan lewat dokumennya." : null),
 };
 
 export const issueDef: SubresourceDef<typeof projectIssueSchema> = {

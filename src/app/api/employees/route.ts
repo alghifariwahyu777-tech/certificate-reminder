@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { withoutBranchScope } from "@/lib/branch-scope";
 import { getSession, requireArea } from "@/lib/auth";
 import { employeeSchema } from "@/lib/validations";
 import { logAudit } from "@/lib/audit";
+import { employeeData } from "@/lib/hr";
+import { withoutPrivate } from "@/lib/privacy";
 
 export async function GET() {
   const session = await getSession();
@@ -13,7 +16,7 @@ export async function GET() {
     include: { department: true, _count: { select: { certifications: true } } },
   });
 
-  return NextResponse.json({ employees });
+  return NextResponse.json({ employees: employees.map(withoutPrivate) });
 }
 
 export async function POST(request: NextRequest) {
@@ -30,21 +33,15 @@ export async function POST(request: NextRequest) {
   }
 
   if (parsed.data.employeeId) {
-    const duplicate = await prisma.employee.findUnique({ where: { employeeId: parsed.data.employeeId } });
+    // NPP unik di seluruh cabang
+    const duplicate = await withoutBranchScope(() => prisma.employee.findUnique({ where: { employeeId: parsed.data.employeeId! } }));
     if (duplicate) {
       return NextResponse.json({ message: "NIP/ID Pegawai ini sudah digunakan." }, { status: 409 });
     }
   }
 
   const employee = await prisma.employee.create({
-    data: {
-      name: parsed.data.name,
-      employeeId: parsed.data.employeeId || null,
-      position: parsed.data.position || null,
-      departmentId: parsed.data.departmentId || null,
-      email: parsed.data.email,
-      isActive: parsed.data.isActive,
-    },
+    data: employeeData(parsed.data),
     include: { department: true },
   });
 
@@ -57,5 +54,5 @@ export async function POST(request: NextRequest) {
     description: `Menambahkan personil "${employee.name}".`,
   });
 
-  return NextResponse.json({ employee }, { status: 201 });
+  return NextResponse.json({ employee: withoutPrivate(employee) }, { status: 201 });
 }

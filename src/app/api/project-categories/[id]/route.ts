@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { denyBranchUser } from "@/lib/branches";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { projectCategorySchema } from "@/lib/validations";
@@ -8,6 +9,8 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
   const params = await context.params;
   const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
+  const centralOnly = await denyBranchUser(auth.session.userId);
+  if (centralOnly) return centralOnly;
 
   const body = await request.json().catch(() => null);
   const parsed = projectCategorySchema.safeParse(body);
@@ -46,6 +49,8 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
   const params = await context.params;
   const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
+  const centralOnly = await denyBranchUser(auth.session.userId);
+  if (centralOnly) return centralOnly;
 
   const usageCount = await prisma.project.count({ where: { categoryId: params.id } });
   if (usageCount > 0) {

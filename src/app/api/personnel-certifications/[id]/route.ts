@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession, requireArea } from "@/lib/auth";
 import { personnelCertificationSchema } from "@/lib/validations";
 import { logAudit } from "@/lib/audit";
+import { certData, duplicateResponse } from "@/lib/brevet";
 
 export async function GET(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const params = await context.params;
@@ -32,19 +33,13 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     );
   }
 
+  const data = certData(parsed.data);
+  const dup = await duplicateResponse(data, params.id);
+  if (dup) return dup;
   const certification = await prisma.personnelCertification.update({
     where: { id: params.id },
     data: {
-      employeeId: parsed.data.employeeId,
-      categoryId: parsed.data.categoryId,
-      certificationName: parsed.data.certificationName,
-      certificationNumber: parsed.data.certificationNumber || null,
-      issuingBody: parsed.data.issuingBody || null,
-      issueDate: parsed.data.issueDate ? new Date(parsed.data.issueDate) : null,
-      validFrom: parsed.data.validFrom ? new Date(parsed.data.validFrom) : null,
-      expiryDate: new Date(parsed.data.expiryDate),
-      ccEmail: parsed.data.ccEmail || null,
-      notes: parsed.data.notes || null,
+      ...data,
       ...(parsed.data.fileUrl
         ? {
             fileUrl: parsed.data.fileUrl,
@@ -53,7 +48,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
           }
         : {}),
     },
-    include: { employee: true, category: true },
+    include: { employee: { select: { id: true, name: true, email: true, employeeId: true } }, category: true },
   });
 
   await logAudit({
@@ -79,10 +74,11 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
   });
   if (!certification) return NextResponse.json({ message: "Data tidak ditemukan." }, { status: 404 });
 
-  await prisma.personnelCertification.update({
-    where: { id: params.id },
-    data: { deletedAt: new Date() },
-  });
+  // Menghapus hasil perpanjangan mengembalikan data lama ke status berjalan (sumber: SIMOB bukaKembaliPerpanjangan)
+  await prisma.$transaction([
+    prisma.personnelCertification.update({ where: { id: params.id }, data: { deletedAt: new Date(), renewedFromId: null } }),
+    ...(certification.renewedFromId ? [prisma.personnelCertification.update({ where: { id: certification.renewedFromId }, data: { renewalStatus: null } })] : []),
+  ]);
 
   await logAudit({
     userId: auth.session.userId,

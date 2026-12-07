@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { withoutBranchScope } from "@/lib/branch-scope";
 import { getSession, projectDenied, requireAdmin, requireArea } from "@/lib/auth";
 import { projectSchema } from "@/lib/validations";
 import { logAudit } from "@/lib/audit";
@@ -38,7 +39,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
   }
 
   if (parsed.data.projectNumber !== project.projectNumber) {
-    const duplicate = await prisma.project.findUnique({ where: { projectNumber: parsed.data.projectNumber } });
+    const duplicate = await withoutBranchScope(() => prisma.project.findUnique({ where: { projectNumber: parsed.data.projectNumber } }));
     if (duplicate) {
       return NextResponse.json({ message: "Nomor project ini sudah dipakai." }, { status: 409 });
     }

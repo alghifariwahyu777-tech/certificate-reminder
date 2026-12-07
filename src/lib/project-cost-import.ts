@@ -251,9 +251,25 @@ export async function parseCostWorkbook(buffer: Buffer, opts: { restrictToProjec
           })
         : [];
       const existingSet = new Set(existing.map((e) => `${e.projectId}|${e.importKey}`));
-      preview.costs = candidates.map(({ projectId, key, ...c }) =>
-        key && projectId && existingSet.has(`${projectId}|${key}`) ? { ...c, status: "DUPLICATE" as const, message: "Sudah pernah diimpor" } : c
-      );
+      // Biaya yang sudah masuk lewat jalur lain (dokumen realisasi atau input manual): nomor bukti sama = dilewati,
+      // nominal sama dengan tanggal berdekatan = tetap diimpor tetapi diberi tanda untuk diperiksa.
+      const others = keyed.length
+        ? await prisma.projectExpense.findMany({
+            where: { projectId: { in: Array.from(new Set(keyed.map((c) => c.projectId as string))) }, importKey: null, amount: { in: keyed.map((c) => c.amount) } },
+            select: { projectId: true, amount: true, expenseDate: true, referenceNo: true, description: true },
+          })
+        : [];
+      const fmt = (d: Date) => d.toISOString().slice(0, 10).split("-").reverse().join("/");
+      preview.costs = candidates.map(({ projectId, key, ...c }) => {
+        if (key && projectId && existingSet.has(`${projectId}|${key}`)) return { ...c, status: "DUPLICATE" as const, message: "Sudah pernah diimpor" };
+        if (!projectId || c.status === "ERROR") return c;
+        const same = others.filter((o) => o.projectId === projectId && Math.round(Number(o.amount)) === Math.round(c.amount));
+        const byRef = c.referenceNo ? same.find((o) => o.referenceNo && o.referenceNo.toLowerCase() === c.referenceNo!.toLowerCase()) : undefined;
+        if (byRef) return { ...c, status: "DUPLICATE" as const, message: `Bukti ${byRef.referenceNo} sudah tercatat (${byRef.description})` };
+        const t = c.date ? new Date(c.date).getTime() : NaN;
+        const near = Number.isFinite(t) ? same.find((o) => Math.abs(o.expenseDate.getTime() - t) <= 7 * 86_400_000) : undefined;
+        return near ? { ...c, message: `Periksa: nominal sama dengan biaya ${fmt(near.expenseDate)} (${near.description})` } : c;
+      });
     }
   }
 

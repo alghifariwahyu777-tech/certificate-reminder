@@ -17,15 +17,40 @@ export type { ReminderEmailData } from "@/lib/email-template";
  * Gmail account (2,000/day on Google Workspace), and the sender always
  * shows as that Gmail address, not a company domain.
  */
+/**
+ * Alamat contoh (domain .test dan contoh.demo) tidak pernah dikirimi email:
+ * data contoh memakai alamat ini supaya pengingat tidak sampai ke orang sungguhan.
+ */
+export function isSampleAddress(address: string) {
+  return /(\.test|@contoh\.demo)\s*>?\s*$/i.test(address.trim());
+}
+
+function keepRealRecipients(v: unknown): string | undefined {
+  if (!v) return undefined;
+  const list = (Array.isArray(v) ? v.map(String) : String(v).split(",")).map((x) => x.trim()).filter(Boolean);
+  const real = list.filter((x) => !isSampleAddress(x));
+  return real.length ? real.join(", ") : undefined;
+}
+
 export function getTransporter() {
   const user = process.env.GMAIL_USER;
   const pass = process.env.GMAIL_APP_PASSWORD;
   if (!user || !pass) return null;
 
-  return nodemailer.createTransport({
+  const transport = nodemailer.createTransport({
     service: "gmail",
     auth: { user, pass },
   });
+  // Penerima beralamat contoh dibuang; bila tidak ada penerima nyata tersisa, email tidak dikirim.
+  const send = transport.sendMail.bind(transport);
+  transport.sendMail = (async (mail: nodemailer.SendMailOptions) => {
+    const to = keepRealRecipients(mail.to);
+    const cc = keepRealRecipients(mail.cc);
+    const bcc = keepRealRecipients(mail.bcc);
+    if (!to && !cc && !bcc) return { accepted: [], rejected: [], messageId: "sample-address-skipped" };
+    return send({ ...mail, to: to ?? cc ?? bcc, cc: to ? cc : undefined, bcc: to || cc ? bcc : undefined });
+  }) as typeof transport.sendMail;
+  return transport;
 }
 
 export type SendReminderResult =

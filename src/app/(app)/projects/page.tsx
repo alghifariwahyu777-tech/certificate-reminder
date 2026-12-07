@@ -22,7 +22,8 @@ function formatRupiah(value: number): string {
   );
 }
 
-export default async function ProjectsPage() {
+export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const { q } = await searchParams;
   const session = await getSession();
   const demo = await ensureDemoDataOnce();
   const [projects, categories, portfolio] = await Promise.all([
@@ -66,6 +67,7 @@ export default async function ProjectsPage() {
         </StatGrid>
 
         <ProjectListClient
+          initialSearch={q || ""}
           canManage={can(session?.role, "project")}
           canDelete={can(session?.role, "system")}
           extraActions={

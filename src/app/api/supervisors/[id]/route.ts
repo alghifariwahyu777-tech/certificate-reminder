@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { withoutBranchScope } from "@/lib/branch-scope";
+import { userBranchId } from "@/lib/branches";
 import { requireAdmin } from "@/lib/auth";
 import { supervisorSchema } from "@/lib/validations";
 import { logAudit } from "@/lib/audit";
@@ -18,9 +20,11 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     );
   }
 
-  const duplicate = await prisma.supervisor.findFirst({
-    where: { email: parsed.data.email, NOT: { id: params.id } },
-  });
+  const duplicate = await withoutBranchScope(() =>
+    prisma.supervisor.findFirst({ where: { email: parsed.data.email, NOT: { id: params.id } } })
+  );
+  const mine = await userBranchId(auth.session.userId);
+  const branchUpdate = mine ? {} : parsed.data.branchId === undefined ? {} : { branchId: parsed.data.branchId || null };
   if (duplicate) {
     return NextResponse.json({ message: "Email atasan ini sudah dipakai." }, { status: 409 });
   }
@@ -32,6 +36,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       email: parsed.data.email,
       position: parsed.data.position || null,
       isActive: parsed.data.isActive ?? true,
+      ...branchUpdate,
     },
   });
 

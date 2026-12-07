@@ -1,3 +1,6 @@
+import { nextContractNumber } from "@/lib/hr";
+import { ensureCoaMaster } from "@/lib/coa";
+import { saveCostDocument } from "@/lib/cost-docs";
 import { prisma } from "@/lib/prisma";
 import { standardShare } from "@/lib/project-monitoring-shared";
 import { getJakartaToday } from "@/lib/status";
@@ -483,7 +486,9 @@ export async function removeDemoData() {
   const empIds = emps.map((e) => e.id);
   await prisma.personnelCertification.deleteMany({ where: { employeeId: { in: empIds } } });
   await prisma.projectAssignment.deleteMany({ where: { employeeId: { in: empIds } } });
-  await prisma.employee.deleteMany({ where: { id: { in: empIds } } });
+  await prisma.employee.deleteMany({ where: { id: { in: empIds } } }); // kontrak, asesmen, coaching, MCU ikut terhapus
+  await prisma.costDocument.deleteMany({ where: { number: { startsWith: "DEMO-" } } });
+  await prisma.trainingRequest.deleteMany({ where: { trainingName: { endsWith: "(contoh)" } } });
   await prisma.projectCategory.deleteMany({ where: { OR: [{ name: DEMO_CATEGORY }, { name: { endsWith: DEMO_CATEGORY_SUFFIX } }], projects: { none: {} } } });
   await prisma.personnelCertificationCategory.deleteMany({ where: { name: DEMO_CERT_CATEGORY, certifications: { none: {} } } });
   return projects.length;
@@ -858,7 +863,96 @@ export async function fillDemoData(actor: string, budgetMs = 40000): Promise<Dem
       else throw e;
     }
   }
-  return { created, present: present.size, total: SCENARIOS.length, done: present.size >= SCENARIOS.length };
+  const done = present.size >= SCENARIOS.length;
+  if (done) await ensureDemoHr(today, basics.employees, actor);
+  return { created, present: present.size, total: SCENARIOS.length, done };
+}
+
+/**
+ * Contoh SDM, realisasi biaya, dan pengembangan untuk pegawai contoh: jenis pegawai, kontrak PTT
+ * (berakhir 20 hari, 50 hari, sudah berakhir, aman), asesmen, coaching, MCU, satu pengajuan pelatihan,
+ * satu UMK terbuka, dan satu PR. Dibuat sekali; ikut terhapus bersama pegawai contoh.
+ */
+async function ensureDemoHr(today: number, employees: string[], actor: string) {
+  // penanda: UMK contoh sudah ada berarti contoh SDM sudah pernah dibuat
+  if (await prisma.costDocument.count({ where: { number: "DEMO-UMK-01" } })) return;
+  const withContract = new Set((await prisma.employeeContract.findMany({ where: { employeeId: { in: employees } }, select: { employeeId: true } })).map((c) => c.employeeId));
+  const t = new Date(today);
+  const year = t.getUTCFullYear();
+  const quarter = Math.floor(t.getUTCMonth() / 3) + 1;
+  const project = await prisma.project.findFirst({ where: { projectNumber: { startsWith: DEMO_PREFIX }, status: "ONGOING" }, orderBy: { projectNumber: "asc" }, select: { id: true } });
+  // [indeks pegawai, jenis, bidang, tanggal masuk (hari lalu)]
+  const types: [number, string, string, number][] = [
+    [0, "PT", "Survei dan Pemetaan", 2400],
+    [1, "PT", "QHSE", 1800],
+    [2, "PTT Reguler", "Inspeksi", 700],
+    [3, "PTT Proyek", "Survei dan Pemetaan", 300],
+    [4, "PTT Reguler", "Inspeksi", 500],
+    [5, "PTT Proyek", "Laboratorium", 200],
+    [6, "PTT Reguler", "Keuangan", 60],
+    [7, "PT", "Operasional", 3000],
+  ];
+  for (const [i, type, field, joined] of types) {
+    await prisma.employee.update({
+      where: { id: employees[i] },
+      data: { employeeType: type, field, workUnit: "Operasional", joinDate: day(today - joined * DAY), projectId: type === "PTT Proyek" ? project?.id ?? null : null },
+    });
+  }
+  // kontrak: [indeks, mulai (hari lalu), berakhir (hari dari sekarang), upah]
+  const contracts: [number, number, number, number][] = [
+    [2, 345, 20, 4_800_000],
+    [3, 160, 50, 5_200_000],
+    [4, 375, -10, 4_600_000],
+    [5, 120, 240, 5_000_000],
+    [6, 60, 300, 4_500_000],
+  ];
+  for (const [i, from, to, wage] of contracts) {
+    if (withContract.has(employees[i])) continue;
+    const issue = day(today - from * DAY);
+    await prisma.employeeContract.create({
+      data: {
+        employeeId: employees[i],
+        contractType: "AWAL",
+        contractNumber: await nextContractNumber(issue, employees[i]),
+        issueDate: issue,
+        startDate: issue,
+        endDate: day(today + to * DAY),
+        position: PEOPLE[i][1],
+        projectId: types.find((x) => x[0] === i)?.[1] === "PTT Proyek" ? project?.id ?? null : null,
+        basicWage: wage,
+        attendanceAllowance: 400_000,
+        createdBy: `${actor} (contoh)`,
+      },
+    });
+  }
+  await prisma.employeeAssessment.createMany({
+    data: [
+      { employeeId: employees[2], assessmentDate: day(today - 700 * DAY), expiryDate: day(today + 30 * DAY), result: "Disarankan", institution: "Lembaga Psikologi Contoh", createdBy: actor },
+      { employeeId: employees[4], assessmentDate: day(today - 300 * DAY), expiryDate: day(today + 430 * DAY), result: "Disarankan", institution: "Lembaga Psikologi Contoh", createdBy: actor },
+    ],
+    skipDuplicates: true,
+  });
+  await prisma.employeeCoaching.createMany({
+    data: [0, 1, 7].map((i) => ({ employeeId: employees[i], year, quarter, coachingDate: day(today - 5 * DAY), coach: "Kepala Bidang", topic: "Target kinerja triwulan" })),
+    skipDuplicates: true,
+  });
+  await prisma.employeeMcu.createMany({
+    data: [0, 2, 3].map((i) => ({ employeeId: employees[i], year, mcuDate: day(today - 40 * DAY), packageName: "Paket Standar", result: "Fit", paymentStatus: i === 3 ? "Belum dibayar" : "Dibayar", budgetSource: i === 3 ? "Project" : "Cabang", projectId: i === 3 ? project?.id ?? null : null })),
+    skipDuplicates: true,
+  });
+  const lna = await prisma.trainingRequest.create({
+    data: { requestType: "BARU", trainingName: "Pelatihan Operator Drone Lanjutan (contoh)", trainingType: "Sertifikasi", businessIssue: "Kebutuhan pemetaan udara di project berjalan", neededBy: day(today + 45 * DAY), quota: 2, estimatedCost: 12_000_000, proposedVendor: "Lembaga Pelatihan Contoh", projectId: project?.id ?? null, requestedBy: actor },
+  });
+  await prisma.trainingParticipant.createMany({ data: [3, 5].map((i) => ({ requestId: lna.id, employeeId: employees[i] })) });
+  // realisasi biaya: satu UMK terbuka lewat seminggu dan satu PR ke project contoh
+  await prisma.costDocument.create({ data: { type: "UMK", number: "DEMO-UMK-01", docDate: day(today - 9 * DAY), period: t.toISOString().slice(0, 7), amount: 7_500_000, requester: PEOPLE[7][0], status: "TERBUKA", createdBy: actor } });
+  if (project) {
+    await ensureCoaMaster();
+    await saveCostDocument(
+      { type: "PR", number: "DEMO-PR-01", docDate: day(today - 3 * DAY).toISOString().slice(0, 10), vendor: "CV Contoh Sejahtera", amount: 3_250_000, confirmDuplicates: true, lines: [{ projectId: project.id, costCenter: "06", accountCode: "4302", amount: 3_250_000, description: "Sewa kendaraan survei (contoh)" }] },
+      { name: actor, role: "ADMIN" }
+    ).catch(() => undefined);
+  }
 }
 
 /** Creates the full demo set in one go (tests, scripts). */
@@ -914,6 +1008,13 @@ export type DemoSeedResult = { state: "exists" | "pending" | "removed" | "error"
  * it is not brought back automatically.
  */
 export async function ensureDemoDataOnce(): Promise<DemoSeedResult> {
+  // Data contoh lama (project DEMO-…) tidak lagi diisi otomatis; data contoh sekarang dimuat
+  // dari Pengaturan → Data contoh untuk uji coba (lib/sample-data.ts).
+  return { state: "exists" };
+}
+
+/** Pemeriksaan lama, disimpan untuk referensi. */
+export async function legacyDemoStatus(): Promise<DemoSeedResult> {
   try {
     const existing = await prisma.project.findMany({ where: { projectNumber: { startsWith: DEMO_PREFIX } }, select: { projectNumber: true, description: true } });
     const wanted = new Set(SCENARIOS.map((x) => x.no));

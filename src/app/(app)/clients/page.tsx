@@ -4,29 +4,50 @@ import { Navbar } from "@/components/layout/Navbar";
 import { ClientManager } from "@/components/client/ClientManager";
 import { PageBody } from "@/components/layout/PageBody";
 import { can } from "@/lib/permissions";
+import { getClientFeaturesEnabled } from "@/lib/features";
+
+/** Nama klien dicocokkan tanpa membedakan huruf besar-kecil dan spasi ganda. */
+const key = (v: string) => v.trim().replace(/\s+/g, " ").toLowerCase();
 
 export default async function ClientsPage() {
   const session = await getSession();
-  const clients = await prisma.client.findMany({
-    orderBy: { name: "asc" },
-    include: { _count: { select: { certificates: true } } },
-  });
+  const clientFeatures = await getClientFeaturesEnabled();
+  const [clients, projects] = await Promise.all([
+    prisma.client.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { certificates: true } } } }),
+    prisma.project.findMany({
+      where: { deletedAt: null, status: { not: "CANCELLED" } },
+      select: { clientName: true, projectName: true, status: true, contractValue: true, startDate: true, targetEndDate: true, createdAt: true },
+    }),
+  ]);
+  // riwayat kerja sama dari data project (pemberi kerja = nama klien)
+  const byClient = new Map<string, typeof projects>();
+  for (const p of projects) byClient.set(key(p.clientName), [...(byClient.get(key(p.clientName)) ?? []), p]);
 
   return (
     <>
-      <Navbar title="Klien" subtitle="Daftar klien pengguna jasa" adminName={session?.name || "Admin"} role={session?.role || "ADMIN"} />
+      <Navbar title="Daftar Klien" subtitle="Klien yang pernah dan sedang memakai jasa Sucofindo" adminName={session?.name || "Admin"} role={session?.role || "ADMIN"} />
       <PageBody>
         <ClientManager
           canManage={can(session?.role, "client")}
-          initialClients={clients.map((c) => ({
-            id: c.id,
-            name: c.name,
-            contactPerson: c.contactPerson,
-            email: c.email,
-            phone: c.phone,
-            address: c.address,
-            certificateCount: c._count.certificates,
-          }))}
+          showPortal={clientFeatures}
+          initialClients={clients.map((c) => {
+            const mine = (byClient.get(key(c.name)) ?? []).sort((a, b) => (b.startDate ?? b.createdAt).getTime() - (a.startDate ?? a.createdAt).getTime());
+            const years = mine.map((p) => (p.startDate ?? p.createdAt).getFullYear());
+            return {
+              id: c.id,
+              name: c.name,
+              contactPerson: c.contactPerson,
+              email: c.email,
+              phone: c.phone,
+              address: c.address,
+              certificateCount: c._count.certificates,
+              projectCount: mine.length,
+              ongoingCount: mine.filter((p) => p.status === "ONGOING").length,
+              totalValue: mine.reduce((a, p) => a + Number(p.contractValue ?? 0), 0),
+              since: years.length ? Math.min(...years) : null,
+              lastProject: mine[0]?.projectName ?? null,
+            };
+          })}
         />
       </PageBody>
     </>

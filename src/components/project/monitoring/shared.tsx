@@ -62,10 +62,12 @@ export function FileUploadField({
   onChange,
   label = "Lampiran (opsional)",
   uploadUrl = "/api/upload",
+  folder = "projects",
 }: {
   value: FileValue;
   onChange: (v: FileValue) => void;
   label?: string;
+  folder?: "projects" | "personnel" | "equipment" | "misc";
   /** PIC screens post to their own upload endpoint (/api/pic/upload or the link's). */
   uploadUrl?: string;
 }) {
@@ -83,7 +85,7 @@ export function FileUploadField({
     try {
       const fd = new FormData();
       fd.append("file", file);
-      fd.append("folder", "projects");
+      fd.append("folder", folder);
       const res = await fetch(uploadUrl, { method: "POST", body: fd });
       const body = await res.json();
       if (!res.ok) return setError(body.message || "Gagal mengunggah dokumen.");

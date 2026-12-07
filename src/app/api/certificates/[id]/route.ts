@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { withoutBranchScope } from "@/lib/branch-scope";
 import { getSession, requireArea } from "@/lib/auth";
 import { certificateSchema } from "@/lib/validations";
 import { normalizeCertificatePayload } from "@/lib/certificate-payload";
@@ -41,9 +42,9 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     );
   }
 
-  const duplicate = await prisma.certificate.findFirst({
+  const duplicate = await withoutBranchScope(() => prisma.certificate.findFirst({
     where: { certificateNumber: parsed.data.certificateNumber, NOT: { id: params.id } },
-  });
+  }));
   if (duplicate) {
     const message = duplicate.deletedAt
       ? "Nomor sertifikat ini sudah dipakai oleh sertifikat yang ada di Trash. Pulihkan atau hapus permanen sertifikat itu dulu."

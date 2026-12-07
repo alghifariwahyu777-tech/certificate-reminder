@@ -23,15 +23,27 @@ type UserItem = {
   role: string;
   isActive: boolean;
   createdAt: string;
+  branchId?: string | null;
 };
+
+type BranchOpt = { id: string; code: string; name: string };
 
 export function UserManager({
   currentUserId,
   initialUsers,
+  branches = [],
+  isCentral = true,
 }: {
   currentUserId: string;
   initialUsers: UserItem[];
+  branches?: BranchOpt[];
+  isCentral?: boolean;
 }) {
+  const branchName = (id?: string | null) => {
+    const b = branches.find((x) => x.id === id);
+    return b ? `${b.code}, ${b.name}` : "Pusat";
+  };
+  const showBranch = isCentral && branches.length > 0;
   const { showToast } = useToast();
   const [users, setUsers] = useState(initialUsers);
 
@@ -53,7 +65,7 @@ export function UserManager({
 
   function openAdd() {
     setServerError(null);
-    addForm.reset({ name: "", email: "", password: "", role: "VIEWER" });
+    addForm.reset({ name: "", email: "", password: "", role: "VIEWER", branchId: "" });
     setAddOpen(true);
   }
 
@@ -76,14 +88,14 @@ export function UserManager({
 
   function openEdit(user: UserItem) {
     setServerError(null);
-    editForm.reset({ name: user.name, role: user.role as Role, isActive: user.isActive, password: "" });
+    editForm.reset({ name: user.name, role: user.role as Role, isActive: user.isActive, password: "", branchId: user.branchId || "" });
     setEditTarget(user);
   }
 
   async function onEdit(data: UpdateUserInput) {
     if (!editTarget) return;
     setServerError(null);
-    const payload = { ...data, password: data.password || undefined };
+    const payload = { ...data, password: data.password || undefined, branchId: data.branchId || null };
     const res = await fetch(`/api/users/${editTarget.id}`, {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
@@ -153,7 +165,10 @@ export function UserManager({
                       </span>
                     )}
                   </div>
-                  <p className="text-xs text-slate-400 truncate">{user.email}</p>
+                  <p className="text-xs text-slate-400 truncate">
+                    {user.email}
+                    {showBranch && <span className="text-slate-500">, {branchName(user.branchId)}</span>}
+                  </p>
                 </div>
               </div>
               <div className="flex items-center gap-3 shrink-0">
@@ -185,7 +200,7 @@ export function UserManager({
       </Card>
 
       <Card>
-        <CardHead title="Hak akses per peran" description="Semua peran dapat melihat seluruh data. Perbedaannya ada pada data yang boleh diubah." />
+        <CardHead title="Hak akses per peran" description="Semua peran dapat melihat data cabangnya. Data pribadi pegawai (NIK, rekening, upah, kompensasi) hanya terbuka untuk Human Capital dan Admin, upah juga untuk Keuangan." />
         <div className="mt-2 overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
             <thead>
@@ -261,6 +276,20 @@ export function UserManager({
             </Select>
             <p className="mt-1 text-xs text-slate-500">{ROLE_DUTY[addRole as Role] ?? ""}</p>
           </div>
+          {showBranch && (
+            <div>
+              <Label htmlFor="add-branch">Cabang</Label>
+              <Select id="add-branch" disabled={false} {...addForm.register("branchId")}>
+                <option value="">Pusat (melihat semua cabang)</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.code}, {b.name}
+                  </option>
+                ))}
+              </Select>
+              <p className="mt-1 text-xs text-slate-500">Pengguna cabang hanya melihat dan mengubah data cabangnya.</p>
+            </div>
+          )}
           {serverError && (
             <Notice tone="danger">
               {serverError}
@@ -314,6 +343,20 @@ export function UserManager({
             </Select>
             <p className="mt-1 text-xs text-slate-500">{ROLE_DUTY[editRole as Role] ?? ""}</p>
           </div>
+          {showBranch && (
+            <div>
+              <Label htmlFor="edit-branch">Cabang</Label>
+              <Select id="edit-branch" disabled={editTarget?.id === currentUserId} {...editForm.register("branchId")}>
+                <option value="">Pusat (melihat semua cabang)</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.code}, {b.name}
+                  </option>
+                ))}
+              </Select>
+              <p className="mt-1 text-xs text-slate-500">Pengguna cabang hanya melihat dan mengubah data cabangnya.</p>
+            </div>
+          )}
           <label className="flex items-center gap-2 text-sm text-slate-600">
             <input
               type="checkbox"

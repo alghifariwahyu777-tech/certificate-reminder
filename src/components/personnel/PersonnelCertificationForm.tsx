@@ -30,10 +30,14 @@ export function PersonnelCertificationForm({
   employees,
   categories,
   initialData,
+  projects = [],
+  defaultEmployeeId,
 }: {
   employees: EmployeeLite[];
   categories: CategoryLite[];
   initialData?: PersonnelCertificationInput & { id: string };
+  projects?: { id: string; name: string; number: string }[];
+  defaultEmployeeId?: string;
 }) {
   const router = useRouter();
   const { showToast } = useToast();
@@ -52,6 +56,7 @@ export function PersonnelCertificationForm({
   const {
     register,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<PersonnelCertificationInput>({
     resolver: zodResolver(personnelCertificationSchema),
@@ -62,7 +67,7 @@ export function PersonnelCertificationForm({
           validFrom: toDateInputValue(initialData.validFrom),
           expiryDate: toDateInputValue(initialData.expiryDate),
         }
-      : { employeeId: "", categoryId: "" },
+      : { employeeId: defaultEmployeeId || "", categoryId: "", passStatus: "LULUS", isLifetime: false },
   });
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -183,9 +188,61 @@ export function PersonnelCertificationForm({
             </div>
             <div>
               <Label htmlFor="pc-expiry">Tanggal berakhir</Label>
-              <Input id="pc-expiry" type="date" {...register("expiryDate")} error={errors.expiryDate?.message} />
+              <Input id="pc-expiry" type="date" disabled={watch("isLifetime")} {...register("expiryDate")} error={errors.expiryDate?.message} />
             </div>
           </div>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+              <input type="checkbox" className="rounded border-slate-300" {...register("isLifetime")} />
+              Berlaku selamanya (tidak diingatkan)
+            </label>
+            <div className="flex items-center gap-2 text-sm">
+              <Label htmlFor="pc-pass" className="mb-0">Hasil</Label>
+              <Select id="pc-pass" className="w-36" {...register("passStatus")}>
+                <option value="LULUS">Lulus</option>
+                <option value="TIDAK_LULUS">Tidak lulus</option>
+              </Select>
+            </div>
+          </div>
+
+          <details className="rounded-lg border border-line px-4 py-3 dark:border-slate-800" open={!!(initialData?.cost || initialData?.projectId || initialData?.trainingType)}>
+            <summary className="cursor-pointer select-none text-sm font-medium text-ink dark:text-slate-200">Detail pelatihan dan biaya (opsional)</summary>
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <Label htmlFor="pc-type">Jenis pelatihan</Label>
+                <Input id="pc-type" list="pc-type-list" {...register("trainingType")} placeholder="Brevet, Sertifikasi kompetensi, Pelatihan" />
+                <datalist id="pc-type-list">
+                  <option value="Brevet" />
+                  <option value="Sertifikasi kompetensi" />
+                  <option value="Pelatihan" />
+                  <option value="Lisensi" />
+                </datalist>
+              </div>
+              <div>
+                <Label htmlFor="pc-porto">Portofolio</Label>
+                <Input id="pc-porto" {...register("portfolio")} />
+              </div>
+              <div>
+                <Label htmlFor="pc-cost">Biaya (Rp)</Label>
+                <Input id="pc-cost" inputMode="numeric" {...register("cost")} error={errors.cost?.message} />
+              </div>
+              <div>
+                <Label htmlFor="pc-inv">Nomor invoice</Label>
+                <Input id="pc-inv" {...register("invoiceNumber")} />
+              </div>
+              <div className="sm:col-span-2">
+                <Label htmlFor="pc-prj">Project yang membutuhkan / membiayai</Label>
+                <Select id="pc-prj" {...register("projectId")}>
+                  <option value="">Tidak terkait project</option>
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.number})
+                    </option>
+                  ))}
+                </Select>
+              </div>
+            </div>
+          </details>
 
           <div>
             <Label htmlFor="pc-notes">Catatan</Label>

@@ -3,8 +3,12 @@ import Link from "next/link";
 import { PortalLoginForm } from "@/components/portal/PortalLoginForm";
 import { PortalWhatsAppButton } from "@/components/portal/PortalWhatsAppButton";
 import { SucofindoLogo, SucofindoMark } from "@/components/brand/SucofindoLogo";
+import { getClientFeaturesEnabled } from "@/lib/features";
 
-export default function PortalLoginPage() {
+export const dynamic = "force-dynamic";
+
+export default async function PortalLoginPage() {
+  const open = await getClientFeaturesEnabled();
   return (
     <div className="min-h-screen flex bg-paper dark:bg-slate-950">
       <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-b from-[#1A5A8E] via-[#123F6B] to-[#0A2440] text-white flex-col justify-between p-12">
@@ -53,9 +57,15 @@ export default function PortalLoginPage() {
             Khusus klien pengguna jasa sertifikasi PT Sucofindo (Persero).
           </p>
 
-          <Suspense fallback={null}>
-            <PortalLoginForm />
-          </Suspense>
+          {open ? (
+            <Suspense fallback={null}>
+              <PortalLoginForm />
+            </Suspense>
+          ) : (
+            <p className="rounded-lg border border-line bg-white px-4 py-3 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+              Portal klien belum dibuka. Untuk informasi sertifikat, silakan hubungi cabang Sucofindo yang melayani Anda.
+            </p>
+          )}
 
           <p className="text-center text-sm text-slate-500 mt-6">
             Anda staf internal Sucofindo?{" "}

@@ -1,4 +1,5 @@
 import {
+  MapPin,
   Award,
   BookOpen,
   ListChecks,
@@ -26,6 +27,10 @@ import {
   Users2,
   UserSquare2,
   Wrench,
+  FileSignature,
+  Receipt,
+  BookMarked,
+  GraduationCap,
   type LucideIcon,
 } from "lucide-react";
 
@@ -42,6 +47,7 @@ export const ENTITY_ICON = {
   equipment: Wrench, // alat dan kalibrasi
   client: Building2,
   department: Building, // divisi
+  branch: MapPin, // cabang
   application: ClipboardList, // permohonan
   service: Layers, // layanan
   documentType: FileType,
@@ -62,6 +68,10 @@ export const ENTITY_ICON = {
   projectMonitoring: TrendingUp,
   tasks: ListChecks,
   guide: BookOpen,
+  contract: FileSignature,
+  costDoc: Receipt,
+  coa: BookMarked,
+  training: GraduationCap,
 } satisfies Record<string, LucideIcon>;
 
 /** Icon of each page, by its menu address. The page title shows the same icon as its menu item. */
@@ -71,7 +81,10 @@ export const PAGE_ICON: Record<string, LucideIcon> = {
   "/guide": ENTITY_ICON.guide,
   "/applications": ENTITY_ICON.application,
   "/departments": ENTITY_ICON.department,
+  "/branches": ENTITY_ICON.branch,
   "/employees": ENTITY_ICON.employee,
+  "/employees/contracts": ENTITY_ICON.contract,
+  "/employees/development": ENTITY_ICON.training,
   "/personnel-certifications": ENTITY_ICON.personnelCert,
   "/personnel-categories": ENTITY_ICON.category,
   "/personnel-email-template": ENTITY_ICON.emailTemplate,
@@ -86,6 +99,8 @@ export const PAGE_ICON: Record<string, LucideIcon> = {
   "/projects": ENTITY_ICON.project,
   "/projects/personnel": ENTITY_ICON.assignment,
   "/projects/weekly-report": ENTITY_ICON.weeklyReport,
+  "/projects/costs": ENTITY_ICON.costDoc,
+  "/projects/accounts": ENTITY_ICON.coa,
   "/project-categories": ENTITY_ICON.category,
   "/project-email-template": ENTITY_ICON.emailTemplate,
   "/equipment": ENTITY_ICON.equipment,
@@ -105,7 +120,7 @@ export const PAGE_ICON: Record<string, LucideIcon> = {
 export function pageIconFor(pathname: string): LucideIcon | null {
   // a single project's page belongs to Monitoring Project
   const m = pathname.match(/^\/projects\/([^/]+)/);
-  if (m && !["new", "dashboard", "personnel", "weekly-report"].includes(m[1])) return pathname.endsWith("/edit") ? ENTITY_ICON.project : ENTITY_ICON.projectMonitoring;
+  if (m && !["new", "dashboard", "personnel", "weekly-report", "costs", "accounts"].includes(m[1])) return pathname.endsWith("/edit") ? ENTITY_ICON.project : ENTITY_ICON.projectMonitoring;
   let best: string | null = null;
   for (const href of Object.keys(PAGE_ICON)) {
     if ((pathname === href || pathname.startsWith(href + "/")) && (!best || href.length > best.length)) best = href;

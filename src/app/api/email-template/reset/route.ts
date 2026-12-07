@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { denyBranchUser } from "@/lib/branches";
 import { prisma } from "@/lib/prisma";
 import { requireArea } from "@/lib/auth";
 import { DEFAULT_SUBJECT, DEFAULT_BODY_HTML, DEFAULT_SIMPLE_FIELDS } from "@/lib/email-template";
@@ -7,6 +8,8 @@ import { logAudit } from "@/lib/audit";
 export async function POST(request: NextRequest) {
   const auth = await requireArea("client");
   if ("error" in auth) return auth.error;
+  const centralOnly = await denyBranchUser(auth.session.userId);
+  if (centralOnly) return centralOnly;
 
   const body = await request.json().catch(() => ({}));
   const mode = body?.mode === "ADVANCED" ? "ADVANCED" : "SIMPLE";

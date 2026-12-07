@@ -24,6 +24,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { PageBody } from "@/components/layout/PageBody";
+import { getClientFeaturesEnabled } from "@/lib/features";
 
 type ReportCardDef = { type: ReportType; description: string; icon: typeof ShieldCheck };
 
@@ -114,6 +115,9 @@ function ReportCard({ report }: { report: ReportCardDef }) {
 
 export default async function ReportsPage() {
   const session = await getSession();
+  const clientFeatures = await getClientFeaturesEnabled();
+  // laporan sertifikat klien hanya bila fitur layanan klien aktif, dan diletakkan paling akhir
+  const sections = [...REPORT_SECTIONS.filter((x) => x.title !== "Sertifikat klien"), ...(clientFeatures ? REPORT_SECTIONS.filter((x) => x.title === "Sertifikat klien") : [])];
 
   return (
     <>
@@ -124,7 +128,7 @@ export default async function ReportsPage() {
         role={session?.role || "ADMIN"}
       />
       <PageBody>
-        {REPORT_SECTIONS.map((section) => (
+        {sections.map((section) => (
           <div key={section.title} className="space-y-3">
             <div className="flex items-center gap-3">
               <IconBox icon={section.icon} />

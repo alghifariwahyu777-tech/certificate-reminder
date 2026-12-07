@@ -303,6 +303,28 @@ export function generateWeeklyReportPdf(r: WeeklyReportData): Promise<Buffer> {
       { fontSize: 8.5 }
     );
 
+    // ------------------------------------------------------------ 3b. SDM, UMK, kalibrasi
+    const d = r.sdm;
+    if (d) {
+      section("SDM, UMK, dan pengajuan kalibrasi");
+      table(
+        [
+          { header: "Kategori", width: 150 },
+          { header: "Jumlah", width: 60, align: "right" },
+          { header: "Perlu tindakan", width: 70, align: "right" },
+          { header: "Keterangan", width: 215 },
+        ],
+        [
+          { cells: ["Kontrak PTT segera berakhir", String(d.contractsSoon.length), String(d.contractsExpired), `${d.contractsExpired} sudah berakhir, ${d.pttNoContract} PTT tanpa kontrak`], color: (i) => (i === 2 && d.contractsExpired ? HEALTH_COLOR.KRITIS : undefined) },
+          { cells: ["Asesmen psikologi", String(d.assessmentIssues), String(d.assessmentIssues), "Belum ada, akan habis, atau sudah habis"], color: (i) => (i === 2 && d.assessmentIssues ? HEALTH_COLOR.WASPADA : undefined) },
+          { cells: ["Kompensasi PTT", String(d.compensationPending), String(d.compensationPending), "Belum dibayar"] },
+          { cells: ["UMK terbuka", String(d.openUmk.length), String(d.lateUmk), "Belum diperjab lebih dari 7 hari"], color: (i) => (i === 2 && d.lateUmk ? HEALTH_COLOR.KRITIS : undefined) },
+          { cells: ["Pengajuan kalibrasi", String(d.calRequests.length), String(d.calStale), "Tidak bergerak lebih dari 7 hari"], color: (i) => (i === 2 && d.calStale ? HEALTH_COLOR.WASPADA : undefined) },
+        ],
+        { fontSize: 8.5 }
+      );
+    }
+
     // ------------------------------------------------------------ 4. project status
     // Page 1 is the executive summary (the one-minute read); details start on a fresh page.
     doc.addPage();
@@ -475,6 +497,38 @@ export function generateWeeklyReportPdf(r: WeeklyReportData): Promise<Buffer> {
         r.urgentEquipment.map((e, i) => ({
           cells: [String(i + 1), e.name, e.assetNumber || "-", e.pic, shortDate(Date.parse(e.nextDate)), e.days < 0 ? `Terlewat ${Math.abs(e.days)} hari` : `Dalam ${e.days} hari`],
           color: (x) => (x === 5 ? (e.days < 0 ? HEALTH_COLOR.KRITIS : HEALTH_COLOR.WASPADA) : undefined),
+        }))
+      );
+    }
+
+    if (d?.contractsSoon.length) {
+      section("Lampiran: kontrak PTT yang akan berakhir", 90);
+      table(
+        [
+          { header: "No", width: 22, align: "center" },
+          { header: "Pegawai", width: 140 },
+          { header: "Kontrak", width: 255 },
+          { header: "Sisa", width: 82 },
+        ],
+        d.contractsSoon.map((c, i) => ({
+          cells: [String(i + 1), c.name, c.detail, `${c.days} hari`],
+          color: (x) => (x === 3 ? (c.days <= 30 ? HEALTH_COLOR.KRITIS : HEALTH_COLOR.WASPADA) : undefined),
+        }))
+      );
+    }
+    if (d?.openUmk.length) {
+      section("Lampiran: UMK yang belum diperjab", 90);
+      table(
+        [
+          { header: "No", width: 22, align: "center" },
+          { header: "Nomor UMK", width: 110 },
+          { header: "Pemohon", width: 160 },
+          { header: "Nilai", width: 105, align: "right" },
+          { header: "Umur", width: 102 },
+        ],
+        d.openUmk.map((u, i) => ({
+          cells: [String(i + 1), u.number, u.requester, formatRupiah(u.amount, true), `${u.days} hari`],
+          color: (x) => (x === 4 && u.days > 7 ? HEALTH_COLOR.KRITIS : undefined),
         }))
       );
     }

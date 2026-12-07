@@ -15,13 +15,14 @@ export type CertWarning = { name: string; expiryDate: string; expired: boolean }
  * old, already-renewed record doesn't raise a false alarm.
  */
 export function certWarnings(
-  certs: { certificationName: string; expiryDate: Date; deletedAt: Date | null }[],
+  certs: { certificationName: string; expiryDate: Date | null; deletedAt: Date | null; isLifetime?: boolean; passStatus?: string; renewalStatus?: string | null }[],
   until: Date,
   today: Date
 ): CertWarning[] {
   const latest = new Map<string, { name: string; expiry: Date }>();
   for (const c of certs) {
-    if (c.deletedAt) continue;
+    // berlaku selamanya, tidak lulus, atau sudah diputuskan perpanjangannya: tidak memberi peringatan (sumber: SIMOB)
+    if (c.deletedAt || !c.expiryDate || c.isLifetime || c.passStatus === "TIDAK_LULUS" || c.renewalStatus === "DIPERPANJANG" || c.renewalStatus === "TIDAK_PERLU") continue;
     const key = c.certificationName.trim().toLowerCase();
     const cur = latest.get(key);
     if (!cur || c.expiryDate > cur.expiry) latest.set(key, { name: c.certificationName, expiry: c.expiryDate });
@@ -30,6 +31,24 @@ export function certWarnings(
     .filter((c) => c.expiry.getTime() <= until.getTime())
     .sort((a, b) => a.expiry.getTime() - b.expiry.getTime())
     .map((c) => ({ name: c.name, expiryDate: c.expiry.toISOString().slice(0, 10), expired: c.expiry.getTime() < today.getTime() }));
+}
+
+/**
+ * Kontrak PKWT yang berakhir sebelum penugasan selesai (sumber: SIMOB rekapKabid, akhirKontrakPegawaiHub_):
+ * ditampilkan bersama peringatan sertifikasi.
+ */
+export function contractWarning(
+  contracts: { contractType: string; endDate: Date }[],
+  employeeType: string,
+  until: Date,
+  today: Date
+): CertWarning[] {
+  if (employeeType !== "PTT Reguler" && employeeType !== "PTT Proyek") return [];
+  const periods = contracts.filter((c) => c.contractType !== "AMANDEMEN");
+  if (!periods.length) return [];
+  const end = periods.reduce((m, c) => (c.endDate > m ? c.endDate : m), periods[0].endDate);
+  if (end.getTime() > until.getTime()) return [];
+  return [{ name: "Kontrak PKWT", expiryDate: end.toISOString().slice(0, 10), expired: end.getTime() < today.getTime() }];
 }
 
 export type MappingRow = {
@@ -57,7 +76,8 @@ export async function getPersonnelMapping(includeIdle = false): Promise<MappingR
     where: { isActive: true, ...(includeIdle ? {} : { assignments: { some: { project: { deletedAt: null, status: "ONGOING" } } } }) },
     include: {
       department: { select: { name: true } },
-      certifications: { select: { certificationName: true, expiryDate: true, deletedAt: true } },
+      certifications: { select: { certificationName: true, expiryDate: true, deletedAt: true, isLifetime: true, passStatus: true, renewalStatus: true } },
+      contracts: { select: { contractType: true, endDate: true } },
       assignments: {
         where: { project: { deletedAt: null, status: "ONGOING" } },
         include: { project: { select: { id: true, projectNumber: true, projectName: true, startDate: true, targetEndDate: true } } },
@@ -87,7 +107,7 @@ export async function getPersonnelMapping(includeIdle = false): Promise<MappingR
         department: e.department?.name ?? null,
         activeProjects: new Set(assignments.map((a) => a.projectId)).size,
         assignments,
-        warnings: certWarnings(e.certifications, until, today),
+        warnings: [...contractWarning(e.contracts, e.employeeType, until, today), ...certWarnings(e.certifications, until, today)],
       };
     })
     .sort((a, b) => b.activeProjects - a.activeProjects || a.name.localeCompare(b.name));

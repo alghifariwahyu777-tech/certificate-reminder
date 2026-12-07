@@ -5,6 +5,7 @@ import { verifyPassword } from "@/lib/auth";
 import { loginSchema } from "@/lib/validations";
 import { logAudit } from "@/lib/audit";
 import { checkLoginRateLimit, recordFailedLogin, clearLoginAttempts } from "@/lib/rate-limit";
+import { getClientFeaturesEnabled } from "@/lib/features";
 
 function getClientIp(request: NextRequest): string {
   const forwarded = request.headers.get("x-forwarded-for");
@@ -13,6 +14,7 @@ function getClientIp(request: NextRequest): string {
 }
 
 export async function POST(request: NextRequest) {
+  if (!(await getClientFeaturesEnabled())) return NextResponse.json({ message: "Portal klien belum dibuka." }, { status: 403 });
   const body = await request.json().catch(() => null);
   const parsed = loginSchema.safeParse(body);
 

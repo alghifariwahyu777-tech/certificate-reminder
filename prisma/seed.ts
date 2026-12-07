@@ -78,7 +78,7 @@ async function main() {
   ];
   const clients: Record<string, string> = {};
   for (const c of clientData) {
-    const client = await prisma.client.upsert({ where: { name: c.name }, update: {}, create: c });
+    const client = (await prisma.client.findFirst({ where: { name: c.name } })) ?? (await prisma.client.create({ data: c }));
     clients[c.name] = client.id;
   }
 

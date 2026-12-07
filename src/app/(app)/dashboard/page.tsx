@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { RUNNING_CERT_WHERE } from "@/lib/brevet-shared";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { getDaysRemaining, getJakartaToday } from "@/lib/status";
@@ -11,9 +12,13 @@ import { ENTITY_ICON } from "@/lib/entity-icons";
 import { PageBody } from "@/components/layout/PageBody";
 import { Notice } from "@/components/ui/Notice";
 import { can } from "@/lib/permissions";
+import { StatCard, StatGrid } from "@/components/ui/Stat";
+import { buildWeeklySdm } from "@/lib/weekly-sdm";
+import { getClientFeaturesEnabled } from "@/lib/features";
 
 export default async function DashboardPage() {
   const session = await getSession();
+  const clientFeatures = await getClientFeaturesEnabled();
 
   // Date boundaries computed once and reused across every count query below,
   // so status ("Active"/"Expiring Soon"/"Expired") stays consistent with
@@ -80,13 +85,13 @@ export default async function DashboardPage() {
 
     // --- Personnel Certification ---
     prisma.personnelCertification.count({ where: notDeleted }),
-    prisma.personnelCertification.count({ where: { ...notDeleted, expiryDate: { lt: today } } }),
-    prisma.personnelCertification.count({ where: { ...notDeleted, expiryDate: { gte: today, lte: in30 } } }),
+    prisma.personnelCertification.count({ where: { ...RUNNING_CERT_WHERE, expiryDate: { lt: today } } }),
+    prisma.personnelCertification.count({ where: { ...RUNNING_CERT_WHERE, expiryDate: { gte: today, lte: in30 } } }),
     prisma.personnelCertification.findMany({
-      where: { ...notDeleted, expiryDate: { lte: in30 } },
+      where: { ...RUNNING_CERT_WHERE, expiryDate: { lte: in30 } },
       orderBy: { expiryDate: "asc" },
       take: 8,
-      include: { category: true, employee: true },
+      include: { category: true, employee: { select: { name: true } } },
     }),
 
     // --- Project (ONGOING only — completed/cancelled projects don't need attention) ---
@@ -173,9 +178,9 @@ export default async function DashboardPage() {
         return pending(rows, logs.map((l) => ({ id: l.certificateId, milestoneDays: l.milestoneDays })), (r) => r.expiryDate);
       })(),
       (async () => {
-        const rows = await prisma.personnelCertification.findMany({ where: { deletedAt: null, OR: milestoneWindow("expiryDate") }, select: { id: true, expiryDate: true } });
+        const rows = await prisma.personnelCertification.findMany({ where: { ...RUNNING_CERT_WHERE, OR: milestoneWindow("expiryDate") }, select: { id: true, expiryDate: true } });
         const logs = await prisma.emailLog.findMany({ where: { personnelCertificationId: { in: rows.map((c) => c.id) } }, select: { personnelCertificationId: true, milestoneDays: true } });
-        return pending(rows, logs.map((l) => ({ id: l.personnelCertificationId, milestoneDays: l.milestoneDays })), (r) => r.expiryDate);
+        return pending(rows, logs.map((l) => ({ id: l.personnelCertificationId, milestoneDays: l.milestoneDays })), (r) => r.expiryDate!);
       })(),
       (async () => {
         const rows = await prisma.project.findMany({ where: { deletedAt: null, status: "ONGOING", OR: milestoneWindow("targetEndDate") }, select: { id: true, targetEndDate: true } });
@@ -189,24 +194,47 @@ export default async function DashboardPage() {
       })(),
     ]);
 
-    pendingReminderCount = pendingCertificates + pendingPersonnel + pendingProjects + pendingEquipment;
+    pendingReminderCount = (clientFeatures ? pendingCertificates : 0) + pendingPersonnel + pendingProjects + pendingEquipment;
 
     const [logs, auditEntries] = await Promise.all([
       prisma.emailLog.findMany({
-        where: { certificateId: { not: null } },
+        where: clientFeatures ? undefined : { certificateId: null },
         orderBy: { sentAt: "desc" },
         take: 6,
-        include: { certificate: { select: { certificateNumber: true, certificateName: true } } },
+        include: {
+          certificate: { select: { certificateNumber: true, certificateName: true } },
+          personnelCertification: { select: { certificationName: true, employee: { select: { name: true } } } },
+          project: { select: { projectNumber: true, projectName: true } },
+          equipment: { select: { assetNumber: true, name: true } },
+        },
       }),
-      prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 6 }),
+      // admin cabang: hanya aktivitas pengguna cabangnya
+      prisma.user.findUnique({ where: { id: session!.userId }, select: { branchId: true } }).then(async (me) =>
+        prisma.auditLog.findMany({
+          where: me?.branchId ? { userId: { in: (await prisma.user.findMany({ where: { branchId: me.branchId }, select: { id: true } })).map((u) => u.id) } } : undefined,
+          orderBy: { createdAt: "desc" },
+          take: 6,
+        })
+      ),
     ]);
 
+    // satu daftar untuk semua jenis pengingat: sertifikat klien, brevet, project, alat
+    const nameOf = (l: (typeof logs)[number]): [string, string] | null =>
+      l.certificate
+        ? [l.certificate.certificateNumber, l.certificate.certificateName]
+        : l.personnelCertification
+          ? [l.personnelCertification.employee.name, l.personnelCertification.certificationName]
+          : l.project
+            ? [l.project.projectNumber, l.project.projectName]
+            : l.equipment
+              ? [l.equipment.assetNumber || "Alat", l.equipment.name]
+              : null;
     recentEmailLogs = logs
-      .filter((l) => l.certificate !== null)
+      .filter((l) => nameOf(l) !== null)
       .map((l) => ({
         id: l.id,
-        certificateNumber: l.certificate!.certificateNumber,
-        certificateName: l.certificate!.certificateName,
+        certificateNumber: nameOf(l)![0],
+        certificateName: nameOf(l)![1],
         milestoneDays: l.milestoneDays,
         status: l.status as "SENT" | "FAILED" | "SKIPPED",
         recipient: l.recipient,
@@ -248,8 +276,8 @@ export default async function DashboardPage() {
       title: c.certificationName,
       subtitle: c.certificationNumber || "-",
       secondary: `${c.employee.name}, ${c.category.name}`,
-      date: c.expiryDate.toISOString(),
-      daysRemaining: getDaysRemaining(c.expiryDate),
+      date: c.expiryDate!.toISOString(),
+      daysRemaining: getDaysRemaining(c.expiryDate!),
       detailHref: `/personnel-certifications/${c.id}`,
     })),
   };
@@ -289,13 +317,19 @@ export default async function DashboardPage() {
     })),
   };
 
+  // SDM, UMK, dan pengajuan kalibrasi (integrasi HC Hub, KOMPAS, Inventra)
+  const sdm = await buildWeeklySdm();
+  const contractAttention = sdm.contractsSoon.length + sdm.contractsExpired;
+
   // Per-domain breakdown for the cross-domain "Perlu Perhatian" banner —
   // each domain's own Expiring Soon + Expired count.
   const attentionBreakdown = [
-    { label: "Sertifikat klien", count: within30 + expired, href: "/certificate", icon: ENTITY_ICON.certificate },
-    { label: "Sertifikasi personil", count: personnelWithin30 + personnelExpired, href: "/personnel-certifications", icon: ENTITY_ICON.personnelCert },
     { label: "Project", count: projectWithin30 + projectExpired, href: "/projects/dashboard", icon: ENTITY_ICON.project },
+    { label: "Sertifikasi personil", count: personnelWithin30 + personnelExpired, href: "/personnel-certifications", icon: ENTITY_ICON.personnelCert },
     { label: "Kalibrasi alat", count: equipmentWithin30 + equipmentExpired, href: "/equipment", icon: ENTITY_ICON.equipment },
+    { label: "Kontrak PTT", count: contractAttention, href: "/employees/contracts", icon: ENTITY_ICON.contract },
+    { label: "UMK terlambat", count: sdm.lateUmk, href: "/projects/costs", icon: ENTITY_ICON.costDoc },
+    ...(clientFeatures ? [{ label: "Sertifikat klien", count: within30 + expired, href: "/certificate", icon: ENTITY_ICON.certificate }] : []),
   ].filter((d) => d.count > 0);
 
   return (
@@ -329,7 +363,25 @@ export default async function DashboardPage() {
           equipment={equipmentData}
           chartData={chartData}
           trendData={trendData}
+          showCertificate={clientFeatures}
         />
+
+        <section aria-label="SDM, UMK, dan pengajuan kalibrasi">
+          <h2 className="mb-2 text-[13px] font-semibold text-slate-500">SDM, UMK, dan pengajuan kalibrasi</h2>
+          <StatGrid cols={4}>
+            <StatCard icon={ENTITY_ICON.employee} label="Pegawai aktif" value={`${sdm.activeEmployees} orang`} sub={`${sdm.ptt} PTT${sdm.pttNoContract ? `, ${sdm.pttNoContract} belum punya kontrak` : ""}`} href="/employees" />
+            <StatCard
+              icon={ENTITY_ICON.contract}
+              label="Kontrak PTT"
+              tone={sdm.contractsExpired ? "bad" : sdm.contractsSoon.length ? "warn" : "good"}
+              value={`${sdm.contractsSoon.length} segera berakhir`}
+              sub={`${sdm.contractsExpired} sudah berakhir, ${sdm.compensationPending} kompensasi belum dibayar`}
+              href="/employees/contracts"
+            />
+            <StatCard icon={ENTITY_ICON.costDoc} label="UMK terbuka" tone={sdm.lateUmk ? "bad" : "default"} value={`${sdm.openUmk.length} UMK`} sub={sdm.lateUmk ? `${sdm.lateUmk} belum diperjab lebih dari 7 hari` : "Tidak ada yang terlambat"} href="/projects/costs" />
+            <StatCard icon={ENTITY_ICON.equipment} label="Pengajuan kalibrasi" tone={sdm.calStale ? "warn" : "default"} value={`${sdm.calRequests.length} berjalan`} sub={sdm.calStale ? `${sdm.calStale} tidak bergerak lebih dari 7 hari` : "Semua bergerak"} href="/equipment?tab=pengajuan" />
+          </StatGrid>
+        </section>
 
         {can(session?.role, "system") && (
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-[1fr_1.4fr]">

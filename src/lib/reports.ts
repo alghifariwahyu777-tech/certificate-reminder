@@ -1,3 +1,4 @@
+import { BREVET_LABEL, brevetStatus } from "@/lib/brevet-shared";
 import { prisma } from "@/lib/prisma";
 import { getCertificateStatus, getDaysRemaining } from "@/lib/status";
 import { APPLICATION_STATUS_LABELS } from "@/lib/application";
@@ -335,12 +336,8 @@ async function personnelCertificationsReport(): Promise<ReportTable> {
       c.category.name,
       c.certificationName,
       c.certificationNumber || "-",
-      c.expiryDate.toLocaleDateString("id-ID"),
-      getCertificateStatus(c.expiryDate) === "EXPIRED"
-        ? "Expired"
-        : getCertificateStatus(c.expiryDate) === "EXPIRING_SOON"
-          ? "Expiring Soon"
-          : "Active",
+      c.isLifetime ? "Berlaku selamanya" : c.expiryDate ? c.expiryDate.toLocaleDateString("id-ID") : "-",
+      BREVET_LABEL[brevetStatus(c).status],
     ]),
   };
 }

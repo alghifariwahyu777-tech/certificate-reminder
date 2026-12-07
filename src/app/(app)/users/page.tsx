@@ -5,16 +5,22 @@ import { Navbar } from "@/components/layout/Navbar";
 import { UserManager } from "@/components/user/UserManager";
 import { PageBody } from "@/components/layout/PageBody";
 import { can } from "@/lib/permissions";
+import { userBranchId } from "@/lib/branches";
 
 export default async function UsersPage() {
   const session = await getSession();
   if (!session) redirect("/login");
   if (!can(session.role, "system")) redirect("/dashboard");
 
-  const users = await prisma.user.findMany({
-    orderBy: { createdAt: "asc" },
-    select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true },
-  });
+  const mine = await userBranchId(session.userId);
+  const [users, branches] = await Promise.all([
+    prisma.user.findMany({
+      where: mine ? { branchId: mine } : undefined,
+      orderBy: { createdAt: "asc" },
+      select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true, branchId: true },
+    }),
+    prisma.branch.findMany({ where: { isActive: true }, orderBy: { code: "asc" }, select: { id: true, code: true, name: true } }),
+  ]);
 
   return (
     <>
@@ -23,6 +29,8 @@ export default async function UsersPage() {
         <UserManager
           currentUserId={session.userId}
           initialUsers={users.map((u) => ({ ...u, createdAt: u.createdAt.toISOString() }))}
+          branches={branches}
+          isCentral={!mine}
         />
       </PageBody>
     </>

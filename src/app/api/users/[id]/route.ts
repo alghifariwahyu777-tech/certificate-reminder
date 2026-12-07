@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin, hashPassword } from "@/lib/auth";
 import { updateUserSchema } from "@/lib/validations";
 import { logAudit } from "@/lib/audit";
+import { userBranchId } from "@/lib/branches";
+import { clearBranchCache } from "@/lib/branch-scope";
 
 export async function PUT(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const params = await context.params;
@@ -35,17 +37,30 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     }
   }
 
+  // Admin cabang hanya mengelola pengguna cabangnya dan tidak dapat memindahkan cabang
+  const mine = await userBranchId(auth.session.userId);
+  const target = await prisma.user.findUnique({ where: { id: params.id }, select: { branchId: true } });
+  if (!target) return NextResponse.json({ message: "Pengguna tidak ditemukan." }, { status: 404 });
+  if (mine && target.branchId !== mine) return NextResponse.json({ message: "Pengguna ini bukan dari cabang Anda." }, { status: 403 });
+  let branchId = mine ? mine : parsed.data.branchId === undefined ? target.branchId : parsed.data.branchId || null;
+  if (params.id === auth.session.userId) branchId = target.branchId; // cabang akun sendiri tidak diubah dari sini
+  if (branchId && !(await prisma.branch.findUnique({ where: { id: branchId } }))) {
+    return NextResponse.json({ message: "Cabang tidak ditemukan." }, { status: 400 });
+  }
+
   const user = await prisma.user.update({
     where: { id: params.id },
     data: {
       name: parsed.data.name,
       role: parsed.data.role,
       isActive: parsed.data.isActive,
+      branchId,
       ...(parsed.data.password ? { password: await hashPassword(parsed.data.password) } : {}),
     },
-    select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true },
+    select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true, branchId: true },
   });
 
+  clearBranchCache(user.id);
   await logAudit({
     userId: auth.session.userId,
     userName: auth.session.name,
@@ -68,6 +83,8 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
   }
 
   const targetUser = await prisma.user.findUnique({ where: { id: params.id } });
+  const mine = await userBranchId(auth.session.userId);
+  if (mine && targetUser?.branchId !== mine) return NextResponse.json({ message: "Pengguna ini bukan dari cabang Anda." }, { status: 403 });
   await prisma.user.delete({ where: { id: params.id } });
 
   await logAudit({

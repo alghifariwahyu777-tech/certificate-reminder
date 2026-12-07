@@ -14,7 +14,7 @@ import { buildCostCurve, buildProfitLoss, marginTimeline } from "@/lib/project-m
 import { prisma } from "@/lib/prisma";
 import { summarizeHse, toHseRecord } from "@/lib/project-hse";
 import { HsePanel } from "@/components/project/monitoring/HsePanel";
-import { certWarnings } from "@/lib/personnel-mapping";
+import { certWarnings, contractWarning } from "@/lib/personnel-mapping";
 import { TeamPanel } from "@/components/project/monitoring/TeamPanel";
 import { CloseoutPanel } from "@/components/project/monitoring/CloseoutPanel";
 import { MarginPanel } from "@/components/project/monitoring/MarginPanel";
@@ -71,7 +71,9 @@ export default async function ProjectDetailPage(context: { params: Promise<{ id:
       where: { id: { in: memberIds } },
       select: {
         id: true,
-        certifications: { select: { certificationName: true, expiryDate: true, deletedAt: true } },
+        employeeType: true,
+        certifications: { select: { certificationName: true, expiryDate: true, deletedAt: true, isLifetime: true, passStatus: true, renewalStatus: true } },
+        contracts: { select: { contractType: true, endDate: true } },
         assignments: { where: { project: { deletedAt: null, status: "ONGOING" } }, select: { projectId: true } },
       },
     }),
@@ -263,7 +265,7 @@ export default async function ProjectDetailPage(context: { params: Promise<{ id:
         endDate: d(a.endDate),
         notes: a.notes,
         activeProjects: new Set(det?.assignments.map((x) => x.projectId) ?? []).size,
-        warnings: project.status === "ONGOING" && det ? certWarnings(det.certifications, until, todayDate) : [],
+        warnings: project.status === "ONGOING" && det ? [...contractWarning(det.contracts, det.employeeType, until, todayDate), ...certWarnings(det.certifications, until, todayDate)] : [],
       };
     }),
     employees: employees.map((e) => ({ id: e.id, name: e.name, nip: e.employeeId, position: e.position })),

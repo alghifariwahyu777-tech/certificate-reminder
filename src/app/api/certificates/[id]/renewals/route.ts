@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { withoutBranchScope } from "@/lib/branch-scope";
 import { getSession, requireArea } from "@/lib/auth";
 import { renewalSchema } from "@/lib/validations";
 import { logAudit } from "@/lib/audit";
@@ -38,9 +39,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
 
   // Reject duplicate certificate number unless it's unchanged from current.
   if (parsed.data.newCertificateNumber !== certificate.certificateNumber) {
-    const duplicate = await prisma.certificate.findUnique({
+    const duplicate = await withoutBranchScope(() => prisma.certificate.findUnique({
       where: { certificateNumber: parsed.data.newCertificateNumber },
-    });
+    }));
     if (duplicate) {
       return NextResponse.json({ message: "Nomor sertifikat baru sudah digunakan." }, { status: 409 });
     }

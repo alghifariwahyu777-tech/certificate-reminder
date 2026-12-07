@@ -28,9 +28,9 @@ export const ROLE_DUTY: Record<Role, string> = {
   ADMIN: "Mengelola seluruh data, pengguna, dan pengaturan sistem.",
   MANAGEMENT: "Memantau seluruh data dan laporan mingguan, mengambil keputusan. Tidak mengubah data.",
   PM: "Mengelola seluruh project: data project, RAB, jadwal kegiatan, realisasi, biaya, termin, kendala, HSE, dan tim.",
-  QHSE: "Mengisi laporan HSE bulanan, mengelola risiko dan kendala di semua project, serta kalibrasi alat.",
-  HC: "Mengelola data karyawan dan sertifikasinya, serta penugasan personil ke project.",
-  FINANCE: "Mengelola termin, invoice, pembayaran, RAB, dan realisasi biaya semua project.",
+  QHSE: "Mengisi laporan HSE bulanan, mengelola risiko dan kendala di semua project, serta kalibrasi alat dan tindak lanjut pengajuan kalibrasi.",
+  HC: "Mengelola data pegawai, kontrak PKWT dan kompensasi, resign/PHK, sertifikasi, pelatihan, coaching, MCU, serta penugasan personil ke project.",
+  FINANCE: "Mengelola termin, invoice, pembayaran, RAB, dan realisasi biaya (UMK, PR, vendor, payroll PTT, SPPD) semua project.",
   VIEWER: "Hanya melihat dan mengunduh data.",
 };
 
@@ -49,7 +49,7 @@ export type Area =
 
 export const AREA_LABEL: Record<Area, string> = {
   client: "Sertifikat klien dan permohonan",
-  personnel: "Karyawan dan sertifikasi personil",
+  personnel: "Pegawai, kontrak, sertifikasi, dan pengembangan",
   equipment: "Kalibrasi alat",
   project: "Data, jadwal, dan progres project",
   projectCost: "RAB dan biaya project",

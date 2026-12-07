@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { getSession, requireArea } from "@/lib/auth";
 import { personnelCertificationSchema } from "@/lib/validations";
 import { logAudit } from "@/lib/audit";
+import { certData, duplicateResponse } from "@/lib/brevet";
 
 export async function GET() {
   const session = await getSession();
@@ -30,23 +31,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const data = certData(parsed.data);
+  const dup = await duplicateResponse(data);
+  if (dup) return dup;
   const certification = await prisma.personnelCertification.create({
-    data: {
-      employeeId: parsed.data.employeeId,
-      categoryId: parsed.data.categoryId,
-      certificationName: parsed.data.certificationName,
-      certificationNumber: parsed.data.certificationNumber || null,
-      issuingBody: parsed.data.issuingBody || null,
-      issueDate: parsed.data.issueDate ? new Date(parsed.data.issueDate) : null,
-      validFrom: parsed.data.validFrom ? new Date(parsed.data.validFrom) : null,
-      expiryDate: new Date(parsed.data.expiryDate),
-      ccEmail: parsed.data.ccEmail || null,
-      notes: parsed.data.notes || null,
-      fileUrl: parsed.data.fileUrl || null,
-      driveFileId: parsed.data.driveFileId || null,
-      fileMimeType: parsed.data.fileMimeType || null,
-    },
-    include: { employee: true, category: true },
+    data: { ...data, fileUrl: parsed.data.fileUrl || null, driveFileId: parsed.data.driveFileId || null, fileMimeType: parsed.data.fileMimeType || null },
+    include: { employee: { select: { id: true, name: true, email: true, employeeId: true } }, category: true },
   });
 
   await logAudit({

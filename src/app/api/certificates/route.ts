@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { withoutBranchScope } from "@/lib/branch-scope";
 import { getSession, requireArea } from "@/lib/auth";
 import { certificateSchema } from "@/lib/validations";
 import { getJakartaToday } from "@/lib/status";
@@ -107,9 +108,9 @@ export async function POST(request: NextRequest) {
   // soft-deleted rows — so this also catches numbers still held by a
   // certificate sitting in Trash, and tells the admin that explicitly
   // instead of surfacing a raw database constraint error.
-  const duplicate = await prisma.certificate.findUnique({
+  const duplicate = await withoutBranchScope(() => prisma.certificate.findUnique({
     where: { certificateNumber: parsed.data.certificateNumber },
-  });
+  }));
   if (duplicate) {
     const message = duplicate.deletedAt
       ? "Nomor sertifikat ini sudah dipakai oleh sertifikat yang ada di Trash. Pulihkan atau hapus permanen sertifikat itu dulu."

@@ -10,7 +10,9 @@ export type AuditAction =
   | "PERMANENT_DELETE"
   | "UPLOAD"
   | "RENEW"
-  | "SEND_REMINDER";
+  | "SEND_REMINDER"
+  | "VIEW_PRIVATE"
+  | "EXPORT";
 
 export type AuditEntityType =
   | "Certificate"
@@ -29,7 +31,9 @@ export type AuditEntityType =
   | "ProjectAddendum"
   | "ProjectMonitoring"
   | "Equipment"
-  | "Supervisor";
+  | "Supervisor"
+  | "Branch"
+  | "Settings";
 
 /**
  * Fire-and-forget audit trail write. Never throws — a logging failure

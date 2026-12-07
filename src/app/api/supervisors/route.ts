@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { withoutBranchScope } from "@/lib/branch-scope";
+import { userBranchId } from "@/lib/branches";
 import { getSession, requireAdmin } from "@/lib/auth";
 import { supervisorSchema } from "@/lib/validations";
 import { logAudit } from "@/lib/audit";
@@ -28,7 +30,10 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const existing = await prisma.supervisor.findUnique({ where: { email: parsed.data.email } });
+  const existing = await withoutBranchScope(() => prisma.supervisor.findUnique({ where: { email: parsed.data.email } }));
+  // pengguna cabang: atasan otomatis masuk cabangnya; pengguna pusat memilih (kosong = semua cabang)
+  const mine = await userBranchId(auth.session.userId);
+  const branchId = mine || parsed.data.branchId || null;
   if (existing) {
     return NextResponse.json({ message: "Email atasan ini sudah terdaftar." }, { status: 409 });
   }
@@ -39,6 +44,7 @@ export async function POST(request: NextRequest) {
       email: parsed.data.email,
       position: parsed.data.position || null,
       isActive: parsed.data.isActive ?? true,
+      branchId,
     },
   });
 

@@ -1,338 +1,179 @@
 "use client";
 
-import { SearchPopoverButton } from "@/components/ui/SearchPopoverButton";
-import { IconBox } from "@/components/ui/IconBox";
-import { ENTITY_ICON } from "@/lib/entity-icons";
-import { filterGroupClass, toolbarActionsClass, toolbarClass } from "@/components/ui/Toolbar";
 import { useMemo, useState } from "react";
-import { Plus, Pencil, Trash2, UserSquare2, Search, X, Check } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, FileSignature, FileSpreadsheet, Plus, UserCheck, UserX } from "lucide-react";
+import { EmployeeImport } from "@/components/hr/EmployeeImport";
 import { Card } from "@/components/ui/Card";
-import { Input, Label, Select } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
-import { Modal } from "@/components/ui/Modal";
+import { Select } from "@/components/ui/Input";
+import { StatCard, StatGrid } from "@/components/ui/Stat";
+import { SearchPopoverButton } from "@/components/ui/SearchPopoverButton";
 import { useToast } from "@/components/ui/Toast";
-import { Notice } from "@/components/ui/Notice";
+import { ENTITY_ICON } from "@/lib/entity-icons";
+import { SubTabs, fmtDate } from "@/components/project/monitoring/shared";
+import { EmployeeForm, EMPTY_EMPLOYEE, type Options } from "@/components/hr/EmployeeForm";
+import { LevelPill, Pill, TYPE_TONE } from "@/components/hr/ui";
+import { EMPLOYEE_TYPES } from "@/lib/hr-shared";
+import type { EmployeeRow } from "@/lib/hr-queries";
 
-type EmployeeItem = {
-  id: string;
-  name: string;
-  employeeId: string | null;
-  position: string | null;
-  departmentId: string | null;
-  departmentName: string | null;
-  email: string;
-  isActive: boolean;
-  certificationCount: number;
-};
+type TypeFilter = "" | (typeof EMPLOYEE_TYPES)[number];
 
-type FormState = {
-  name: string;
-  employeeId: string;
-  position: string;
-  departmentId: string;
-  email: string;
-  isActive: boolean;
-};
-
-const EMPTY_FORM: FormState = { name: "", employeeId: "", position: "", departmentId: "", email: "", isActive: true };
-
-export function EmployeeManager({
-  initialEmployees,
-  departments,
-  canManage = true,
-}: {
-  initialEmployees: EmployeeItem[];
-  departments: { id: string; name: string }[];
-  canManage?: boolean;
-}) {
+/** Database pegawai: satu daftar untuk semua jenis pegawai, klik baris untuk Detail Pegawai. */
+export function EmployeeManager({ rows, options, canManage = true }: { rows: EmployeeRow[]; options: Options; canManage?: boolean }) {
+  const router = useRouter();
   const { showToast } = useToast();
-  const [employees, setEmployees] = useState(initialEmployees);
-  const [search, setSearch] = useState("");
+  const [q, setQ] = useState("");
+  const [type, setType] = useState<TypeFilter>("");
+  const [status, setStatus] = useState<"aktif" | "nonaktif" | "semua">("aktif");
+  const [adding, setAdding] = useState(false);
+  const [importing, setImporting] = useState(false);
 
-  const [formOpen, setFormOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState<EmployeeItem | null>(null);
-  const [form, setForm] = useState<FormState>(EMPTY_FORM);
-  const [formError, setFormError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-
-  const [deleteTarget, setDeleteTarget] = useState<EmployeeItem | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const active = rows.filter((r) => r.isActive);
+  const ptt = active.filter((r) => r.needsContract);
+  const soon = ptt.filter((r) => r.contract && (r.contract.level === "H-60" || r.contract.level === "H-30")).length;
+  const ended = ptt.filter((r) => r.contract?.level === "Expired").length;
+  const noContract = ptt.filter((r) => !r.contract).length;
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return employees;
-    return employees.filter(
-      (e) =>
-        e.name.toLowerCase().includes(q) ||
-        e.email.toLowerCase().includes(q) ||
-        (e.employeeId || "").toLowerCase().includes(q) ||
-        (e.position || "").toLowerCase().includes(q)
+    const t = q.trim().toLowerCase();
+    return rows.filter(
+      (r) =>
+        (status === "semua" || (status === "aktif" ? r.isActive : !r.isActive)) &&
+        (!type || r.employeeType === type) &&
+        (!t || [r.name, r.npp || "", r.email, r.position || "", r.department || "", r.field || "", r.workUnit || "", r.projectName || ""].some((v) => v.toLowerCase().includes(t)))
     );
-  }, [employees, search]);
+  }, [rows, q, type, status]);
 
-  function openAdd() {
-    setEditTarget(null);
-    setForm(EMPTY_FORM);
-    setFormError(null);
-    setFormOpen(true);
-  }
-
-  function openEdit(emp: EmployeeItem) {
-    setEditTarget(emp);
-    setForm({
-      name: emp.name,
-      employeeId: emp.employeeId || "",
-      position: emp.position || "",
-      departmentId: emp.departmentId || "",
-      email: emp.email,
-      isActive: emp.isActive,
-    });
-    setFormError(null);
-    setFormOpen(true);
-  }
-
-  async function handleSave() {
-    setFormError(null);
-    if (!form.name.trim() || !form.email.trim()) {
-      setFormError("Nama dan email wajib diisi.");
-      return;
-    }
-    setSaving(true);
-    try {
-      const url = editTarget ? `/api/employees/${editTarget.id}` : "/api/employees";
-      const res = await fetch(url, {
-        method: editTarget ? "PUT" : "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: form.name.trim(),
-          employeeId: form.employeeId.trim() || undefined,
-          position: form.position.trim() || undefined,
-          departmentId: form.departmentId || undefined,
-          email: form.email.trim(),
-          isActive: form.isActive,
-        }),
-      });
-      const body = await res.json();
-      if (!res.ok) {
-        setFormError(body.message || "Gagal menyimpan data.");
-        return;
-      }
-
-      const dept = departments.find((d) => d.id === body.employee.departmentId);
-      const savedItem: EmployeeItem = {
-        id: body.employee.id,
-        name: body.employee.name,
-        employeeId: body.employee.employeeId,
-        position: body.employee.position,
-        departmentId: body.employee.departmentId,
-        departmentName: dept?.name || null,
-        email: body.employee.email,
-        isActive: body.employee.isActive,
-        certificationCount: editTarget?.certificationCount || 0,
-      };
-
-      setEmployees((prev) =>
-        editTarget
-          ? prev.map((e) => (e.id === editTarget.id ? savedItem : e)).sort((a, b) => a.name.localeCompare(b.name))
-          : [...prev, savedItem].sort((a, b) => a.name.localeCompare(b.name))
-      );
-      showToast(editTarget ? "Personil berhasil diperbarui." : "Personil berhasil ditambahkan.");
-      setFormOpen(false);
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function handleDelete() {
-    if (!deleteTarget) return;
-    setDeleteError(null);
-    setDeleting(true);
-    try {
-      const res = await fetch(`/api/employees/${deleteTarget.id}`, { method: "DELETE" });
-      if (!res.ok) {
-        const body = await res.json().catch(() => ({}));
-        setDeleteError(body.message || "Gagal menghapus personil.");
-        return;
-      }
-      setEmployees((prev) => prev.filter((e) => e.id !== deleteTarget.id));
-      showToast("Personil berhasil dihapus.");
-      setDeleteTarget(null);
-    } finally {
-      setDeleting(false);
-    }
-  }
+  // tampilkan cabang bila daftar berisi lebih dari satu cabang (pengguna pusat, semua cabang)
+  const showBranch = new Set(rows.map((r) => r.branchName)).size > 1;
+  const count = (k: TypeFilter) => rows.filter((r) => (status === "semua" || (status === "aktif" ? r.isActive : !r.isActive)) && (!k || r.employeeType === k)).length;
 
   return (
-    <div className="space-y-4">
-      <div className={toolbarClass}>
-        <div className={filterGroupClass}>
-          <div>
-            <SearchPopoverButton value={search} onChange={setSearch} label="Cari personil" placeholder="Nama, NIP, jabatan, atau email..." />
-          </div>
-        </div>
-        {canManage && (
-          <div className={toolbarActionsClass}>
-            <Button onClick={openAdd}>
-              <Plus className="h-4 w-4" />
-              Tambah personil
-            </Button>
-          </div>
-        )}
-      </div>
+    <div className="space-y-5">
+      <StatGrid cols={4}>
+        <StatCard icon={UserCheck} label="Pegawai aktif" value={`${active.length} orang`} sub={EMPLOYEE_TYPES.map((t) => `${active.filter((r) => r.employeeType === t).length} ${t}`).join(", ")} />
+        <StatCard icon={FileSignature} label="Kontrak segera berakhir" tone={soon ? "warn" : "good"} value={`${soon} orang`} sub="PTT dengan kontrak berakhir dalam 60 hari" href="/employees/contracts" />
+        <StatCard icon={AlertTriangle} label="Kontrak sudah berakhir" tone={ended ? "bad" : "good"} value={`${ended} orang`} sub="Masih aktif, perlu perpanjangan atau pemutusan" href="/employees/contracts" />
+        <StatCard icon={UserX} label="PTT tanpa kontrak" tone={noContract ? "warn" : "good"} value={`${noContract} orang`} sub="Belum ada kontrak tercatat, tidak bisa diingatkan" href="/employees/contracts" />
+      </StatGrid>
 
       <Card>
-        <div className="divide-y divide-slate-100">
-          {filtered.length === 0 && (
-            <p className="px-5 py-10 text-center text-sm text-slate-500">Belum ada personil yang cocok.</p>
-          )}
-          {filtered.map((emp) => (
-            <div key={emp.id} className="flex items-center justify-between px-5 py-3.5 gap-3">
-              <div className="flex items-center gap-3 min-w-0">
-                <IconBox icon={ENTITY_ICON.employee} />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-medium text-ink truncate">{emp.name}</p>
-                    {!emp.isActive && (
-                      <span className="stamp-badge text-slate-500 bg-slate-100 border-slate-200 shrink-0">
-                        Nonaktif
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-xs text-slate-400 truncate">
-                    {emp.position || "-"}
-                    {emp.departmentName ? `, ${emp.departmentName}` : ""}, {emp.email}
-                  </p>
-                </div>
-              </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <span className="text-xs text-slate-400 font-mono hidden sm:inline">
-                  {emp.certificationCount} sertifikasi
-                </span>
-                {canManage && (
-                  <div className="flex items-center gap-1">
-                    <button
-                      onClick={() => openEdit(emp)}
-                      className="p-1.5 rounded hover:bg-slate-100 text-slate-500 hover:text-accent"
-                      aria-label="Ubah personil"
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </button>
-                    <button
-                      onClick={() => {
-                        setDeleteTarget(emp);
-                        setDeleteError(null);
-                      }}
-                      className="p-1.5 rounded hover:bg-signal-expiredBg text-slate-500 hover:text-signal-expired"
-                      aria-label="Hapus personil"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                )}
-              </div>
+        <div className="flex flex-col gap-3 border-b border-line px-4 py-3 lg:flex-row lg:items-center dark:border-slate-800">
+          <SubTabs<TypeFilter>
+            items={[{ key: "", label: `Semua ${count("")}` }, ...EMPLOYEE_TYPES.map((t) => ({ key: t as TypeFilter, label: `${t} ${count(t)}` }))]}
+            value={type}
+            onChange={setType}
+          />
+          <div className="flex flex-1 flex-wrap items-center gap-3 lg:justify-end">
+            <div className="w-40">
+              <Select aria-label="Status pegawai" value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
+                <option value="aktif">Aktif</option>
+                <option value="nonaktif">Nonaktif</option>
+                <option value="semua">Semua status</option>
+              </Select>
             </div>
-          ))}
+            <div className="w-full sm:w-60">
+              <SearchPopoverButton value={q} onChange={setQ} label="Cari pegawai" placeholder="Nama, NPP, jabatan, bidang, project" />
+            </div>
+            {canManage && (
+              <Button variant="outline" onClick={() => setImporting(true)}>
+                <FileSpreadsheet className="h-4 w-4" />
+                Impor Excel
+              </Button>
+            )}
+            {canManage && (
+              <Button onClick={() => setAdding(true)}>
+                <Plus className="h-4 w-4" />
+                Tambah pegawai
+              </Button>
+            )}
+          </div>
         </div>
+
+        {filtered.length === 0 ? (
+          <p className="px-5 py-12 text-center text-sm text-slate-500">
+            {rows.length === 0 ? "Belum ada pegawai. Tambahkan pegawai pertama, atau impor sekaligus lewat Impor Excel." : "Tidak ada pegawai yang cocok dengan filter."}
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="th-row">
+                  <th className="py-2.5 pl-5 pr-3 font-semibold">Pegawai</th>
+                  <th className="px-3 py-2.5 font-semibold">Jenis</th>
+                  <th className="px-3 py-2.5 font-semibold">Penempatan</th>
+                  <th className="px-3 py-2.5 font-semibold">Kontrak</th>
+                  <th className="py-2.5 pl-3 pr-5 text-right font-semibold">Sertifikasi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {filtered.map((r) => (
+                  <tr
+                    key={r.id}
+                    onClick={() => router.push(`/employees/${r.id}`)}
+                    className="cursor-pointer border-b border-line/70 align-top last:border-0 hover:bg-slate-50 dark:border-slate-800/60 dark:hover:bg-slate-800/40"
+                  >
+                    <td className="min-w-[13rem] py-3 pl-5 pr-3">
+                      <Link href={`/employees/${r.id}`} onClick={(e) => e.stopPropagation()} className="font-semibold text-ink hover:text-accent hover:underline dark:text-slate-100">
+                        {r.name}
+                      </Link>
+                      <p className="text-[12.5px] text-slate-500">{[r.npp, r.position].filter(Boolean).join(", ") || r.email}</p>
+                      {!r.isActive && <Pill tone="muted" className="mt-1">Nonaktif</Pill>}
+                      {r.pendingTermination && (
+                        <Pill tone="warn" className="mt-1">
+                          {r.pendingTermination.type} {fmtDate(r.pendingTermination.date)}
+                        </Pill>
+                      )}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-3">
+                      <Pill tone={TYPE_TONE[r.employeeType] || "muted"}>{r.employeeType}</Pill>
+                    </td>
+                    <td className="min-w-[12rem] px-3 py-3 text-[13px] text-slate-600 dark:text-slate-300">
+                      {r.projectName ? <p className="font-medium text-ink dark:text-slate-100">{r.projectName}</p> : null}
+                      <p className="text-[12.5px] text-slate-500">{[r.field, r.workUnit, r.department].filter(Boolean).join(", ") || "-"}</p>
+                      {showBranch && <p className="text-[12px] text-slate-400">{r.branchName || "Tanpa cabang"}</p>}
+                    </td>
+                    <td className="min-w-[11rem] px-3 py-3">
+                      {!r.needsContract ? (
+                        <span className="text-[12.5px] text-slate-400">Tidak memakai PKWT</span>
+                      ) : r.contract ? (
+                        <div className="space-y-1">
+                          <LevelPill level={r.contract.level} days={r.contract.days} date={fmtDate(r.contract.end)} />
+                          <p className="text-[12px] text-slate-500">s.d. {fmtDate(r.contract.end)}</p>
+                        </div>
+                      ) : (
+                        <Pill tone="warn">Belum ada kontrak</Pill>
+                      )}
+                      {r.assessment && r.assessment.level !== "Aktif" && (
+                        <p className="mt-1 text-[12px] text-signal-soon">Asesmen: {r.assessment.level === "Belum Ada" ? "belum ada" : r.assessment.level}</p>
+                      )}
+                    </td>
+                    <td className="py-3 pl-3 pr-5 text-right font-mono text-[12.5px] text-slate-500">{r.certCount}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </Card>
 
-      <Modal isOpen={formOpen} onClose={() => setFormOpen(false)} title={editTarget ? "Ubah personil" : "Tambah personil"}>
-        <div className="space-y-4">
-          <div>
-            <Label htmlFor="emp-name">Nama lengkap</Label>
-            <Input id="emp-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Label htmlFor="emp-id">NIP / ID pegawai</Label>
-              <Input
-                id="emp-id"
-                value={form.employeeId}
-                onChange={(e) => setForm({ ...form, employeeId: e.target.value })}
-              />
-            </div>
-            <div>
-              <Label htmlFor="emp-position">Jabatan</Label>
-              <Input
-                id="emp-position"
-                value={form.position}
-                onChange={(e) => setForm({ ...form, position: e.target.value })}
-              />
-            </div>
-          </div>
-          <div>
-            <Label htmlFor="emp-department">Divisi</Label>
-            <Select
-              id="emp-department"
-              value={form.departmentId}
-              onChange={(e) => setForm({ ...form, departmentId: e.target.value })}
-            >
-              <option value="">Tidak ditentukan</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="emp-email">Email</Label>
-            <Input
-              id="emp-email"
-              type="email"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-              placeholder="nama@sucofindo.co.id"
-            />
-            <p className="text-xs text-slate-400 mt-1">Pengingat sertifikasi dikirim ke email ini.</p>
-          </div>
-          <label className="flex items-center gap-2 text-sm text-slate-600">
-            <input
-              type="checkbox"
-              checked={form.isActive}
-              onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-              className="rounded border-slate-300"
-            />
-            Personil aktif (nonaktifkan untuk menghentikan reminder tanpa menghapus data)
-          </label>
-
-          {formError && (
-            <Notice tone="danger">
-              {formError}
-            </Notice>
-          )}
-
-          <div className="flex justify-end gap-2 pt-1">
-            <Button variant="outline" onClick={() => setFormOpen(false)}>
-              <X className="h-4 w-4" />
-              Batal
-            </Button>
-            <Button isLoading={saving} onClick={handleSave}>
-              <Check className="h-4 w-4" />
-              Simpan
-            </Button>
-          </div>
-        </div>
-      </Modal>
-
-      <Modal isOpen={!!deleteTarget} onClose={() => setDeleteTarget(null)} title="Hapus personil">
-        <p className="text-sm text-slate-600">
-          Apakah Anda yakin ingin menghapus personil <strong className="text-ink">{deleteTarget?.name}</strong>?
-        </p>
-        {deleteError && (
-          <Notice tone="danger" className="mt-3">
-            {deleteError}
-          </Notice>
-        )}
-        <div className="flex justify-end gap-2 mt-5">
-          <Button variant="outline" onClick={() => setDeleteTarget(null)}>
-            Batal
-          </Button>
-          <Button variant="danger" isLoading={deleting} onClick={handleDelete}>
-            Hapus
-          </Button>
-        </div>
-      </Modal>
+      {importing && <EmployeeImport onClose={() => setImporting(false)} />}
+      {adding && (
+        <EmployeeForm
+          initial={EMPTY_EMPLOYEE}
+          options={options}
+          onClose={() => setAdding(false)}
+          onSaved={(e) => {
+            setAdding(false);
+            showToast("Pegawai berhasil ditambahkan.");
+            router.push(`/employees/${e.id}`);
+          }}
+        />
+      )}
     </div>
   );
 }
+
+export const EMPLOYEE_ICON = ENTITY_ICON.employee;

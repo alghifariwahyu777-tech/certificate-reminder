@@ -29,7 +29,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const existing = await prisma.client.findUnique({ where: { name: parsed.data.name } });
+  const existing = await prisma.client.findFirst({ where: { name: parsed.data.name } }); // nama klien unik per cabang
   if (existing) {
     return NextResponse.json({ message: "Klien dengan nama ini sudah terdaftar." }, { status: 409 });
   }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { denyBranchUser } from "@/lib/branches";
 import { prisma } from "@/lib/prisma";
 import { getSession, requireAdmin } from "@/lib/auth";
 import { departmentSchema } from "@/lib/validations";
@@ -8,6 +9,8 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
   const params = await context.params;
   const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
+  const centralOnly = await denyBranchUser(auth.session.userId);
+  if (centralOnly) return centralOnly;
 
   const body = await request.json().catch(() => null);
   const parsed = departmentSchema.safeParse(body);
@@ -46,6 +49,8 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
   const params = await context.params;
   const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
+  const centralOnly = await denyBranchUser(auth.session.userId);
+  if (centralOnly) return centralOnly;
 
   const certCount = await prisma.certificate.count({ where: { departmentId: params.id, deletedAt: null } });
   if (certCount > 0) {

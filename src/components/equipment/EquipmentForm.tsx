@@ -185,8 +185,8 @@ export function EquipmentForm({
               </Select>
             </div>
             <div>
-              <Label htmlFor="eq-ownerUnit">Unit kerja pemilik</Label>
-              <Input id="eq-ownerUnit" {...register("ownerUnit")} error={errors.ownerUnit?.message} placeholder="Contoh: SCI Cilacap" />
+              <Label htmlFor="eq-ownerUnit">Bidang / unit pemilik</Label>
+              <Input id="eq-ownerUnit" {...register("ownerUnit")} error={errors.ownerUnit?.message} placeholder="Contoh: Bidang Survei, atau unit SCI Cilacap" />
             </div>
           </div>
 

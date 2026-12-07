@@ -39,7 +39,7 @@ const ACTIONS: Record<QuickRole, Action[]> = {
     { what: "Periksa project yang belum melapor", when: "Setiap bulan", href: "/tasks", where: "Tugas Saya" },
   ],
   HC: [
-    { what: "Perbarui data karyawan dan sertifikasinya", when: "Saat ada perubahan", href: "/personnel-certifications", where: "Personil, Sertifikasi" },
+    { what: "Perbarui data karyawan dan sertifikasinya", when: "Saat ada perubahan", href: "/personnel-certifications", where: "Personil, Sertifikasi & Brevet" },
     { what: "Tugaskan personil ke project", when: "Awal project", href: "/projects/personnel", where: "Penugasan Personil" },
     { what: "Perpanjang sertifikasi yang akan berakhir", when: "Sebelum tanggal berakhir", href: "/tasks", where: "Tugas Saya" },
   ],
@@ -50,9 +50,9 @@ const ACTIONS: Record<QuickRole, Action[]> = {
     { what: "Putuskan tindak lanjut project kritis", when: "Saat diperlukan", href: "/tasks", where: "Tugas Saya, bagian Manajemen" },
   ],
   ADMIN: [
-    { what: "Buat akun dan pilih perannya", when: "Saat ada pengguna baru", href: "/users", where: "Pengguna" },
-    { what: "Atur batas waspada, kritis, dan pengingat", when: "Sekali di awal", href: "/settings", where: "Pengaturan" },
-    { what: "Kelola sertifikat klien dan permohonan", when: "Setiap hari", href: "/certificate", where: "Klien, Sertifikat dan Permohonan" },
+    { what: "Buat akun dan pilih perannya", when: "Saat ada pengguna baru", href: "/users", where: "Pengaturan, Pengguna" },
+    { what: "Atur batas waspada, kritis, dan pengingat", when: "Sekali di awal", href: "/settings", where: "Pengaturan, Pengaturan umum" },
+    { what: "Perbarui daftar klien", when: "Saat ada klien baru", href: "/clients", where: "Klien, Daftar Klien" },
     { what: "Periksa tugas semua bagian", when: "Setiap minggu", href: "/tasks", where: "Tugas Saya" },
   ],
 };

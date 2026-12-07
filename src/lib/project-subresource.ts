@@ -36,6 +36,8 @@ export type SubresourceDef<S extends z.ZodTypeAny> = {
   findOwner: (id: string) => Promise<{ projectId: string } | null>;
   /** item can be linked to a paket pekerjaan (input field packageId) */
   packaged?: boolean;
+  /** alasan item tidak boleh diubah/dihapus di sini (mis. berasal dari dokumen lain) */
+  lockedReason?: (id: string) => Promise<string | null>;
 };
 
 /**
@@ -128,6 +130,8 @@ export function itemHandlers<S extends z.ZodTypeAny>(def: SubresourceDef<S>) {
       const g = await guard(context, def.area);
       if ("error" in g) return g.error;
       if (!(await owned(g))) return notFound();
+      const locked = def.lockedReason ? await def.lockedReason(g.itemId as string) : null;
+      if (locked) return NextResponse.json({ message: locked }, { status: 409 });
       const p = await parse(request, def.schema);
       if ("error" in p) return p.error;
       const pk = def.packaged ? await packageField(g.project.id, p.data, false) : { data: {} };
@@ -146,6 +150,8 @@ export function itemHandlers<S extends z.ZodTypeAny>(def: SubresourceDef<S>) {
       const g = await guard(context, def.area);
       if ("error" in g) return g.error;
       if (!(await owned(g))) return notFound();
+      const locked = def.lockedReason ? await def.lockedReason(g.itemId as string) : null;
+      if (locked) return NextResponse.json({ message: locked }, { status: 409 });
       await def.remove(g.itemId as string);
       await audit(g.session, g.project, "DELETE", g.itemId as string, `Menghapus ${def.label}`);
       return NextResponse.json({ ok: true });

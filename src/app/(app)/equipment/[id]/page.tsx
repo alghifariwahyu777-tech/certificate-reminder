@@ -34,7 +34,7 @@ export default async function EquipmentDetailPage(context: { params: Promise<{ i
     { label: "Nomor seri", value: equipment.serialNumber || "-" },
     { label: "Kondisi barang", value: equipment.condition || "-" },
     { label: "Status barang", value: equipment.usageStatus || "-" },
-    { label: "Unit kerja pemilik", value: equipment.ownerUnit || "-" },
+    { label: "Bidang / unit pemilik", value: equipment.ownerUnit || "-" },
     { label: "PIC", value: equipment.pic.name },
     { label: "NIP PIC", value: equipment.pic.employeeId || "-" },
     { label: "Divisi PIC", value: equipment.pic.department?.name || "-" },

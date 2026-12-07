@@ -112,6 +112,12 @@ migration tetap lengkap.
   pada hari yang dipilih dan hanya sekali per minggu (`MailingLog`).
 - Migration: `20261022100000_monitoring_pic_report_sdb`.
 
+### Multi-cabang dan perbaikan integrasi (Desember 2026, v74)
+
+- **Satu instalasi untuk semua cabang**: menu Sistem › Cabang, pemilih cabang di header untuk pengguna pusat, data tiap cabang terpisah otomatis. Rincian di `docs/INTEGRASI-KENDARI.md`.
+- **Data pribadi pegawai** dilindungi per peran dan setiap pembukaan tercatat di Log Audit.
+- **Impor pegawai dari Excel**, peringatan **biaya ganda**, ringkasan **SDM, UMK, dan kalibrasi** di Dasbor serta laporan mingguan.
+
 ### Penyempurnaan Terbaru
 - **Data riil Cabang Cilacap diimpor ke struktur sistem** lewat dua script satu-kali di
   `prisma/import-competency.ts` dan `prisma/import-equipment-calibration.ts` (jalankan dengan
@@ -446,6 +452,12 @@ migration tetap lengkap.
   pengembangan berikutnya (Workflow Tracking, Certificate Issuance, Surveillance) yang belum
   dibangun.
 
+## Fokus internal, menu ringkas, dan data contoh (v77)
+
+- **Fitur layanan klien disembunyikan** (sertifikat klien, permohonan, layanan, jenis dokumen, portal klien). Yang tetap tampil hanya **Daftar Klien**, sekarang berisi riwayat kerja sama dari data project: klien sejak tahun berapa, jumlah project, total nilai kontrak, dan tautan ke project klien tersebut. Admin pusat dapat mengaktifkan lagi fitur ini di **Pengaturan → Pengaturan umum → Fitur layanan klien** tanpa kehilangan data.
+- **Menu utama hanya berisi pekerjaan sehari-hari**: Dasbor, Tugas Saya, Project, Personil, Peralatan, Klien, Notifikasi, Laporan, Panduan, dan Pengaturan. Kategori, template email, cabang, pengguna, atasan, divisi, Master Akun, log audit, dan sampah dikumpulkan di halaman **Pengaturan**. Profil dibuka dengan mengklik nama di pojok kanan atas.
+- **Data contoh realistis**: **Pengaturan → Data contoh untuk uji coba** mengganti seluruh data operasional dengan data Cabang Kendari dan Cabang Makassar (14 akun per peran, 23 pegawai, 28 brevet, 19 alat, 11 klien, 14 project lengkap dengan RAB sesuai Master Akun). Kata sandi akun contoh ditentukan saat memuat. Semua email contoh memakai domain `.test`, dan sistem tidak pernah mengirim email ke alamat `.test` atau `@contoh.demo`.
+
 ## Struktur Folder
 
 ```text
@@ -491,8 +503,7 @@ certificate-reminder/
 
 ## Instalasi
 
-**Prasyarat:** Node.js 18.18+ dan npm, project Supabase (PostgreSQL), project Google Cloud
-dengan Drive API (untuk penyimpanan dokumen).
+**Prasyarat:** Node.js 18.18+ dan npm, project Supabase (PostgreSQL dan Storage untuk dokumen).
 
 ```bash
 cd certificate-reminder
@@ -500,8 +511,8 @@ npm install
 cp .env.example .env
 # Ubah SESSION_SECRET menjadi string acak yang panjang & rahasia.
 # Isi DATABASE_URL & DIRECT_URL dengan connection string Supabase Anda.
-# Isi GOOGLE_SERVICE_ACCOUNT_KEY & GOOGLE_DRIVE_FOLDER_ID — lihat bagian
-# "Setup Google Drive" di bawah untuk cara mendapatkannya.
+# Isi SUPABASE_URL & SUPABASE_SERVICE_ROLE_KEY (Supabase -> Project Settings -> API),
+# lalu buat bucket privat bernama "documents" di Supabase Storage.
 ```
 
 ### Instalasi baru

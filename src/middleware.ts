@@ -67,8 +67,13 @@ async function handlePortalRoute(request: NextRequest): Promise<NextResponse> {
     return NextResponse.redirect(new URL("/portal", request.url));
   }
 
-  return NextResponse.next();
+  // Portal klien tidak ikut pembatasan cabang pegawai, walau browser yang sama juga login ke sistem internal.
+  const headers = new Headers(request.headers);
+  headers.set(PORTAL_HEADER, process.env.SESSION_SECRET || "");
+  return NextResponse.next({ request: { headers } });
 }
+
+const PORTAL_HEADER = "x-portal-request";
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -137,7 +142,10 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(redirectUrl);
   }
 
-  return NextResponse.next();
+  // header ini hanya boleh diisi middleware untuk rute portal
+  const headers = new Headers(request.headers);
+  headers.delete(PORTAL_HEADER);
+  return NextResponse.next({ request: { headers } });
 }
 
 export const config = {

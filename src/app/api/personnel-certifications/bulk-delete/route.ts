@@ -24,13 +24,15 @@ export async function POST(request: NextRequest) {
 
   const certifications = await prisma.personnelCertification.findMany({
     where: { id: { in: parsed.data.ids }, deletedAt: null },
-    select: { id: true, certificationName: true },
+    select: { id: true, certificationName: true, renewedFromId: true },
   });
 
   const result = await prisma.personnelCertification.updateMany({
     where: { id: { in: certifications.map((c) => c.id) } },
-    data: { deletedAt: new Date() },
+    data: { deletedAt: new Date(), renewedFromId: null },
   });
+  const reopened = certifications.map((c) => c.renewedFromId).filter((x): x is string => !!x);
+  if (reopened.length) await prisma.personnelCertification.updateMany({ where: { id: { in: reopened } }, data: { renewalStatus: null } });
 
   await logAudit({
     userId: auth.session.userId,

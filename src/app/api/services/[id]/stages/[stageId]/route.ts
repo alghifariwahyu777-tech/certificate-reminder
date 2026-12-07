@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { denyBranchUser } from "@/lib/branches";
 import { prisma } from "@/lib/prisma";
 import { requireArea } from "@/lib/auth";
 import { workflowStageSchema } from "@/lib/validations";
@@ -11,6 +12,8 @@ export async function PUT(
   const params = await context.params;
   const auth = await requireArea("client");
   if ("error" in auth) return auth.error;
+  const centralOnly = await denyBranchUser(auth.session.userId);
+  if (centralOnly) return centralOnly;
 
   const body = await request.json().catch(() => null);
   const parsed = workflowStageSchema.safeParse(body);
@@ -55,6 +58,8 @@ export async function DELETE(
   const params = await context.params;
   const auth = await requireArea("client");
   if ("error" in auth) return auth.error;
+  const centralOnly = await denyBranchUser(auth.session.userId);
+  if (centralOnly) return centralOnly;
 
   const stage = await prisma.workflowStage.findFirst({ where: { id: params.stageId, serviceId: params.id } });
   if (!stage) return NextResponse.json({ message: "Tahap tidak ditemukan." }, { status: 404 });

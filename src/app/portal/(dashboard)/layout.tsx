@@ -3,8 +3,10 @@ import { getClientSession } from "@/lib/client-auth";
 import { prisma } from "@/lib/prisma";
 import { PortalNavbar } from "@/components/portal/PortalNavbar";
 import { PortalWhatsAppButton } from "@/components/portal/PortalWhatsAppButton";
+import { getClientFeaturesEnabled } from "@/lib/features";
 
 export default async function PortalDashboardLayout({ children }: { children: React.ReactNode }) {
+  if (!(await getClientFeaturesEnabled())) redirect("/login"); // portal klien sedang ditutup
   const session = await getClientSession();
   if (!session) redirect("/portal/login");
 

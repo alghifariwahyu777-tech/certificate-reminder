@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { withoutBranchScope } from "@/lib/branch-scope";
 import { requireArea } from "@/lib/auth";
 import { issueCertificateSchema } from "@/lib/validations";
 import { generateSurveillanceSchedule } from "@/lib/surveillance";
@@ -52,9 +53,9 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     );
   }
 
-  const duplicate = await prisma.certificate.findUnique({
+  const duplicate = await withoutBranchScope(() => prisma.certificate.findUnique({
     where: { certificateNumber: parsed.data.certificateNumber },
-  });
+  }));
   if (duplicate) {
     const message = duplicate.deletedAt
       ? "Nomor sertifikat ini sudah dipakai oleh sertifikat yang ada di Trash. Pulihkan atau hapus permanen sertifikat itu dulu."

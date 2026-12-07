@@ -1,4 +1,6 @@
+import { getClientFeaturesEnabled } from "@/lib/features";
 import { prisma } from "@/lib/prisma";
+import { RUNNING_CERT_WHERE } from "@/lib/brevet-shared";
 import { getCertificateStatus, getDaysRemaining } from "@/lib/status";
 
 /**
@@ -10,7 +12,9 @@ import { getCertificateStatus, getDaysRemaining } from "@/lib/status";
  * since that's a different `type`.
  */
 export async function syncNotifications(): Promise<void> {
-  const candidates = await prisma.certificate.findMany({
+  // sertifikat klien hanya dipantau bila fitur layanan klien aktif
+  const clientFeatures = await getClientFeaturesEnabled();
+  const candidates = !clientFeatures ? [] : await prisma.certificate.findMany({
     where: { deletedAt: null },
     select: { id: true, certificateName: true, certificateNumber: true, expiryDate: true },
   });
@@ -51,7 +55,7 @@ export async function syncNotifications(): Promise<void> {
 
 async function syncPersonnelNotifications(): Promise<void> {
   const candidates = await prisma.personnelCertification.findMany({
-    where: { deletedAt: null },
+    where: RUNNING_CERT_WHERE,
     select: {
       id: true,
       certificationName: true,
@@ -64,6 +68,7 @@ async function syncPersonnelNotifications(): Promise<void> {
   const toCreate: { personnelCertificationId: string; type: string; message: string }[] = [];
 
   for (const cert of candidates) {
+    if (!cert.expiryDate) continue;
     const status = getCertificateStatus(cert.expiryDate);
     if (status !== "EXPIRING_SOON" && status !== "EXPIRED") continue;
 

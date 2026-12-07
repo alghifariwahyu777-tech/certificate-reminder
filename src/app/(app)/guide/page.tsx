@@ -91,7 +91,7 @@ export default async function GuidePage() {
           id: "peran",
           tags: "role akses hak pm keuangan finance qhse hc human capital manajemen admin pic ubah lihat",
           title: "Peran dan hak akses",
-          lead: <p>Semua peran bisa melihat seluruh data. Yang berbeda hanya data yang boleh diubah. Akun dan peran dibuat Administrator di menu Pengguna.</p>,
+          lead: <p>Semua peran bisa melihat seluruh data. Yang berbeda hanya data yang boleh diubah. Akun dan peran dibuat Administrator di Pengaturan, Pengguna.</p>,
           moreLabel: "Lihat tabel hak akses",
           more: (
             <>
@@ -557,6 +557,91 @@ export default async function GuidePage() {
       ],
     },
     {
+      title: "SDM, biaya, dan kalibrasi",
+      sections: [
+        {
+          id: "kontrak-pegawai",
+          tags: "kontrak pkwt ptt reminder pengingat perpanjangan amandemen resign phk",
+          title: "Kontrak pegawai dan pengingatnya",
+          lead: (
+            <p>
+              Pegawai PTT Reguler dan PTT Proyek memakai kontrak PKWT. Catat kontrak di Detail Pegawai: kontrak awal, perpanjangan (periode baru), atau amandemen (mengubah isi kontrak induk). Nomor kontrak dibuat otomatis dengan kode cabang pegawai (Pengaturan, Cabang). Setiap hari sistem mengirim satu email ringkasan per cabang ke tim HC cabang itu, dengan tembusan ke PM project untuk PTT Proyek, untuk kontrak yang berakhir dalam 60 hari, 30 hari, dan yang sudah berakhir, masing-masing satu kali per tahap. Pegawai yang keluar dicatat lewat Resign / PHK; statusnya otomatis nonaktif pada tanggal efektif.
+            </p>
+          ),
+        },
+        {
+          id: "cabang",
+          tags: "cabang multi cabang pusat pilih cabang kode cabang data terpisah",
+          title: "Cabang dan pemisahan data",
+          lead: (
+            <p>
+              Satu sistem dipakai semua cabang, dan data tiap cabang terpisah. Admin pusat menambah cabang di Pengaturan, Cabang dan menentukan cabang tiap pengguna di Pengaturan, Pengguna. Pengguna cabang hanya melihat dan mengubah data cabangnya. Pengguna pusat melihat semua cabang, atau memilih satu cabang di bagian atas halaman; data baru otomatis masuk ke cabang yang sedang dipilih. Admin cabang mengatur sendiri pengguna, atasan (penerima tembusan), dan penerima email pengingat cabangnya di Pengaturan. Template email, kategori, divisi, dan aturan lain berlaku sama untuk semua cabang dan diubah oleh pusat.
+            </p>
+          ),
+        },
+        {
+          id: "data-pribadi",
+          tags: "nik rekening npwp upah privasi data pribadi rahasia log audit impor excel pegawai",
+          title: "Data pribadi pegawai dan impor Excel",
+          lead: (
+            <p>
+              NIK, NPWP, dan nomor rekening hanya dapat dibuka oleh Human Capital dan Admin lewat tombol Tampilkan NIK dan rekening, dan setiap pembukaan tercatat di Log Audit. Upah dan kompensasi terbuka untuk Human Capital, Keuangan, dan Admin. Untuk mengisi banyak pegawai sekaligus, gunakan Impor Excel di menu Karyawan: unduh template, isi, periksa hasilnya, lalu simpan.
+            </p>
+          ),
+        },
+        {
+          id: "kompensasi",
+          tags: "kompensasi bast ptt pesangon akhir kontrak",
+          title: "Kompensasi akhir kontrak dan BAST",
+          lead: (
+            <p>
+              Di Kontrak Pegawai, tab Kompensasi menampilkan PTT yang perlu dihitung. Rumus mengikuti Excel pusat: masa kerja bulan dibagi 12 dikali upah, ditambah sisa hari dibagi jumlah hari bulan akhir kerja dikali upah per bulan, lalu dibulatkan ke atas ke kelipatan Rp 100. Setelah disimpan, BAST bisa diunduh, scan bertanda tangan diunggah, lalu ditandai sudah dibayar.
+            </p>
+          ),
+        },
+        {
+          id: "brevet",
+          tags: "sertifikasi brevet perpanjangan tidak perlu berlaku selamanya duplikat",
+          title: "Sertifikasi personil dan perpanjangan",
+          lead: (
+            <p>
+              Sertifikasi yang berakhir dalam 60 hari masuk ke tab Perlu keputusan perpanjangan. Pilih Perpanjang untuk langsung mencatat sertifikat baru (data lama tersimpan sebagai riwayat), Tandai perlu bila sertifikat baru belum terbit (pengingat berhenti), atau Tidak perlu. Sertifikasi yang berlaku selamanya atau tidak lulus tidak diingatkan. Data identik ditolak saat disimpan.
+            </p>
+          ),
+        },
+        {
+          id: "pengembangan",
+          tags: "pelatihan lna coaching mcu anggaran lms perjanjian",
+          title: "Pelatihan, coaching, dan MCU",
+          lead: (
+            <p>
+              Siapa pun dapat mengajukan pelatihan di menu Pengembangan. HC menjadwalkan, mengisi hasil per peserta, lalu mengonversinya menjadi data Sertifikasi Personil. Bila perlu perjanjian pelatihan, peserta lulus wajib punya scan perjanjian bertanda tangan sebelum dikonversi. Coaching wajib satu kali per triwulan bagi PT dan PTT Reguler; tugas pengingat muncul pada 21 hari terakhir triwulan.
+            </p>
+          ),
+        },
+        {
+          id: "realisasi-biaya",
+          tags: "rbo umk perjab pr vendor ptt sppd coa akun segmen",
+          title: "Realisasi biaya (UMK, PR, vendor, PTT, SPPD)",
+          lead: (
+            <p>
+              Catat setiap pengeluaran sebagai dokumen di menu Realisasi Biaya. UMK dibuka dulu (maks. sesuai Pengaturan, 2 per pemohon per minggu, dan tidak boleh ada UMK minggu lalu yang belum diperjab), lalu diperjab dengan rincian biaya per project. Setiap baris diperiksa terhadap Master Akun. Baris yang menaut project otomatis masuk ke Realisasi Biaya project tersebut; membatalkan dokumen mengeluarkannya lagi.
+            </p>
+          ),
+        },
+        {
+          id: "pengajuan-kalibrasi",
+          tags: "kalibrasi pengajuan papan vendor alat",
+          title: "Pengajuan kalibrasi alat",
+          lead: (
+            <p>
+              Dari Papan kalibrasi, ajukan kalibrasi untuk alat yang hampir habis masa berlakunya. Pengelola alat (QHSE) menindaklanjuti berurutan: ditinjau, dijadwalkan, diproses, di vendor, diterima, lalu selesai dengan masa berlaku baru. Saat status Diproses, email pengingat untuk alat itu berhenti. Pengaju menerima email setiap perubahan.
+            </p>
+          ),
+        },
+      ],
+    },
+    {
       title: "Lainnya",
       sections: [
         {
@@ -566,7 +651,7 @@ export default async function GuidePage() {
           lead: (
             <p>
               Pengingat dikirim 90, 60, 30, 14, 7, 3, 1, dan 0 hari sebelum tanggal berakhir sertifikat, sertifikasi personil, kalibrasi alat, dan target selesai project. Penerima
-              adalah PIC data tersebut, dengan salinan ke atasan yang aktif di menu Atasan. Isi email diatur di menu Template Email.
+              adalah PIC data tersebut, dengan salinan ke atasan yang aktif di Pengaturan, Atasan. Isi email diatur di Pengaturan, Template email.
             </p>
           ),
         },
@@ -589,6 +674,14 @@ export default async function GuidePage() {
                 ["LTIFR", "Lost Time Injury Frequency Rate, tingkat cedera hilang hari kerja per 1 juta jam kerja."],
                 ["TRIR", "Total Recordable Incident Rate, tingkat seluruh cedera tercatat per 1 juta jam kerja."],
                 ["Kurva S", "Grafik progres kumulatif terhadap waktu; bentuknya seperti huruf S karena pekerjaan lambat di awal dan akhir."],
+                ["PKWT", "Perjanjian kerja waktu tertentu: kontrak pegawai PTT."],
+                ["PTT", "Pegawai tidak tetap: PTT Reguler (organik) dan PTT Proyek (untuk satu project)."],
+                ["LS", "Labour supply: tenaga dari perusahaan penyedia."],
+                ["UMK", "Uang muka kerja; dipertanggungjawabkan lewat perjab."],
+                ["Perjab", "Pertanggungjawaban UMK berisi rincian biaya per project."],
+                ["COA", "Bagan akun: kode akun biaya 4 digit dan segmen 4 (pusat biaya)."],
+                ["LNA", "Analisis kebutuhan pelatihan; di sistem disebut pengajuan pelatihan."],
+                ["MCU", "Medical check-up."],
               ].map(([k, v]) => (
                 <div key={k} className="contents">
                   <dt className="font-semibold text-ink dark:text-slate-100">{k}</dt>

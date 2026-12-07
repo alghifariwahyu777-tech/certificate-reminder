@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { IconBox } from "@/components/ui/IconBox";
 import { ENTITY_ICON } from "@/lib/entity-icons";
 import { useForm } from "react-hook-form";
@@ -23,17 +24,40 @@ type ClientItem = {
   phone: string | null;
   address: string | null;
   certificateCount: number;
+  projectCount: number;
+  ongoingCount: number;
+  totalValue: number;
+  since: number | null;
+  lastProject: string | null;
 };
+
+const rupiahShort = (v: number) =>
+  v >= 1e9 ? `Rp ${(v / 1e9).toLocaleString("id-ID", { maximumFractionDigits: 2 })} M` : v >= 1e6 ? `Rp ${(v / 1e6).toLocaleString("id-ID", { maximumFractionDigits: 0 })} jt` : `Rp ${v.toLocaleString("id-ID")}`;
+
+type Filter = "SEMUA" | "BERJALAN" | "SELESAI";
 
 export function ClientManager({
   initialClients,
   canManage = true,
+  showPortal = false,
 }: {
   initialClients: ClientItem[];
   canManage?: boolean;
+  /** tombol akun portal klien, hanya bila fitur layanan klien aktif */
+  showPortal?: boolean;
 }) {
   const { showToast } = useToast();
   const [clients, setClients] = useState(initialClients);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<Filter>("SEMUA");
+  const shown = clients.filter((c) => {
+    const q = query.trim().toLowerCase();
+    if (q && ![c.name, c.contactPerson, c.address].some((v) => v?.toLowerCase().includes(q))) return false;
+    if (filter === "BERJALAN") return c.ongoingCount > 0;
+    if (filter === "SELESAI") return c.projectCount > 0 && c.ongoingCount === 0;
+    return true;
+  });
+  const counts = { SEMUA: clients.length, BERJALAN: clients.filter((c) => c.ongoingCount > 0).length, SELESAI: clients.filter((c) => c.projectCount > 0 && c.ongoingCount === 0).length };
 
   const [formOpen, setFormOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<ClientItem | null>(null);
@@ -94,7 +118,7 @@ export function ClientManager({
       showToast("Data klien berhasil diperbarui.");
     } else {
       setClients((prev) =>
-        [...prev, { ...body.client, certificateCount: 0 }].sort((a, b) => a.name.localeCompare(b.name))
+        [...prev, { ...body.client, certificateCount: 0, projectCount: 0, ongoingCount: 0, totalValue: 0, since: null, lastProject: null }].sort((a, b) => a.name.localeCompare(b.name))
       );
       showToast("Klien berhasil ditambahkan.");
     }
@@ -122,8 +146,26 @@ export function ClientManager({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-slate-500">{clients.length} klien terdaftar</p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {(["SEMUA", "BERJALAN", "SELESAI"] as Filter[]).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setFilter(f)}
+              className={`rounded-full border px-3 py-1 text-xs font-semibold ${filter === f ? "border-brand-blue bg-brand-blue text-white" : "border-line bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"}`}
+            >
+              {f === "SEMUA" ? "Semua klien" : f === "BERJALAN" ? "Ada project berjalan" : "Pernah menjadi klien"} ({counts[f]})
+            </button>
+          ))}
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Cari nama klien atau kota"
+            aria-label="Cari klien"
+            className="h-9 w-56 rounded-lg border border-line bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-900"
+          />
+        </div>
         {canManage && (
           <Button onClick={openAdd}>
             <Plus className="h-4 w-4" />
@@ -133,33 +175,36 @@ export function ClientManager({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {clients.length === 0 && (
+        {shown.length === 0 && (
           <Card className="sm:col-span-2">
-            <p className="px-5 py-10 text-center text-sm text-slate-500">Belum ada klien terdaftar.</p>
+            <p className="px-5 py-10 text-center text-sm text-slate-500">{clients.length ? "Tidak ada klien yang cocok dengan pencarian." : "Belum ada klien terdaftar."}</p>
           </Card>
         )}
-        {clients.map((client) => (
+        {shown.map((client) => (
           <Card key={client.id} className="p-5">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3 min-w-0">
                 <IconBox icon={ENTITY_ICON.client} />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-ink truncate">{client.name}</p>
-                  <p className="text-xs text-slate-400 font-mono mt-0.5">
-                    {client.certificateCount} sertifikat
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    {client.projectCount
+                      ? `Klien sejak ${client.since}, ${client.projectCount} project${client.ongoingCount ? ` (${client.ongoingCount} berjalan)` : ""}`
+                      : "Belum ada project tercatat"}
+                    {showPortal && client.certificateCount ? `, ${client.certificateCount} sertifikat` : ""}
                   </p>
                 </div>
               </div>
               {canManage && (
                 <div className="flex items-center gap-1 shrink-0">
-                  <button
+                  {showPortal && <button
                     onClick={() => setPortalUsersTarget(client)}
                     className="p-1.5 rounded hover:bg-slate-100 text-slate-500 hover:text-accent"
                     aria-label="Kelola akun portal"
                     title="Akun portal"
                   >
                     <KeyRound className="h-4 w-4" />
-                  </button>
+                  </button>}
                   <button
                     onClick={() => openEdit(client)}
                     className="p-1.5 rounded hover:bg-slate-100 text-slate-500 hover:text-accent"
@@ -180,6 +225,18 @@ export function ClientManager({
                 </div>
               )}
             </div>
+
+            {client.projectCount > 0 && (
+              <div className="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:bg-slate-800/60 dark:text-slate-300">
+                <p>
+                  Total nilai kontrak <strong className="text-ink dark:text-slate-100">{rupiahShort(client.totalValue)}</strong>
+                </p>
+                {client.lastProject && <p className="mt-0.5 truncate" title={client.lastProject}>Terakhir: {client.lastProject}</p>}
+                <Link href={`/projects?q=${encodeURIComponent(client.name)}`} className="mt-1 inline-block font-semibold text-accent hover:underline">
+                  Lihat project klien ini
+                </Link>
+              </div>
+            )}
 
             {(client.contactPerson || client.email || client.phone || client.address) && (
               <div className="mt-4 pt-4 border-t border-slate-100 space-y-1.5 text-xs text-slate-600">

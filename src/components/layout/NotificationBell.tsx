@@ -19,7 +19,9 @@ type NotificationItem = {
     | "PROJECT_DEVIATION_CRITICAL"
     | "PROJECT_PROGRESS_STALE"
     | "PROJECT_TERM_DUE"
-    | "PROJECT_INVOICE_OVERDUE";
+    | "PROJECT_INVOICE_OVERDUE"
+    // pengajuan kalibrasi baru (lib/calibration.ts)
+    | "CAL_REQUEST";
   message: string;
   status: "NEW" | "READ" | "DONE";
   createdAt: string;
@@ -53,6 +55,7 @@ function linkFor(n: NotificationItem) {
   if (n.certificate) return `/certificate/${n.certificate.id}`;
   if (n.personnelCertification) return `/personnel-certifications/${n.personnelCertification.id}`;
   if (n.project) return `/projects/${n.project.id}`;
+  if (n.type === "CAL_REQUEST") return "/equipment?tab=pengajuan";
   if (n.equipment) return `/equipment/${n.equipment.id}`;
   if (n.application) return `/applications/${n.application.id}`;
   return "/notifications";

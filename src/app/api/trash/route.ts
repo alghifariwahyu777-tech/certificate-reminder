@@ -15,7 +15,7 @@ export async function GET() {
     prisma.personnelCertification.findMany({
       where: { deletedAt: { not: null } },
       orderBy: { deletedAt: "desc" },
-      include: { category: true, employee: true },
+      include: { category: true, employee: { select: { id: true, name: true, email: true, employeeId: true } } },
     }),
     prisma.project.findMany({
       where: { deletedAt: { not: null } },

@@ -11,7 +11,10 @@ import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
-import { getCertificateStatus, STATUS_LABEL, STATUS_CLASSES, getDaysRemaining } from "@/lib/status";
+import { BREVET_LABEL, BREVET_TONE, brevetStatus, needsRenewalDecision, type BrevetStatus } from "@/lib/brevet-shared";
+import { Pill } from "@/components/hr/ui";
+import { SubTabs } from "@/components/project/monitoring/shared";
+import { RenewalActions } from "@/components/personnel/RenewalActions";
 import { formatDate } from "@/lib/utils";
 
 type CertItem = {
@@ -20,10 +23,21 @@ type CertItem = {
   certificationNumber: string | null;
   categoryId: string;
   categoryName: string;
+  employeeId: string;
   employeeName: string;
   departmentName: string | null;
-  expiryDate: string;
+  expiryDate: string | null;
+  isLifetime: boolean;
+  passStatus: string;
+  renewalStatus: string | null;
+  renewedFromId: string | null;
+  issuingBody: string | null;
   fileUrl: string | null;
+};
+
+type View = "semua" | "keputusan" | "menunggu" | "riwayat";
+const GROUP: Record<string, BrevetStatus[]> = {
+  BERJALAN: ["AKTIF", "H60", "H30", "EXPIRED"],
 };
 
 export function PersonnelCertificationListClient({
@@ -44,6 +58,7 @@ export function PersonnelCertificationListClient({
   const [sortBy, setSortBy] = useState("expiryDate");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [items, setItems] = useState(initialCertifications);
+  const [view, setView] = useState<View>("semua");
   const [deleteTarget, setDeleteTarget] = useState<CertItem | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -63,10 +78,19 @@ export function PersonnelCertificationListClient({
         c.certificationName.toLowerCase().includes(q) ||
         c.employeeName.toLowerCase().includes(q) ||
         (c.certificationNumber || "").toLowerCase().includes(q);
-      const matchesStatus = !statusFilter || getCertificateStatus(c.expiryDate) === statusFilter;
+      const st = brevetStatus(c).status;
+      const matchesView =
+        view === "semua"
+          ? c.renewalStatus !== "DIPERPANJANG"
+          : view === "keputusan"
+            ? needsRenewalDecision(c)
+            : view === "menunggu"
+              ? c.renewalStatus === "MENUNGGU"
+              : c.renewalStatus === "DIPERPANJANG" || c.renewalStatus === "TIDAK_PERLU";
+      const matchesStatus = !statusFilter || (GROUP[statusFilter] ? GROUP[statusFilter].includes(st) : st === statusFilter);
       const matchesCategory = !categoryFilter || c.categoryId === categoryFilter;
-      const matchesYear = !yearFilter || new Date(c.expiryDate).getFullYear() === Number(yearFilter);
-      return matchesSearch && matchesStatus && matchesCategory && matchesYear;
+      const matchesYear = !yearFilter || (!!c.expiryDate && new Date(c.expiryDate).getFullYear() === Number(yearFilter));
+      return matchesView && matchesSearch && matchesStatus && matchesCategory && matchesYear;
     });
 
     const dir = sortDir === "asc" ? 1 : -1;
@@ -80,11 +104,15 @@ export function PersonnelCertificationListClient({
           return a.categoryName.localeCompare(b.categoryName) * dir;
         case "expiryDate":
         default:
-          return (new Date(a.expiryDate).getTime() - new Date(b.expiryDate).getTime()) * dir;
+          return ((a.expiryDate ? Date.parse(a.expiryDate) : 9e15) - (b.expiryDate ? Date.parse(b.expiryDate) : 9e15)) * dir;
       }
     });
     return result;
-  }, [items, search, statusFilter, categoryFilter, yearFilter, sortBy, sortDir]);
+  }, [items, search, statusFilter, categoryFilter, yearFilter, sortBy, sortDir, view]);
+
+  const countDecision = items.filter(needsRenewalDecision).length;
+  const countWaiting = items.filter((c) => c.renewalStatus === "MENUNGGU").length;
+  const countHistory = items.filter((c) => c.renewalStatus === "DIPERPANJANG" || c.renewalStatus === "TIDAK_PERLU").length;
 
   function toggleSort(field: string) {
     if (sortBy === field) {
@@ -154,6 +182,19 @@ export function PersonnelCertificationListClient({
 
   return (
     <div className="space-y-4">
+      <SubTabs<View>
+        items={[
+          { key: "semua", label: "Semua sertifikasi" },
+          { key: "keputusan", label: "Perlu keputusan perpanjangan", badge: countDecision },
+          { key: "menunggu", label: `Menunggu perpanjangan ${countWaiting}` },
+          { key: "riwayat", label: `Riwayat ${countHistory}` },
+        ]}
+        value={view}
+        onChange={setView}
+      />
+      {view === "keputusan" && (
+        <p className="text-[13px] text-slate-500">Sertifikasi yang berakhir dalam 60 hari atau sudah berakhir. Putuskan: perpanjang sekarang, tandai perlu (pengingat berhenti sambil menunggu sertifikat baru), atau tidak perlu.</p>
+      )}
       <div className={toolbarClass}>
         <div className={filterGroupClass}>
           <div>
@@ -174,9 +215,14 @@ export function PersonnelCertificationListClient({
           </Select>
           <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
             <option value="">Semua status</option>
-            <option value="ACTIVE">Aktif</option>
-            <option value="EXPIRING_SOON">Segera berakhir</option>
+            <option value="BERJALAN">Masih berjalan</option>
+            <option value="AKTIF">Aktif</option>
+            <option value="H60">H-60</option>
+            <option value="H30">H-30</option>
             <option value="EXPIRED">Berakhir</option>
+            <option value="SELAMANYA">Berlaku selamanya</option>
+            <option value="MENUNGGU">Menunggu perpanjangan</option>
+            <option value="TIDAK_LULUS">Tidak lulus</option>
           </Select>
           <Select value={yearFilter} onChange={(e) => setYearFilter(e.target.value)}>
             <option value="">Semua tahun</option>
@@ -263,8 +309,7 @@ export function PersonnelCertificationListClient({
                 </tr>
               ) : (
                 filtered.map((c) => {
-                  const status = getCertificateStatus(c.expiryDate);
-                  const days = getDaysRemaining(c.expiryDate);
+                  const { status, days } = brevetStatus(c);
                   return (
                     <tr key={c.id} className="border-b border-slate-50 last:border-0 hover:bg-slate-50/60">
                       {canManage && (
@@ -284,20 +329,26 @@ export function PersonnelCertificationListClient({
                         )}
                       </td>
                       <td className="px-4 py-3 text-slate-600">
-                        {c.employeeName}
+                        <Link href={`/employees/${c.employeeId}`} className="hover:text-accent hover:underline">{c.employeeName}</Link>
                         {c.departmentName && <span className="text-xs text-slate-400">, {c.departmentName}</span>}
                       </td>
                       <td className="px-4 py-3 text-slate-600">{c.categoryName}</td>
                       <td className="px-4 py-3 text-slate-600">
-                        {formatDate(c.expiryDate)}
-                        <p className="text-xs text-slate-400">
-                          {days >= 0 ? `${days} hari lagi` : `${Math.abs(days)} hari lalu`}
-                        </p>
+                        {c.isLifetime ? "Selamanya" : c.expiryDate ? formatDate(c.expiryDate) : "-"}
+                        {days !== null && (
+                          <p className="text-xs text-slate-400">
+                            {days >= 0 ? `${days} hari lagi` : `${Math.abs(days)} hari lalu`}
+                          </p>
+                        )}
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`stamp-badge ${STATUS_CLASSES[status]}`}>{STATUS_LABEL[status]}</span>
+                        <Pill tone={BREVET_TONE[status]}>{BREVET_LABEL[status]}</Pill>
+                        {c.renewedFromId && <p className="mt-1 text-[11px] text-slate-400">Hasil perpanjangan</p>}
                       </td>
                       <td className="px-4 py-3 text-right">
+                        {canManage && (view === "keputusan" || view === "menunggu") ? (
+                          <RenewalActions cert={c} compact />
+                        ) : (
                         <div className="flex items-center justify-end gap-1">
                           <Link
                             href={`/personnel-certifications/${c.id}`}
@@ -325,6 +376,7 @@ export function PersonnelCertificationListClient({
                             </>
                           )}
                         </div>
+                        )}
                       </td>
                     </tr>
                   );

@@ -3,8 +3,13 @@ import { ROLE_LABEL, type Role } from "@/lib/permissions";
 import { NotificationBell } from "./NotificationBell";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { PageIcon } from "./PageIcon";
+import { BranchSwitcher } from "@/components/branch/BranchSwitcher";
+import { getSession } from "@/lib/auth";
+import { getBranchContext } from "@/lib/branches";
+import { getClientFeaturesEnabled } from "@/lib/features";
+import Link from "next/link";
 
-export function Navbar({
+export async function Navbar({
   title,
   subtitle,
   adminName,
@@ -15,6 +20,9 @@ export function Navbar({
   adminName: string;
   role?: Role;
 }) {
+  const session = await getSession();
+  const branch = session ? await getBranchContext(session.userId).catch(() => null) : null;
+  const clientFeatures = await getClientFeaturesEnabled();
   const initials = adminName
     .split(" ")
     .map((w) => w[0])
@@ -25,7 +33,7 @@ export function Navbar({
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 bg-paper/95 dark:bg-slate-950/95 backdrop-blur px-5 py-4 md:px-8">
       <div className="flex items-center gap-3">
-        <MobileNav role={role} />
+        <MobileNav role={role} isBranchUser={!!branch && !branch.isCentral} clientFeatures={clientFeatures} />
         <PageIcon />
         <div className="min-w-0">
           <h1 className="font-bold text-lg text-ink dark:text-slate-100 leading-tight">{title}</h1>
@@ -33,17 +41,20 @@ export function Navbar({
         </div>
       </div>
       <div className="flex items-center gap-2.5">
+        {branch && <BranchSwitcher isCentral={branch.isCentral} activeId={branch.active?.id || null} branches={branch.branches} />}
         <ThemeToggle />
         <NotificationBell />
-        <div className="hidden sm:block text-right">
-          <p className="text-sm font-medium text-ink dark:text-slate-100 leading-tight">{adminName}</p>
-          <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
-            {ROLE_LABEL[role] ?? role}
-          </p>
-        </div>
-        <div className="h-9 w-9 rounded-full bg-brand-blueDark text-white flex items-center justify-center text-xs font-semibold">
-          {initials || "AD"}
-        </div>
+        <Link href="/profile" title="Profil dan ganti kata sandi" className="flex items-center gap-2.5 rounded-lg px-1.5 py-1 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <div className="hidden sm:block text-right">
+            <p className="text-sm font-medium text-ink dark:text-slate-100 leading-tight">{adminName}</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
+              {ROLE_LABEL[role] ?? role}
+            </p>
+          </div>
+          <div className="h-9 w-9 rounded-full bg-brand-blueDark text-white flex items-center justify-center text-xs font-semibold">
+            {initials || "AD"}
+          </div>
+        </Link>
       </div>
     </header>
   );

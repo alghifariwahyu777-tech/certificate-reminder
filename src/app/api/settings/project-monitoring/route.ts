@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { denyBranchUser } from "@/lib/branches";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, requireAuth } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
@@ -14,6 +15,8 @@ export async function GET() {
 export async function PUT(request: NextRequest) {
   const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
+  const centralOnly = await denyBranchUser(auth.session.userId);
+  if (centralOnly) return centralOnly;
 
   const body = await request.json().catch(() => null);
   const parsed = projectMonitoringSettingsSchema.safeParse(body);

@@ -1,4 +1,7 @@
+import { getClientFeaturesEnabled } from "@/lib/features";
 import { prisma } from "@/lib/prisma";
+import { withoutBranchScope } from "@/lib/branch-scope";
+import { RUNNING_CERT_WHERE } from "@/lib/brevet-shared";
 import { getDaysRemaining } from "@/lib/status";
 import { sendReminderEmail } from "@/lib/email";
 import { sendPersonnelReminderEmail } from "@/lib/personnel-email";
@@ -7,6 +10,7 @@ import { sendEquipmentReminderEmail } from "@/lib/equipment-email";
 import { runProjectMonitoringAlerts } from "@/lib/project-alerts";
 import { takeWeeklySnapshots } from "@/lib/project-snapshots";
 import { runWeeklyReport } from "@/lib/weekly-report-send";
+import { applyDueTerminations, runHrReminders } from "@/lib/hr";
 
 /** Reminder milestones per spec: days remaining before expiry (0 = expiry day itself). */
 export const REMINDER_MILESTONES = [90, 60, 30, 14, 7, 3, 1, 0] as const;
@@ -41,11 +45,12 @@ export async function runReminderCheck(): Promise<ReminderRunSummary> {
   // same list regardless of which certificate/project/equipment triggered
   // the email. Toggling a supervisor active/inactive here immediately
   // changes who's CC'd everywhere on the next run.
-  const activeSupervisors = await prisma.supervisor.findMany({
-    where: { isActive: true },
-    select: { email: true },
-  });
-  const supervisorCc = activeSupervisors.map((s) => s.email).join(", ") || undefined;
+  // Atasan per cabang: atasan cabang menerima tembusan data cabangnya; atasan pusat (tanpa cabang) menerima semua.
+  const activeSupervisors = await withoutBranchScope(() =>
+    prisma.supervisor.findMany({ where: { isActive: true }, select: { email: true, branchId: true } })
+  );
+  const supervisorCc: SupervisorCc = (branchId) =>
+    activeSupervisors.filter((s) => !s.branchId || s.branchId === branchId).map((s) => s.email).join(", ") || undefined;
 
   await runCertificateReminders(summary, supervisorCc);
   await runPersonnelReminders(summary, supervisorCc);
@@ -56,6 +61,18 @@ export async function runReminderCheck(): Promise<ReminderRunSummary> {
   await safely("snapshot mingguan", () => takeWeeklySnapshots());
   await safely("laporan mingguan", () => runWeeklyReport(summary));
   await runEquipmentReminders(summary, supervisorCc);
+  // SDM (sumber: HC Hub Kendari): resign/PHK terjadwal, lalu ringkasan kontrak PKWT dan asesmen
+  await safely("pemutusan terjadwal", () => applyDueTerminations());
+  await safely("pengingat SDM", async () => {
+    const r = await runHrReminders();
+    for (const i of r.items) {
+      summary.checked += 1;
+      if (r.status === "SENT") summary.sent += 1;
+      else if (r.status === "FAILED") summary.failed += 1;
+      else summary.skipped += 1;
+      summary.details.push({ certificateNumber: i.kind === "KONTRAK" ? "Kontrak" : "Asesmen", certificateName: `${i.name}: ${i.title}`, milestoneDays: Math.max(0, i.days), label: i.level, status: r.status === "NONE" ? "SKIPPED" : r.status, errorMessage: r.error });
+    }
+  });
 
   return summary;
 }
@@ -69,11 +86,14 @@ async function safely(label: string, fn: () => Promise<unknown>) {
 }
 
 /** Combines the global active-Supervisor CC list with a record's own legacy ccEmail (if any), so old free-text CC entries keep working alongside the new centralized list. */
+export type SupervisorCc = (branchId: string | null | undefined) => string | undefined;
+
 function combineCc(supervisorCc: string | undefined, legacyCcEmail: string | null | undefined): string | undefined {
   return [supervisorCc, legacyCcEmail].filter(Boolean).join(", ") || undefined;
 }
 
-async function runCertificateReminders(summary: ReminderRunSummary, supervisorCc: string | undefined): Promise<void> {
+async function runCertificateReminders(summary: ReminderRunSummary, supervisorCc: SupervisorCc): Promise<void> {
+  if (!(await getClientFeaturesEnabled())) return; // fitur layanan klien sedang dimatikan
   const certificates = await prisma.certificate.findMany({
     where: { deletedAt: null },
     include: { category: true, client: true },
@@ -125,7 +145,7 @@ async function runCertificateReminders(summary: ReminderRunSummary, supervisorCc
     const recipientList = recipients.join(", ");
     const result = await sendReminderEmail({
       to: recipientList,
-      cc: combineCc(supervisorCc, cert.ccEmail),
+      cc: combineCc(supervisorCc(cert.branchId), cert.ccEmail),
       data: {
         certificateName: cert.certificateName,
         certificateNumber: cert.certificateNumber,
@@ -142,7 +162,7 @@ async function runCertificateReminders(summary: ReminderRunSummary, supervisorCc
         certificateId: cert.id,
         milestoneDays: milestone,
         recipient: recipientList,
-        cc: combineCc(supervisorCc, cert.ccEmail),
+        cc: combineCc(supervisorCc(cert.branchId), cert.ccEmail),
         status: result.status,
         errorMessage: "errorMessage" in result ? result.errorMessage : null,
       },
@@ -162,13 +182,14 @@ async function runCertificateReminders(summary: ReminderRunSummary, supervisorCc
   }
 }
 
-async function runPersonnelReminders(summary: ReminderRunSummary, supervisorCc: string | undefined): Promise<void> {
+async function runPersonnelReminders(summary: ReminderRunSummary, supervisorCc: SupervisorCc): Promise<void> {
   const certifications = await prisma.personnelCertification.findMany({
-    where: { deletedAt: null },
+    where: RUNNING_CERT_WHERE,
     include: { category: true, employee: { include: { department: true } } },
   });
 
   for (const cert of certifications) {
+    if (!cert.expiryDate) continue;
     const daysRemaining = getDaysRemaining(cert.expiryDate);
     const milestone = REMINDER_MILESTONES.find((m) => m === daysRemaining);
     if (milestone === undefined) continue;
@@ -230,7 +251,7 @@ async function runPersonnelReminders(summary: ReminderRunSummary, supervisorCc: 
 
     const result = await sendPersonnelReminderEmail({
       to: cert.employee.email,
-      cc: combineCc(supervisorCc, cert.ccEmail),
+      cc: combineCc(supervisorCc(cert.employee.branchId), cert.ccEmail),
       data: {
         employeeName: cert.employee.name,
         position: cert.employee.position,
@@ -248,7 +269,7 @@ async function runPersonnelReminders(summary: ReminderRunSummary, supervisorCc: 
         personnelCertificationId: cert.id,
         milestoneDays: milestone,
         recipient: cert.employee.email,
-        cc: combineCc(supervisorCc, cert.ccEmail),
+        cc: combineCc(supervisorCc(cert.employee.branchId), cert.ccEmail),
         status: result.status,
         errorMessage: "errorMessage" in result ? result.errorMessage : null,
       },
@@ -268,7 +289,7 @@ async function runPersonnelReminders(summary: ReminderRunSummary, supervisorCc: 
   }
 }
 
-async function runProjectReminders(summary: ReminderRunSummary, supervisorCc: string | undefined): Promise<void> {
+async function runProjectReminders(summary: ReminderRunSummary, supervisorCc: SupervisorCc): Promise<void> {
   const projects = await prisma.project.findMany({
     where: { deletedAt: null, status: "ONGOING" }, // only chase reminders for projects still in progress
     include: { category: true },
@@ -309,7 +330,7 @@ async function runProjectReminders(summary: ReminderRunSummary, supervisorCc: st
 
     const result = await sendProjectReminderEmail({
       to: project.picEmail,
-      cc: combineCc(supervisorCc, project.ccEmail),
+      cc: combineCc(supervisorCc(project.branchId), project.ccEmail),
       data: {
         projectNumber: project.projectNumber,
         projectName: project.projectName,
@@ -326,7 +347,7 @@ async function runProjectReminders(summary: ReminderRunSummary, supervisorCc: st
         projectId: project.id,
         milestoneDays: milestone,
         recipient: project.picEmail,
-        cc: combineCc(supervisorCc, project.ccEmail),
+        cc: combineCc(supervisorCc(project.branchId), project.ccEmail),
         status: result.status,
         errorMessage: "errorMessage" in result ? result.errorMessage : null,
       },
@@ -346,13 +367,15 @@ async function runProjectReminders(summary: ReminderRunSummary, supervisorCc: st
   }
 }
 
-async function runEquipmentReminders(summary: ReminderRunSummary, supervisorCc: string | undefined): Promise<void> {
+async function runEquipmentReminders(summary: ReminderRunSummary, supervisorCc: SupervisorCc): Promise<void> {
   const equipmentList = await prisma.equipment.findMany({
     where: { deletedAt: null },
     include: { category: true, pic: true },
   });
 
   for (const equipment of equipmentList) {
+    // pengajuan kalibrasi sudah "Diproses" untuk masa berlaku ini: pengingat berhenti (sumber: Inventra, Pengingat Untuk Masa Berlaku)
+    if (equipment.reminderProcessedFor && equipment.reminderProcessedFor.getTime() === equipment.nextCalibrationDate.getTime()) continue;
     const daysRemaining = getDaysRemaining(equipment.nextCalibrationDate);
     const milestone = REMINDER_MILESTONES.find((m) => m === daysRemaining);
     if (milestone === undefined) continue;
@@ -408,7 +431,7 @@ async function runEquipmentReminders(summary: ReminderRunSummary, supervisorCc: 
 
     const result = await sendEquipmentReminderEmail({
       to: equipment.pic.email,
-      cc: combineCc(supervisorCc, equipment.ccEmail),
+      cc: combineCc(supervisorCc(equipment.branchId), equipment.ccEmail),
       data: {
         name: equipment.name,
         assetNumber: equipment.assetNumber,
@@ -426,7 +449,7 @@ async function runEquipmentReminders(summary: ReminderRunSummary, supervisorCc: 
         equipmentId: equipment.id,
         milestoneDays: milestone,
         recipient: equipment.pic.email,
-        cc: combineCc(supervisorCc, equipment.ccEmail),
+        cc: combineCc(supervisorCc(equipment.branchId), equipment.ccEmail),
         status: result.status,
         errorMessage: "errorMessage" in result ? result.errorMessage : null,
       },

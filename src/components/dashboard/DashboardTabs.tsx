@@ -126,6 +126,7 @@ export function DashboardTabs({
   equipment,
   chartData,
   trendData,
+  showCertificate = false,
 }: {
   certificate: { stats: DomainStats; upcoming: UpcomingItem[] };
   personnel: { stats: DomainStats; upcoming: UpcomingItem[] };
@@ -133,15 +134,17 @@ export function DashboardTabs({
   equipment: { stats: DomainStats; upcoming: UpcomingItem[] };
   chartData: { name: string; total: number }[];
   trendData: { month: string; total: number }[];
+  /** tab sertifikat klien hanya tampil bila fitur layanan klien aktif */
+  showCertificate?: boolean;
 }) {
-  const [tab, setTab] = useState<TabKey>("sertifikat");
+  const [tab, setTab] = useState<TabKey>("project");
   const need = (s: DomainStats) => s.expired + s.expiringSoon;
 
   const TABS = [
-    { key: "sertifikat" as const, icon: ENTITY_ICON.certificate, label: "Sertifikat klien", badge: need(certificate.stats) },
-    { key: "personil" as const, icon: ENTITY_ICON.personnelCert, label: "Sertifikasi personil", badge: need(personnel.stats) },
     { key: "project" as const, icon: ENTITY_ICON.project, label: "Project", badge: need(project.stats) },
+    { key: "personil" as const, icon: ENTITY_ICON.personnelCert, label: "Sertifikasi personil", badge: need(personnel.stats) },
     { key: "alat" as const, icon: ENTITY_ICON.equipment, label: "Kalibrasi alat", badge: need(equipment.stats) },
+    ...(showCertificate ? [{ key: "sertifikat" as const, icon: ENTITY_ICON.certificate, label: "Sertifikat klien", badge: need(certificate.stats) }] : []),
   ];
 
   useEffect(() => {
@@ -159,7 +162,7 @@ export function DashboardTabs({
     <div className="space-y-5">
       <TabNav label="Jenis pengingat" tabs={TABS} value={tab} onChange={go} />
 
-      {tab === "sertifikat" && (
+      {tab === "sertifikat" && showCertificate && (
         <div className="space-y-5">
           <Stats
             stats={certificate.stats}

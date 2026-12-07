@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Pencil, Trash2, X, Users2 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
-import { Input, Label } from "@/components/ui/Input";
+import { Input, Label, Select } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
@@ -17,15 +17,21 @@ type SupervisorItem = {
   email: string;
   position: string | null;
   isActive: boolean;
+  branchId?: string | null;
 };
 
 export function SupervisorManager({
   initialSupervisors,
   canManage = true,
+  branches = [],
 }: {
   initialSupervisors: SupervisorItem[];
   canManage?: boolean;
+  /** diisi hanya untuk pengguna pusat; pengguna cabang selalu menambah atasan cabangnya */
+  branches?: { id: string; name: string }[];
 }) {
+  const [branchId, setBranchId] = useState("");
+  const branchName = (id?: string | null) => (id ? branches.find((b) => b.id === id)?.name || "Cabang" : "Pusat, semua cabang");
   const router = useRouter();
   const { showToast } = useToast();
   const [items, setItems] = useState(initialSupervisors);
@@ -47,6 +53,7 @@ export function SupervisorManager({
     setName("");
     setEmail("");
     setPosition("");
+    setBranchId("");
     setIsActive(true);
     setFormError(null);
     setFormOpen(true);
@@ -57,6 +64,7 @@ export function SupervisorManager({
     setName(item.name);
     setEmail(item.email);
     setPosition(item.position || "");
+    setBranchId(item.branchId || "");
     setIsActive(item.isActive);
     setFormError(null);
     setFormOpen(true);
@@ -74,7 +82,7 @@ export function SupervisorManager({
       const res = await fetch(url, {
         method: editTarget ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, position, isActive }),
+        body: JSON.stringify({ name, email, position, isActive, ...(branches.length ? { branchId: branchId || null } : {}) }),
       });
       const body = await res.json();
       if (!res.ok) {
@@ -143,6 +151,7 @@ export function SupervisorManager({
                 <th className="px-4 py-3 font-medium">Nama</th>
                 <th className="px-4 py-3 font-medium">Email</th>
                 <th className="px-4 py-3 font-medium">Jabatan</th>
+                {branches.length > 0 && <th className="px-4 py-3 font-medium">Menerima tembusan</th>}
                 <th className="px-4 py-3 font-medium">Status</th>
                 {canManage && <th className="px-4 py-3 font-medium text-right">Aksi</th>}
               </tr>
@@ -150,7 +159,7 @@ export function SupervisorManager({
             <tbody>
               {items.length === 0 ? (
                 <tr>
-                  <td colSpan={canManage ? 5 : 4} className="px-4 py-10 text-center text-slate-500">
+                  <td colSpan={(canManage ? 5 : 4) + (branches.length ? 1 : 0)} className="px-4 py-10 text-center text-slate-500">
                     Belum ada atasan yang terdaftar.
                   </td>
                 </tr>
@@ -160,6 +169,7 @@ export function SupervisorManager({
                     <td className="px-4 py-3 font-medium text-ink">{s.name}</td>
                     <td className="px-4 py-3 text-slate-600 font-mono text-xs">{s.email}</td>
                     <td className="px-4 py-3 text-slate-600">{s.position || "-"}</td>
+                    {branches.length > 0 && <td className="px-4 py-3 text-slate-600">{branchName(s.branchId)}</td>}
                     <td className="px-4 py-3">
                       <span
                         className={cn(
@@ -214,6 +224,19 @@ export function SupervisorManager({
             <Label htmlFor="sup-position">Jabatan (opsional)</Label>
             <Input id="sup-position" value={position} onChange={(e) => setPosition(e.target.value)} />
           </div>
+          {branches.length > 0 && (
+            <div>
+              <Label htmlFor="sup-branch">Menerima tembusan dari</Label>
+              <Select id="sup-branch" value={branchId} onChange={(e) => setBranchId(e.target.value)}>
+                <option value="">Semua cabang (atasan pusat)</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name} saja
+                  </option>
+                ))}
+              </Select>
+            </div>
+          )}
           <label className="flex items-center gap-2 text-sm text-ink cursor-pointer">
             <input
               type="checkbox"

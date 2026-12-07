@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { RUNNING_CERT_WHERE } from "@/lib/brevet-shared";
 import { getProjectPortfolio, type PortfolioRow } from "@/lib/project-monitoring";
 import {
   HEALTH_LABEL,
@@ -39,6 +40,9 @@ const DAY = 24 * 60 * 60 * 1000;
 const SEVERITY: Record<ProjectHealth, number> = { KRITIS: 0, WASPADA: 1, ON_TRACK: 2, SELESAI: 3, BATAL: 4 };
 
 /** `suggestion` = the decision/follow-up being asked of management, so each item is decision-ready. */
+import { buildWeeklySdm, type WeeklySdm } from "@/lib/weekly-sdm";
+export type { WeeklySdm };
+
 export type ActionItem = { tone: "bad" | "warn"; project?: string; projectId?: string; text: string; suggestion: string };
 export type UrgentCert = { employee: string; nip: string | null; cert: string; expiryDate: string; days: number; onProjects: string[] };
 export type UrgentEquipment = { name: string; assetNumber: string | null; pic: string; nextDate: string; days: number };
@@ -125,6 +129,8 @@ export type WeeklyReportData = {
   hse: WeeklyHse;
   topRisks: WeeklyRisk[];
   riskCounts: { open: number; extreme: number; high: number; late: number };
+  /** SDM, UMK, dan pengajuan kalibrasi (integrasi HC Hub, KOMPAS, Inventra) */
+  sdm: WeeklySdm;
 };
 
 export type WeeklyHse = {
@@ -208,7 +214,7 @@ export async function buildWeeklyReport(): Promise<WeeklyReportData> {
   // --- urgent personnel certifications (≤ 30 days or already expired) ---
   const horizon = new Date(todayMs + 30 * DAY);
   const certs = await prisma.personnelCertification.findMany({
-    where: { deletedAt: null, employee: { isActive: true } },
+    where: { ...RUNNING_CERT_WHERE, employee: { isActive: true } },
     select: {
       certificationName: true,
       expiryDate: true,
@@ -226,16 +232,16 @@ export async function buildWeeklyReport(): Promise<WeeklyReportData> {
   for (const c of certs) {
     const key = `${c.employee.id}|${c.certificationName.trim().toLowerCase()}`;
     const cur = latestCert.get(key);
-    if (!cur || c.expiryDate > cur.expiryDate) latestCert.set(key, c);
+    if (!cur || c.expiryDate! > cur.expiryDate!) latestCert.set(key, c);
   }
   const urgentCerts: UrgentCert[] = [...latestCert.values()]
-    .filter((c) => c.expiryDate <= horizon)
+    .filter((c) => c.expiryDate! <= horizon)
     .map((c) => ({
       employee: c.employee.name,
       nip: c.employee.employeeId,
       cert: c.certificationName,
-      expiryDate: c.expiryDate.toISOString().slice(0, 10),
-      days: Math.round((c.expiryDate.getTime() - todayMs) / DAY),
+      expiryDate: c.expiryDate!.toISOString().slice(0, 10),
+      days: Math.round((c.expiryDate!.getTime() - todayMs) / DAY),
       onProjects: c.employee.assignments.map((a) => a.project.projectName),
     }))
     // people currently on a running project first, then soonest expiry
@@ -424,6 +430,7 @@ export async function buildWeeklyReport(): Promise<WeeklyReportData> {
     hse,
     topRisks,
     riskCounts,
+    sdm: await buildWeeklySdm(),
   };
 }
 
@@ -485,6 +492,19 @@ ${urgentList(
 )}`
       : "";
 
+  const d = r.sdm;
+  const sdmBlock =
+    d && (d.activeEmployees || d.openUmk.length || d.calRequests.length)
+      ? `${h3(r.urgentCerts.length || r.urgentEquipment.length ? 5 : 4, "SDM, UMK, dan pengajuan kalibrasi")}
+<table width="100%" cellpadding="0" cellspacing="6" style="margin:4px -6px 2px;"><tr>
+${kpiCell("Pegawai aktif", String(d.activeEmployees), `${d.ptt} PTT, ${d.pttNoContract} PTT tanpa kontrak`)}
+${kpiCell("Kontrak PTT", `${d.contractsSoon.length} segera berakhir`, `${d.contractsExpired} sudah berakhir, ${d.compensationPending} kompensasi belum dibayar`, d.contractsExpired ? "#B91C1C" : d.contractsSoon.length ? "#B45309" : "#15803D")}
+${kpiCell("UMK terbuka", String(d.openUmk.length), `${d.lateUmk} belum diperjab lebih dari 7 hari`, d.lateUmk ? "#B91C1C" : "#0F172A")}
+${kpiCell("Pengajuan kalibrasi", String(d.calRequests.length), `${d.calStale} tidak bergerak lebih dari 7 hari`, d.calStale ? "#B45309" : "#0F172A")}
+</tr></table>
+${urgentList(d.contractsSoon.slice(0, 5).map((c) => `<li>${esc(c.name)}: <span style="color:${c.days <= 30 ? "#B91C1C" : "#B45309"};">kontrak berakhir dalam ${c.days} hari</span> <span style="color:#64748B;">(${esc(c.detail)})</span></li>`))}`
+      : "";
+
   const LEVEL_COLOR: Record<string, string> = { Ekstrem: "#7F1D1D", Tinggi: "#B91C1C", Sedang: "#B45309", Rendah: "#15803D" };
   const hm = r.hse.month;
   const hseRisk = (n: number) => `${h3(n, "HSE dan risiko")}
@@ -510,7 +530,7 @@ ${
   const shown = critical.length ? critical : r.projects.slice(0, 5);
   const rest = r.projects.length - shown.length;
   const table = r.projects.length
-    ? `${h3(r.urgentCerts.length || r.urgentEquipment.length ? 5 : 4, critical.length ? "Project yang memerlukan perhatian" : "Project berjalan")}
+    ? `${h3(4 + (urgent ? 1 : 0) + (sdmBlock ? 1 : 0), critical.length ? "Project yang memerlukan perhatian" : "Project berjalan")}
 <table width="100%" cellpadding="0" cellspacing="0" style="font-size:12px;border-collapse:collapse;">
 <tr style="color:#64748B;text-align:left;"><th style="padding:6px 4px;border-bottom:1px solid #E2E8F0;">Project</th><th style="padding:6px 4px;border-bottom:1px solid #E2E8F0;text-align:right;">Nilai</th><th style="padding:6px 4px;border-bottom:1px solid #E2E8F0;text-align:right;">Progres <span style="font-weight:normal;">(<span style="color:#1671B8;">realisasi</span> / rencana)</span></th><th style="padding:6px 4px;border-bottom:1px solid #E2E8F0;text-align:right;">Target selesai</th><th style="padding:6px 4px;border-bottom:1px solid #E2E8F0;text-align:right;">Dev.</th><th style="padding:6px 4px;border-bottom:1px solid #E2E8F0;text-align:right;">Margin <span style="font-weight:normal;">(proyeksi / target)</span></th><th style="padding:6px 4px;border-bottom:1px solid #E2E8F0;">Status</th></tr>
 ${shown
@@ -553,9 +573,10 @@ ${h3(2, "Hal yang memerlukan keputusan")}
 ${actions}
 ${hseRisk(3)}
 ${urgent}
+${sdmBlock}
 ${table}
 <p style="margin-top:20px;">${button(appUrl("/projects/dashboard"), "Buka Monitoring Project")}</p>
-<p style="font-size:12px;color:#64748B;">Rincian lengkap (seluruh project, proyeksi PAD per bulan, HSE dan risiko, serta daftar sertifikasi dan kalibrasi) tersedia pada lampiran PDF.</p>`;
+<p style="font-size:12px;color:#64748B;">Rincian lengkap (seluruh project, proyeksi PAD per bulan, HSE dan risiko, daftar sertifikasi dan kalibrasi, serta kontrak PTT dan UMK) tersedia pada lampiran PDF.</p>`;
 
   return brandedEmail({
     kicker: "Laporan Mingguan Monitoring Project",

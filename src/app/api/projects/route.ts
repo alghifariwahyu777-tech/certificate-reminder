@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { withoutBranchScope } from "@/lib/branch-scope";
 import { getSession, requireArea } from "@/lib/auth";
 import { projectSchema } from "@/lib/validations";
 import { logAudit } from "@/lib/audit";
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const existing = await prisma.project.findUnique({ where: { projectNumber: parsed.data.projectNumber } });
+  const existing = await withoutBranchScope(() => prisma.project.findUnique({ where: { projectNumber: parsed.data.projectNumber } }));
   if (existing) {
     return NextResponse.json({ message: "Nomor project ini sudah terdaftar." }, { status: 409 });
   }

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
+import { userBranchId } from "@/lib/branches";
 
 export async function GET(request: NextRequest) {
   const auth = await requireAdmin();
@@ -23,6 +24,12 @@ export async function GET(request: NextRequest) {
   }
   if (action) where.action = action;
   if (entityType) where.entityType = entityType;
+  // Admin cabang hanya melihat aktivitas pengguna cabangnya
+  const mine = await userBranchId(auth.session.userId);
+  if (mine) {
+    const users = await prisma.user.findMany({ where: { branchId: mine }, select: { id: true } });
+    where.userId = { in: users.map((u) => u.id) };
+  }
 
   const [total, logs] = await Promise.all([
     prisma.auditLog.count({ where }),

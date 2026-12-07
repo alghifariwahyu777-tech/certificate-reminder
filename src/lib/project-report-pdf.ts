@@ -27,7 +27,7 @@ export async function generateProjectReportPdf(projectId: string): Promise<{ pdf
   const { project: p, summary: s, margin: m, input, today, thresholds } = loaded;
   const ongoing = p.status === "ONGOING";
   const memberIds = p.assignments.map((a) => a.employeeId);
-  const certs = await prisma.personnelCertification.findMany({ where: { employeeId: { in: memberIds } }, select: { employeeId: true, certificationName: true, expiryDate: true, deletedAt: true } });
+  const certs = await prisma.personnelCertification.findMany({ where: { employeeId: { in: memberIds } }, select: { employeeId: true, certificationName: true, expiryDate: true, deletedAt: true, isLifetime: true, passStatus: true, renewalStatus: true } });
   const now = new Date();
 
   const r = createReport({

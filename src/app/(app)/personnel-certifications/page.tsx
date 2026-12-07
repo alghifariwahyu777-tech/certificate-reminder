@@ -20,7 +20,7 @@ export default async function PersonnelCertificationsPage() {
     <>
       <Navbar
         title="Sertifikasi Personil"
-        subtitle="Masa berlaku sertifikasi milik personil"
+        subtitle="Brevet, sertifikat kompetensi, dan pelatihan personil beserta perpanjangannya"
         adminName={session?.name || "Admin"}
         role={session?.role || "ADMIN"}
       />
@@ -34,9 +34,15 @@ export default async function PersonnelCertificationsPage() {
             certificationNumber: c.certificationNumber,
             categoryId: c.categoryId,
             categoryName: c.category.name,
+            employeeId: c.employeeId,
             employeeName: c.employee.name,
             departmentName: c.employee.department?.name || null,
-            expiryDate: c.expiryDate.toISOString(),
+            expiryDate: c.expiryDate?.toISOString() ?? null,
+            isLifetime: c.isLifetime,
+            passStatus: c.passStatus,
+            renewalStatus: c.renewalStatus,
+            renewedFromId: c.renewedFromId,
+            issuingBody: c.issuingBody,
             fileUrl: c.fileUrl,
           }))}
         />

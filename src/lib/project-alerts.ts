@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getTransporter } from "@/lib/email";
-import type { ReminderRunSummary } from "@/lib/reminder";
+import type { ReminderRunSummary, SupervisorCc } from "@/lib/reminder";
 import { getMonitoringThresholds, MONITORING_INCLUDE, toMonitoringInput } from "@/lib/project-monitoring";
 import { computeMonitoring, formatPercent, formatRupiah, isInvoiceOverdue, shortDate } from "@/lib/project-monitoring-shared";
 import { getJakartaToday } from "@/lib/status";
@@ -32,7 +32,7 @@ const ALERT_TITLE: Record<AlertType, string> = {
   INVOICE_OVERDUE: "Invoice telah melewati jatuh tempo",
 };
 
-export async function runProjectMonitoringAlerts(summary: ReminderRunSummary, supervisorCc: string | undefined): Promise<void> {
+export async function runProjectMonitoringAlerts(summary: ReminderRunSummary, supervisorCc: SupervisorCc): Promise<void> {
   const [projects, thresholds] = await Promise.all([
     prisma.project.findMany({ where: { deletedAt: null, status: "ONGOING" }, include: MONITORING_INCLUDE }),
     getMonitoringThresholds(),
@@ -87,7 +87,7 @@ export async function runProjectMonitoringAlerts(summary: ReminderRunSummary, su
     if (fresh.length === 0) continue;
 
     summary.checked += 1;
-    const cc = [supervisorCc, project.ccEmail].filter(Boolean).join(", ") || undefined;
+    const cc = [supervisorCc(project.branchId), project.ccEmail].filter(Boolean).join(", ") || undefined;
     const label = [...new Set(fresh.map((f) => ALERT_TITLE[f.type]))].join(", ");
 
     let status: "SENT" | "FAILED" | "SKIPPED";

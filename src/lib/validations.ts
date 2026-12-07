@@ -38,6 +38,24 @@ export const certificateSchema = z
   });
 export type CertificateInput = z.infer<typeof certificateSchema>;
 
+const emailList = z
+  .string()
+  .max(2000)
+  .optional()
+  .nullable()
+  .refine((v) => (v || "").split(/[\s,;]+/).filter(Boolean).every((e) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)), "Ada alamat email yang tidak valid");
+
+/** Cabang (satu instalasi pusat, data dipisah per cabang). */
+export const branchSchema = z.object({
+  code: z.string().trim().min(2, "Kode cabang minimal 2 huruf").max(10, "Kode cabang maksimal 10 huruf").regex(/^[A-Za-z0-9]+$/, "Kode cabang hanya huruf dan angka"),
+  name: z.string().trim().min(1, "Nama cabang wajib diisi").max(120),
+  address: z.string().max(500).optional().nullable(),
+  hrReminderRecipients: emailList,
+  weeklyReportRecipients: emailList,
+  isActive: z.boolean().default(true),
+});
+export type BranchInput = z.infer<typeof branchSchema>;
+
 export const departmentSchema = z.object({
   name: z.string().min(1, "Nama divisi wajib diisi").max(80, "Maksimal 80 karakter"),
 });
@@ -74,6 +92,8 @@ export const createUserSchema = z.object({
   email: z.string().min(1, "Email wajib diisi").email("Format email tidak valid"),
   password: z.string().min(6, "Password minimal 6 karakter"),
   role: z.enum(["ADMIN", "MANAGEMENT", "PM", "QHSE", "HC", "FINANCE", "VIEWER"], { errorMap: () => ({ message: "Peran tidak valid" }) }),
+  /** kosong = pengguna pusat (melihat semua cabang) */
+  branchId: z.string().optional().nullable(),
 });
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 
@@ -82,6 +102,7 @@ export const updateUserSchema = z.object({
   role: z.enum(["ADMIN", "MANAGEMENT", "PM", "QHSE", "HC", "FINANCE", "VIEWER"], { errorMap: () => ({ message: "Peran tidak valid" }) }),
   isActive: z.boolean(),
   password: z.string().min(6, "Password minimal 6 karakter").optional().or(z.literal("")),
+  branchId: z.string().optional().nullable(),
 });
 export type UpdateUserInput = z.infer<typeof updateUserSchema>;
 
@@ -326,6 +347,13 @@ export type SurveillanceInput = z.infer<typeof surveillanceSchema>;
 
 // --- Personnel Certification Reminder ---
 
+const optText = (max = 200) => z.string().max(max, `Maksimal ${max} karakter`).optional().nullable();
+const optDate = z
+  .string()
+  .optional()
+  .nullable()
+  .refine((v) => !v || !Number.isNaN(Date.parse(v)), "Tanggal tidak valid");
+
 export const employeeSchema = z.object({
   name: z.string().min(1, "Nama wajib diisi").max(120, "Maksimal 120 karakter"),
   employeeId: z.string().max(50, "Maksimal 50 karakter").optional(),
@@ -333,6 +361,36 @@ export const employeeSchema = z.object({
   departmentId: z.string().optional(),
   email: z.string().min(1, "Email wajib diisi").email("Format email tidak valid"),
   isActive: z.boolean(),
+  // --- data kepegawaian (sumber: HC Hub, sheet Pegawai) ---
+  employeeType: z.enum(["PT", "PTT Reguler", "PTT Proyek", "LS"]).optional(),
+  nik: z
+    .string()
+    .optional()
+    .nullable()
+    .refine((v) => !v || /^\d{16}$/.test(v), "NIK harus 16 digit angka"),
+  birthPlace: optText(80),
+  birthDate: optDate,
+  gender: optText(20),
+  religion: optText(40),
+  maritalStatus: optText(40),
+  childrenCount: z.number().int().min(0).max(20).optional().nullable(),
+  education: optText(20),
+  major: optText(120),
+  npwp: optText(30),
+  phone: optText(30),
+  address: optText(300),
+  bankName: optText(60),
+  bankAccount: optText(40),
+  jobLevel: optText(20),
+  field: optText(60),
+  portfolio: optText(60),
+  workUnit: optText(120),
+  workLocation: optText(120),
+  structuralRole: optText(40),
+  lsCompany: optText(120),
+  projectId: z.string().optional().nullable(),
+  joinDate: optDate,
+  notes: optText(1000),
 });
 export type EmployeeInput = z.infer<typeof employeeSchema>;
 
@@ -341,21 +399,36 @@ export const personnelCategorySchema = z.object({
 });
 export type PersonnelCategoryInput = z.infer<typeof personnelCategorySchema>;
 
-export const personnelCertificationSchema = z.object({
-  employeeId: z.string().min(1, "Personil wajib dipilih"),
-  categoryId: z.string().min(1, "Kategori wajib dipilih"),
-  certificationName: z.string().min(1, "Nama sertifikasi wajib diisi").max(200, "Maksimal 200 karakter"),
-  certificationNumber: z.string().max(100, "Maksimal 100 karakter").optional(),
-  issuingBody: z.string().max(200, "Maksimal 200 karakter").optional(),
-  issueDate: z.string().optional(),
-  validFrom: z.string().optional(),
-  expiryDate: z.string().min(1, "Tanggal berakhir wajib diisi"),
-  ccEmail: z.string().email("Format email tidak valid").optional().or(z.literal("")),
-  notes: z.string().optional(),
-  fileUrl: z.string().nullable().optional(),
-  driveFileId: z.string().nullable().optional(),
-  fileMimeType: z.string().nullable().optional(),
-});
+export const personnelCertificationSchema = z
+  .object({
+    employeeId: z.string().min(1, "Personil wajib dipilih"),
+    categoryId: z.string().min(1, "Kategori wajib dipilih"),
+    certificationName: z.string().min(1, "Nama sertifikasi wajib diisi").max(200, "Maksimal 200 karakter"),
+    certificationNumber: z.string().max(100, "Maksimal 100 karakter").optional(),
+    issuingBody: z.string().max(200, "Maksimal 200 karakter").optional(),
+    issueDate: z.string().optional(),
+    validFrom: z.string().optional(),
+    expiryDate: z.string().optional(),
+    ccEmail: z.string().email("Format email tidak valid").optional().or(z.literal("")),
+    notes: z.string().optional(),
+    fileUrl: z.string().nullable().optional(),
+    driveFileId: z.string().nullable().optional(),
+    fileMimeType: z.string().nullable().optional(),
+    // --- detail brevet (sumber: SIMOB, DataBrevet) ---
+    isLifetime: z.boolean().optional(),
+    passStatus: z.enum(["LULUS", "TIDAK_LULUS"]).optional(),
+    trainingType: z.string().max(80).optional(),
+    cost: z
+      .string()
+      .optional()
+      .refine((v) => !v || /^\d+$/.test(v.replace(/\./g, "")), "Biaya hanya angka"),
+    invoiceNumber: z.string().max(80).optional(),
+    projectId: z.string().optional(),
+    portfolio: z.string().max(80).optional(),
+  })
+  .superRefine((d, ctx) => {
+    if (!d.isLifetime && !d.expiryDate && d.passStatus !== "TIDAK_LULUS") ctx.addIssue({ code: "custom", path: ["expiryDate"], message: "Tanggal berakhir wajib diisi, atau centang berlaku selamanya" });
+  });
 export type PersonnelCertificationInput = z.infer<typeof personnelCertificationSchema>;
 
 // --- Client Portal: self-service password management ---
@@ -584,6 +657,8 @@ export const supervisorSchema = z.object({
   email: z.string().min(1, "Email wajib diisi").email("Format email tidak valid"),
   position: z.string().max(120, "Maksimal 120 karakter").optional(),
   isActive: z.boolean().optional(),
+  /** hanya dipakai pengguna pusat; kosong = atasan pusat (tembusan semua cabang) */
+  branchId: z.string().optional().nullable(),
 });
 export type SupervisorInput = z.infer<typeof supervisorSchema>;
 
@@ -668,3 +743,55 @@ export const projectPackageSchema = z.object({
   fileMimeType: z.string().nullable().optional(),
 }).refine((v) => !v.startDate || v.startDate <= v.endDate, { message: "Tanggal mulai tidak boleh setelah target selesai.", path: ["startDate"] });
 export type ProjectPackageInput = z.infer<typeof projectPackageSchema>;
+
+
+// --- Kontrak pegawai, pemutusan, asesmen (sumber: HC Hub Kendari) ---
+const reqDate = (label: string) => z.string().min(1, `${label} wajib diisi`).refine((v) => !Number.isNaN(Date.parse(v)), `${label} tidak valid`);
+const moneyOpt = z.number().min(0, "Nominal tidak boleh negatif").optional().nullable();
+
+export const employeeContractSchema = z
+  .object({
+    contractType: z.enum(["AWAL", "PERPANJANGAN", "AMANDEMEN"]),
+    parentId: z.string().optional().nullable(),
+    contractNumber: z.string().max(60).optional().nullable(), // kosong = dibuat otomatis
+    issueDate: reqDate("Tanggal pembuatan"),
+    startDate: reqDate("Tanggal mulai"),
+    endDate: reqDate("Tanggal selesai"),
+    projectId: z.string().optional().nullable(),
+    position: z.string().max(120).optional().nullable(),
+    basicWage: moneyOpt,
+    attendanceAllowance: moneyOpt,
+    absenceDeduction: moneyOpt,
+    otherAllowances: z.array(z.object({ name: z.string().min(1).max(80), amount: z.number().min(0) })).max(10).optional(),
+    notes: z.string().max(1000).optional().nullable(),
+    fileUrl: z.string().optional().nullable(),
+    driveFileId: z.string().optional().nullable(),
+    fileMimeType: z.string().optional().nullable(),
+  })
+  .refine((d) => Date.parse(d.endDate) >= Date.parse(d.startDate), { message: "Tanggal selesai tidak boleh sebelum tanggal mulai", path: ["endDate"] })
+  .refine((d) => d.contractType !== "AMANDEMEN" || !!d.parentId, { message: "Amandemen wajib memilih kontrak induk", path: ["parentId"] });
+export type EmployeeContractInput = z.infer<typeof employeeContractSchema>;
+
+export const employeeTerminationSchema = z
+  .object({
+    type: z.enum(["Resign", "PHK", "Pensiun", "Meninggal Dunia", "Kontrak Selesai", "Lainnya"]),
+    submittedDate: reqDate("Tanggal pengajuan"),
+    effectiveDate: reqDate("Tanggal efektif"),
+    reason: z.string().max(1000).optional().nullable(),
+    letterComplete: z.boolean().optional(),
+    fileUrl: z.string().optional().nullable(),
+    driveFileId: z.string().optional().nullable(),
+    fileMimeType: z.string().optional().nullable(),
+  })
+  .refine((d) => Date.parse(d.effectiveDate) >= Date.parse(d.submittedDate), { message: "Tanggal efektif tidak boleh sebelum tanggal pengajuan", path: ["effectiveDate"] });
+
+export const employeeAssessmentSchema = z.object({
+  assessmentDate: reqDate("Tanggal asesmen"),
+  expiryDate: z.string().optional().nullable(), // kosong = tanggal asesmen + 2 tahun
+  result: z.string().max(120).optional().nullable(),
+  institution: z.string().max(120).optional().nullable(),
+  notes: z.string().max(1000).optional().nullable(),
+  fileUrl: z.string().optional().nullable(),
+  driveFileId: z.string().optional().nullable(),
+  fileMimeType: z.string().optional().nullable(),
+});

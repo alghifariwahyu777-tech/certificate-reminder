@@ -3,14 +3,18 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin, hashPassword } from "@/lib/auth";
 import { createUserSchema } from "@/lib/validations";
 import { logAudit } from "@/lib/audit";
+import { userBranchId } from "@/lib/branches";
 
 export async function GET() {
   const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
 
+  // Admin cabang hanya melihat pengguna cabangnya
+  const mine = await userBranchId(auth.session.userId);
   const users = await prisma.user.findMany({
+    where: mine ? { branchId: mine } : undefined,
     orderBy: { createdAt: "asc" },
-    select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true },
+    select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true, branchId: true },
   });
 
   return NextResponse.json({ users });
@@ -34,6 +38,12 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ message: "Email ini sudah terdaftar." }, { status: 409 });
   }
 
+  // Admin cabang hanya dapat membuat pengguna untuk cabangnya sendiri
+  const mine = await userBranchId(auth.session.userId);
+  const branchId = mine || parsed.data.branchId || null;
+  if (branchId && !(await prisma.branch.findUnique({ where: { id: branchId } }))) {
+    return NextResponse.json({ message: "Cabang tidak ditemukan." }, { status: 400 });
+  }
   const passwordHash = await hashPassword(parsed.data.password);
   const user = await prisma.user.create({
     data: {
@@ -41,8 +51,9 @@ export async function POST(request: NextRequest) {
       email: parsed.data.email,
       password: passwordHash,
       role: parsed.data.role,
+      branchId,
     },
-    select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true },
+    select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true, branchId: true },
   });
 
   await logAudit({

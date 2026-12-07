@@ -1,9 +1,14 @@
+import { getClientFeaturesEnabled } from "@/lib/features";
 import { prisma } from "@/lib/prisma";
+import { coachingCutoff } from "@/lib/hr-shared";
+import { RUNNING_CERT_WHERE } from "@/lib/brevet-shared";
 import { getJakartaToday } from "@/lib/status";
 import { getProjectPortfolio } from "@/lib/project-monitoring";
 import { getPersonnelMapping } from "@/lib/personnel-mapping";
 import { buildAttention, type TaskOwner } from "@/lib/project-tasks";
 import type { Role } from "@/lib/permissions";
+import { collectHrReminders } from "@/lib/hr";
+import { CAL_OPEN } from "@/lib/calibration-shared";
 
 /**
  * Everything the departments have to act on, in one list. Each task names the
@@ -44,11 +49,30 @@ export async function getTasks(): Promise<Task[]> {
   const in30 = new Date(t + 30 * DAY_MS);
   const notDeleted = { deletedAt: null } as const;
 
+  const year = today.getUTCFullYear();
+  const quarter = Math.floor(today.getUTCMonth() / 3) + 1;
+  const quarterEnd = Date.UTC(year, quarter * 3, 0);
+  const [lnaWaiting, mustCoach, coached, compPending, umkLate] = await Promise.all([
+    prisma.trainingRequest.count({ where: { status: "DIAJUKAN" } }),
+    // hanya pegawai yang sudah wajib coaching triwulan ini (lihat coachingRequired)
+    prisma.employee.count({ where: { isActive: true, employeeType: { in: ["PT", "PTT Reguler"] }, OR: [{ joinDate: null }, { joinDate: { lte: coachingCutoff(year, quarter) } }] } }),
+    prisma.employeeCoaching.findMany({ where: { year, quarter, employee: { isActive: true, employeeType: { in: ["PT", "PTT Reguler"] }, OR: [{ joinDate: null }, { joinDate: { lte: coachingCutoff(year, quarter) } }] } }, distinct: ["employeeId"], select: { employeeId: true } }),
+    prisma.employeeCompensation.count({ where: { status: { not: "DIBAYAR" } } }),
+    prisma.costDocument.count({ where: { type: "UMK", status: "TERBUKA", docDate: { lt: new Date(t - 7 * DAY_MS) } } }),
+  ]);
+  const [hrItems, calWaiting, calStale, renewWaiting, pttNoContract] = await Promise.all([
+    collectHrReminders(),
+    prisma.calibrationRequest.count({ where: { status: "DIAJUKAN", equipment: { deletedAt: null } } }),
+    // pengajuan belum ditangani lebih dari 7 hari (sumber: Inventra, pengingat mingguan pengajuan manual)
+    prisma.calibrationRequest.count({ where: { status: { in: CAL_OPEN }, updatedAt: { lt: new Date(t - 7 * DAY_MS) }, equipment: { deletedAt: null } } }),
+    prisma.personnelCertification.count({ where: { deletedAt: null, renewalStatus: "MENUNGGU" } }),
+    prisma.employee.count({ where: { isActive: true, employeeType: { in: ["PTT Reguler", "PTT Proyek"] }, contracts: { none: {} } } }),
+  ]);
   const [portfolio, mapping, persExpired, persSoon, eqExpired, eqSoon, certExpired, certSoon, appsWaiting, latePackages] = await Promise.all([
     getProjectPortfolio(),
     getPersonnelMapping(false),
-    prisma.personnelCertification.count({ where: { ...notDeleted, expiryDate: { lt: today } } }),
-    prisma.personnelCertification.count({ where: { ...notDeleted, expiryDate: { gte: today, lte: in30 } } }),
+    prisma.personnelCertification.count({ where: { ...RUNNING_CERT_WHERE, expiryDate: { lt: today } } }),
+    prisma.personnelCertification.count({ where: { ...RUNNING_CERT_WHERE, expiryDate: { gte: today, lte: in30 } } }),
     prisma.equipment.count({ where: { ...notDeleted, nextCalibrationDate: { lt: today } } }),
     prisma.equipment.count({ where: { ...notDeleted, nextCalibrationDate: { gte: today, lte: in30 } } }),
     prisma.certificate.count({ where: { ...notDeleted, expiryDate: { lt: today } } }),
@@ -101,14 +125,38 @@ export async function getTasks(): Promise<Task[]> {
   if (persExpired) tasks.push({ key: "hc-exp", owner: "HC", tone: "bad", title: `${persExpired} sertifikasi personil sudah berakhir.`, subject: "Sertifikasi personil", href: "/personnel-certifications" });
   if (persSoon) tasks.push({ key: "hc-soon", owner: "HC", tone: "warn", title: `${persSoon} sertifikasi personil berakhir dalam 30 hari.`, subject: "Sertifikasi personil", href: "/personnel-certifications" });
 
+  // Human Capital: kontrak PKWT dan asesmen (sumber: HC Hub, kumpulkanPengingat_)
+  const contracts = hrItems.filter((i) => i.kind === "KONTRAK");
+  const ended = contracts.filter((i) => i.days < 0);
+  const soon = contracts.filter((i) => i.days >= 0);
+  if (ended.length) tasks.push({ key: "hc-kontrak-exp", owner: "HC", tone: "bad", title: `${ended.length} kontrak PTT sudah berakhir, pegawai masih aktif: ${ended.slice(0, 3).map((i) => i.name).join(", ")}${ended.length > 3 ? ", dan lainnya" : ""}. Perpanjang atau catat pemutusan.`, subject: "Kontrak pegawai", href: "/employees/contracts" });
+  if (soon.length) tasks.push({ key: "hc-kontrak-soon", owner: "HC", tone: soon.some((i) => i.level === "H-30") ? "bad" : "warn", title: `${soon.length} kontrak PTT berakhir dalam ${Math.max(...soon.map((i) => i.days))} hari ke depan: ${soon.slice(0, 3).map((i) => i.name).join(", ")}${soon.length > 3 ? ", dan lainnya" : ""}.`, subject: "Kontrak pegawai", href: "/employees/contracts" });
+  if (pttNoContract) tasks.push({ key: "hc-kontrak-none", owner: "HC", tone: "warn", title: `${pttNoContract} pegawai PTT belum punya kontrak tercatat, sehingga tidak bisa diingatkan.`, subject: "Kontrak pegawai", href: "/employees/contracts" });
+  const asesmen = hrItems.filter((i) => i.kind === "ASESMEN");
+  if (asesmen.length) tasks.push({ key: "hc-asesmen", owner: "HC", tone: "warn", title: `${asesmen.length} PTT Reguler belum punya asesmen psikologi atau asesmennya akan/sudah habis.`, subject: "Asesmen psikologi", href: "/employees/contracts" });
+  if (renewWaiting) tasks.push({ key: "hc-renew", owner: "HC", tone: "warn", title: `${renewWaiting} sertifikasi ditandai perlu diperpanjang dan menunggu sertifikat baru dicatat.`, subject: "Sertifikasi personil", href: "/personnel-certifications" });
+
+  if (lnaWaiting) tasks.push({ key: "hc-lna", owner: "HC", tone: "warn", title: `${lnaWaiting} pengajuan pelatihan menunggu dijadwalkan.`, subject: "Pengembangan pegawai", href: "/employees/development" });
+  // coaching: diingatkan pada 21 hari terakhir triwulan (sumber: HC Hub, kumpulkanPengingat_)
+  const daysLeft = Math.round((quarterEnd - t) / DAY_MS);
+  if (daysLeft <= 21 && mustCoach > coached.length) tasks.push({ key: "hc-coach", owner: "HC", tone: daysLeft <= 7 ? "bad" : "warn", title: `${mustCoach - coached.length} pegawai belum coaching triwulan ${quarter}; batas ${daysLeft} hari lagi.`, subject: "Coaching triwulan", href: "/employees/development?tab=coaching" });
+  if (compPending) tasks.push({ key: "hc-comp", owner: "HC", tone: "warn", title: `${compPending} kompensasi PTT belum dibayar.`, subject: "Kompensasi", href: "/employees/contracts" });
+  // Keuangan: UMK belum diperjab lewat seminggu (sumber: KOMPAS, aturan UMK)
+  if (umkLate) tasks.push({ key: "f-umk", owner: "FINANCE", tone: "bad", title: `${umkLate} UMK belum diperjab lebih dari seminggu; pengajuan UMK berikutnya tertahan.`, subject: "Realisasi biaya", href: "/projects/costs" });
+
+  // QHSE: pengajuan kalibrasi (sumber: Inventra)
+  if (calWaiting) tasks.push({ key: "q-req", owner: "QHSE", tone: "warn", title: `${calWaiting} pengajuan kalibrasi baru menunggu ditinjau.`, subject: "Kalibrasi alat", href: "/equipment?tab=pengajuan" });
+  if (calStale) tasks.push({ key: "q-req-stale", owner: "QHSE", tone: "bad", title: `${calStale} pengajuan kalibrasi tidak diperbarui lebih dari 7 hari.`, subject: "Kalibrasi alat", href: "/equipment?tab=pengajuan" });
+
   // QHSE: calibration
   if (eqExpired) tasks.push({ key: "q-exp", owner: "QHSE", tone: "bad", title: `${eqExpired} alat sudah melewati jadwal kalibrasi.`, subject: "Kalibrasi alat", href: "/equipment" });
   if (eqSoon) tasks.push({ key: "q-soon", owner: "QHSE", tone: "warn", title: `${eqSoon} alat harus dikalibrasi dalam 30 hari.`, subject: "Kalibrasi alat", href: "/equipment" });
 
-  // Admin: client certificates and applications
-  if (appsWaiting) tasks.push({ key: "a-app", owner: "ADMIN", tone: "warn", title: `${appsWaiting} permohonan klien menunggu pemeriksaan.`, subject: "Permohonan", href: "/applications" });
-  if (certExpired) tasks.push({ key: "a-exp", owner: "ADMIN", tone: "bad", title: `${certExpired} sertifikat klien sudah berakhir.`, subject: "Sertifikat klien", href: "/certificate" });
-  if (certSoon) tasks.push({ key: "a-soon", owner: "ADMIN", tone: "warn", title: `${certSoon} sertifikat klien berakhir dalam 30 hari.`, subject: "Sertifikat klien", href: "/certificate" });
+  // Admin: client certificates and applications (hanya bila fitur layanan klien aktif)
+  const clientFeatures = await getClientFeaturesEnabled();
+  if (clientFeatures && appsWaiting) tasks.push({ key: "a-app", owner: "ADMIN", tone: "warn", title: `${appsWaiting} permohonan klien menunggu pemeriksaan.`, subject: "Permohonan", href: "/applications" });
+  if (clientFeatures && certExpired) tasks.push({ key: "a-exp", owner: "ADMIN", tone: "bad", title: `${certExpired} sertifikat klien sudah berakhir.`, subject: "Sertifikat klien", href: "/certificate" });
+  if (clientFeatures && certSoon) tasks.push({ key: "a-soon", owner: "ADMIN", tone: "warn", title: `${certSoon} sertifikat klien berakhir dalam 30 hari.`, subject: "Sertifikat klien", href: "/certificate" });
 
   // Management: decisions, not data entry
   const ongoing = portfolio.rows.filter((r) => r.status === "ONGOING");

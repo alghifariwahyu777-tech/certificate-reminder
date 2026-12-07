@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { denyBranchUser } from "@/lib/branches";
 import { prisma } from "@/lib/prisma";
 import { requireArea } from "@/lib/auth";
 import { workflowStageSchema } from "@/lib/validations";
@@ -8,6 +9,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   const params = await context.params;
   const auth = await requireArea("client");
   if ("error" in auth) return auth.error;
+  const centralOnly = await denyBranchUser(auth.session.userId);
+  if (centralOnly) return centralOnly;
 
   const service = await prisma.service.findUnique({ where: { id: params.id } });
   if (!service) return NextResponse.json({ message: "Layanan tidak ditemukan." }, { status: 404 });

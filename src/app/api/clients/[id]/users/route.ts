@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { withoutBranchScope } from "@/lib/branch-scope";
 import { requireArea, hashPassword } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 
@@ -43,7 +44,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
     );
   }
 
-  const existing = await prisma.clientUser.findUnique({ where: { email: parsed.data.email } });
+  const existing = await withoutBranchScope(() => prisma.clientUser.findUnique({ where: { email: parsed.data.email } })); // email portal unik di semua cabang
   if (existing) {
     return NextResponse.json({ message: "Email ini sudah terdaftar sebagai akun portal." }, { status: 409 });
   }

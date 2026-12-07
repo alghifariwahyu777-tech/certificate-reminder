@@ -51,6 +51,7 @@ export function ProjectListClient({
   canManage = true,
   canDelete = canManage,
   extraActions,
+  initialSearch = "",
 }: {
   initialProjects: ProjectItem[];
   categories: { id: string; name: string }[];
@@ -58,10 +59,12 @@ export function ProjectListClient({
   /** Deleting projects is reserved to Administrators. */
   canDelete?: boolean;
   extraActions?: React.ReactNode;
+  /** kata pencarian awal, mis. nama klien dari halaman Daftar Klien */
+  initialSearch?: string;
 }) {
   const router = useRouter();
   const { showToast } = useToast();
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(initialSearch);
   const [categoryFilter, setCategoryFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [yearFilter, setYearFilter] = useState("");

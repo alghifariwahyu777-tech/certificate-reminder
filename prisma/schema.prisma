@@ -24,6 +24,8 @@ model User {
   resetToken       String?   @unique
   resetTokenExpiry DateTime?
   createdAt        DateTime  @default(now())
+  branchId         String? // kosong = pengguna pusat (melihat semua cabang)
+  branch           Branch?   @relation(fields: [branchId], references: [id], onDelete: SetNull)
 }
 
 model Category {
@@ -35,7 +37,7 @@ model Category {
 
 model Client {
   id            String        @id @default(cuid())
-  name          String        @unique
+  name          String // unik per cabang (lihat @@unique di bawah)
   contactPerson String?
   email         String?
   phone         String?
@@ -44,6 +46,11 @@ model Client {
   certificates  Certificate[]
   clientUsers   ClientUser[]
   applications  Application[]
+  branchId      String? // cabang pemilik data
+  branch        Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  @@unique([branchId, name])
+  @@index([branchId])
 }
 
 /// Login accounts for the Client Portal — separate identity space from the
@@ -113,6 +120,10 @@ model Certificate {
   @@index([expiryDate])
   @@index([deletedAt])
   @@index([serviceId])
+  branchId  String? // cabang pemilik data
+  branch    Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  @@index([branchId])
 }
 
 model Renewal {
@@ -458,19 +469,157 @@ model Surveillance {
 model Employee {
   id             String                   @id @default(cuid())
   name           String
-  employeeId     String?                  @unique // NIP / employee number, optional
+  employeeId     String?                  @unique // NPP / NIP / nomor pegawai, optional
   position       String? // jabatan
   departmentId   String?
   department     Department?              @relation(fields: [departmentId], references: [id])
   email          String
   isActive       Boolean                  @default(true)
+  // --- Data kepegawaian (sumber: HC Hub Kendari, sheet Pegawai) ---
+  employeeType   String                   @default("PT") // "PT" | "PTT Reguler" | "PTT Proyek" | "LS" — menentukan alur (kontrak, asesmen)
+  nik            String? // NIK KTP — hanya terlihat utuh oleh peran Personil; selain itu ditampilkan tersamar
+  birthPlace     String?
+  birthDate      DateTime?
+  gender         String? // "Laki-laki" | "Perempuan"
+  religion       String?
+  maritalStatus  String?
+  childrenCount  Int?
+  education      String? // SMA/SMK, D3, S1, S2, S3
+  major          String? // jurusan
+  npwp           String?
+  phone          String?
+  address        String? // alamat KTP
+  bankName       String?
+  bankAccount    String?
+  jobLevel       String? // tingkat jabatan, mis. "2" dari "Inspector 2"
+  field          String? // bidang, mis. BIP, BITU, DUKBIS
+  portfolio      String? // portofolio
+  workUnit       String? // unit kerja
+  workLocation   String? // lokasi penempatan
+  structuralRole String? // peran struktural: "Kabid" | "KaUP" | "Risk Officer"
+  lsCompany      String? // perusahaan penyedia (khusus LS)
+  projectId      String? // project tempat PTT Proyek / LS ditempatkan
+  project        Project?                 @relation("EmployeeHomeProject", fields: [projectId], references: [id], onDelete: SetNull)
+  joinDate       DateTime? // tanggal mulai bekerja
+  exitDate       DateTime? // tanggal keluar (diisi saat resign/PHK diterapkan)
+  notes          String?
   createdAt      DateTime                 @default(now())
   updatedAt      DateTime                 @updatedAt
   certifications PersonnelCertification[]
   equipmentAsPic Equipment[]
   assignments    ProjectAssignment[]
+  contracts      EmployeeContract[]
+  terminations   EmployeeTermination[]
+  assessments    EmployeeAssessment[]
+  costLines      CostDocumentLine[]
+  compensations  EmployeeCompensation[]
+  coachings      EmployeeCoaching[]
+  mcus           EmployeeMcu[]
+  trainingSeats  TrainingParticipant[]
 
   @@index([departmentId])
+  @@index([employeeType])
+  @@index([projectId])
+  branchId  String? // cabang pemilik data
+  branch    Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  @@index([branchId])
+}
+
+/// Kontrak kerja (PKWT) pegawai PTT. Sumber alur: HC Hub Kendari (sheet Kontrak, PKWT.gs).
+/// Awal / Perpanjangan membuka periode baru; Amandemen mengubah kontrak induk (mis. upah) tanpa periode baru.
+model EmployeeContract {
+  id                   String             @id @default(cuid())
+  employeeId           String
+  employee             Employee           @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  contractType         String // "AWAL" | "PERPANJANGAN" | "AMANDEMEN"
+  parentId             String? // kontrak induk (wajib untuk amandemen)
+  parent               EmployeeContract?  @relation("ContractAmendments", fields: [parentId], references: [id], onDelete: SetNull)
+  amendments           EmployeeContract[] @relation("ContractAmendments")
+  compensation         EmployeeCompensation?
+  amendmentNo          Int? // urutan amandemen
+  contractNumber       String             @unique // 0001/<kode cabang>-IX/HC/2026
+  issueDate            DateTime // tanggal pembuatan kontrak (menentukan bulan romawi nomor)
+  startDate            DateTime
+  endDate              DateTime
+  projectId            String?
+  project              Project?           @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  position             String? // jabatan pada kontrak
+  basicWage            Decimal? // upah pokok per bulan
+  attendanceAllowance  Decimal? // tunjangan kehadiran
+  absenceDeduction     Decimal? // potongan ketidakhadiran
+  otherAllowances      String? // JSON [{"name":"Tunjangan transport","amount":500000}]
+  notes                String?
+  fileUrl              String?
+  driveFileId          String?
+  fileMimeType         String?
+  createdBy            String?
+  createdAt            DateTime           @default(now())
+  updatedAt            DateTime           @updatedAt
+
+  @@index([employeeId])
+  @@index([endDate])
+  @@index([parentId])
+  @@index([projectId])
+}
+
+/// Resign, PHK, pensiun, meninggal dunia. Sumber alur: HC Hub Kendari (sheet Resign, Modul.gs terapkanResign_).
+model EmployeeTermination {
+  id             String    @id @default(cuid())
+  employeeId     String
+  employee       Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  type           String // "Resign" | "PHK" | "Pensiun" | "Meninggal Dunia" | "Lainnya"
+  submittedDate  DateTime
+  effectiveDate  DateTime
+  reason         String?
+  letterComplete Boolean   @default(false) // surat sudah lengkap dan bertanda tangan
+  status         String    @default("DIJADWALKAN") // "DIJADWALKAN" | "SELESAI"
+  appliedAt      DateTime?
+  fileUrl        String?
+  driveFileId    String?
+  fileMimeType   String?
+  createdBy      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([employeeId])
+  @@index([status])
+}
+
+/// Asesmen psikologi, berlaku 2 tahun, wajib bagi PTT Reguler. Sumber: HC Hub Kendari (sheet Asesmen).
+model EmployeeAssessment {
+  id             String   @id @default(cuid())
+  employeeId     String
+  employee       Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  assessmentDate DateTime
+  expiryDate     DateTime
+  result         String?
+  institution    String?
+  notes          String?
+  fileUrl        String?
+  driveFileId    String?
+  fileMimeType   String?
+  createdBy      String?
+  createdAt      DateTime @default(now())
+
+  @@index([employeeId])
+  @@index([expiryDate])
+}
+
+/// Log pengingat SDM (kontrak, asesmen). Satu kunci = satu kejadian pada satu level, dikirim sekali.
+/// Sumber: HC Hub Kendari (LogReminder, kunci "JENIS|id|level").
+model HrReminderLog {
+  id        String   @id @default(cuid())
+  key       String   @unique // mis. "KONTRAK|<contractId>|H-60"
+  kind      String // "KONTRAK" | "ASESMEN"
+  level     String // "H-60" | "H-30" | "Expired" | "Belum Ada"
+  subject   String
+  recipient String
+  status    String // "SENT" | "FAILED" | "SKIPPED"
+  error     String?
+  sentAt    DateTime @default(now())
+
+  @@index([kind])
 }
 
 /// Master category list for personnel certifications — kept separate from
@@ -494,7 +643,22 @@ model PersonnelCertification {
   issuingBody         String?
   issueDate           DateTime?
   validFrom           DateTime?
-  expiryDate          DateTime
+  expiryDate          DateTime? // kosong hanya bila berlaku selamanya
+  // --- Detail brevet (sumber: SIMOB Kendari, DataBrevet) ---
+  isLifetime          Boolean                        @default(false) // berlaku selamanya: tidak pernah expired, tidak diingatkan
+  passStatus          String                         @default("LULUS") // "LULUS" | "TIDAK_LULUS"
+  renewalStatus       String? // null | "MENUNGGU" (menunggu proses perpanjangan) | "DIPERPANJANG" | "TIDAK_PERLU"
+  renewalNote         String?
+  renewedFromId       String?                        @unique // data lama yang diperpanjang oleh data ini
+  renewedFrom         PersonnelCertification?        @relation("CertRenewal", fields: [renewedFromId], references: [id], onDelete: SetNull)
+  renewedTo           PersonnelCertification?        @relation("CertRenewal")
+  trainingSeat        TrainingParticipant?
+  trainingType        String? // jenis pelatihan, mis. Brevet, Sertifikasi kompetensi, Pelatihan
+  cost                Decimal? // biaya pelatihan (Rp)
+  invoiceNumber       String?
+  projectId           String? // project yang membiayai / membutuhkan brevet ini
+  project             Project?                       @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  portfolio           String?
   fileUrl             String?
   driveFileId         String? // Supabase Storage object path (see Certificate.driveFileId for naming history)
   fileMimeType        String?
@@ -510,6 +674,7 @@ model PersonnelCertification {
   @@index([categoryId])
   @@index([expiryDate])
   @@index([deletedAt])
+  @@index([projectId])
 }
 
 /// Single-row settings table (id is always "default") for admin-configurable
@@ -531,7 +696,16 @@ model AppSettings {
   picUpdateRequestEnabled   Boolean   @default(true)
   picUpdateRequestDay       Int       @default(1)
   projectMarginDropAlert    Float     @default(10) // margin aktual/prakiraan turun ≥ ini (poin %) dari rencana → masuk "perlu keputusan"
-  demoDataSeededAt          DateTime? // data contoh (project DEMO-…) sudah pernah diisi otomatis — tidak diisi ulang setelah dihapus
+  demoDataSeededAt          DateTime?
+  clientFeaturesEnabled     Boolean   @default(false) // fitur layanan klien (sertifikat klien, permohonan, portal) — disembunyikan selama fokus penggunaan internal
+  sampleDataLoadedAt        DateTime? // data contoh realistis terakhir dimuat (Pengaturan → Data contoh)
+  // --- SDM (sumber: HC Hub Kendari, AppConfig) ---
+  branchCode                String    @default("CAB") // kode cabang pada nomor kontrak, mis. 0001/PLG-IX/HC/2026 — diisi tiap cabang di Pengaturan
+  hrReminderRecipients      String? // email penerima ringkasan pengingat kontrak/asesmen; kosong = semua pengguna HC aktif (atau Admin)
+  contractWarningDays       Int       @default(60) // kontrak PTT diingatkan mulai H-60, sampai 90 hari setelah berakhir
+  // --- Realisasi biaya (sumber: KOMPAS, DEFAULT_CFG) ---
+  umkMaxAmount              Decimal   @default(25000000) // batas nilai satu UMK
+  umkPerWeek                Int       @default(2) // batas jumlah UMK per pemohon per minggu // data contoh (project DEMO-…) sudah pernah diisi otomatis — tidak diisi ulang setelah dihapus
   updatedAt                 DateTime  @updatedAt
 }
 
@@ -602,11 +776,20 @@ model Project {
   closeout              ProjectCloseout?
   assignments           ProjectAssignment[]
   packages              ProjectPackage[]
+  homeEmployees         Employee[]              @relation("EmployeeHomeProject")
+  costLines             CostDocumentLine[]
+  trainingRequests      TrainingRequest[]
+  employeeContracts     EmployeeContract[]
+  personnelCertifications PersonnelCertification[]
 
   @@index([categoryId])
   @@index([targetEndDate])
   @@index([status])
   @@index([deletedAt])
+  branchId  String? // cabang pemilik data
+  branch    Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  @@index([branchId])
 }
 
 /// Paket pekerjaan: one derived contract (SPK, PO, surat pesanan, work order)
@@ -698,6 +881,9 @@ model Equipment {
   measurementRange    String? // "Range / Kapasitas"
   lastCalibrationDate DateTime?
   nextCalibrationDate DateTime // reminder milestones are computed from this date
+  reminderProcessedAt  DateTime? // pengingat untuk masa berlaku ini sudah ditangani (pengajuan "Diproses")
+  reminderProcessedFor DateTime? // masa berlaku yang ditangani; bila nextCalibrationDate berubah, pengingat aktif lagi
+  reminderProcessedBy  String?
   fileUrl             String?
   driveFileId         String?
   fileMimeType        String?
@@ -707,11 +893,16 @@ model Equipment {
   deletedAt           DateTime?
   emailLogs           EmailLog[]
   notifications       Notification[]
+  calibrationRequests CalibrationRequest[]
 
   @@index([categoryId])
   @@index([picId])
   @@index([nextCalibrationDate])
   @@index([deletedAt])
+  branchId  String? // cabang pemilik data
+  branch    Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  @@index([branchId])
 }
 
 /// Centralized "atasan" (supervisor) directory — every ACTIVE row here is
@@ -728,6 +919,11 @@ model Supervisor {
   isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+  /// cabang atasan; kosong = atasan pusat, ditembuskan untuk semua cabang
+  branchId  String?
+  branch    Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  @@index([branchId])
 }
 
 // =========================================================================
@@ -914,6 +1110,8 @@ model ProjectExpense {
   cause        String          @default("NORMAL") // "NORMAL" | "DELAY" (akibat keterlambatan) | "EXTRA_SCOPE" (pekerjaan tambahan) | "REWORK" (pekerjaan ulang)
   referenceNo  String? // no. bukti/voucher (opsional, dari Excel)
   importKey    String? // sidik jari baris Excel — mencegah impor ganda
+  costLineId   String?         @unique // baris dokumen realisasi (RBO) asal biaya ini
+  costLine     CostDocumentLine? @relation(fields: [costLineId], references: [id], onDelete: Cascade)
   fileUrl      String?
   driveFileId  String?
   fileMimeType String?
@@ -1073,4 +1271,288 @@ model ProjectHseReport {
 
   @@unique([projectId, periodDate])
   @@index([projectId])
+}
+
+
+/// Pengajuan kalibrasi alat, ditindaklanjuti berurutan oleh pengelola alat.
+/// Sumber alur: Inventra PUMA BDL (Pengajuan Kalibrasi, pumaCalibrationRequestCreate/Update).
+model CalibrationRequest {
+  id             String    @id @default(cuid())
+  equipmentId    String
+  equipment      Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  expiryAtRequest DateTime? // masa berlaku alat saat diajukan
+  reason         String
+  requestedDate  DateTime? // tanggal kalibrasi yang diminta
+  status         String    @default("DIAJUKAN") // DIAJUKAN | DITINJAU | DIJADWALKAN | DIPROSES | DIPROSES_VENDOR | DITERIMA | SELESAI | DITOLAK
+  log            String? // JSON [{"at":"…","status":"…","note":"…","by":"…"}]
+  requestedById  String?
+  requestedBy    String
+  requesterEmail String?
+  handledBy      String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([equipmentId])
+  @@index([status])
+}
+
+
+/// Bagan akun (COA) korporat. Sumber: KOMPAS Master.gs (seksi I–X, akun 4 digit; akun non-biaya = NER).
+model CoaAccount {
+  code        String  @id // 4 digit, mis. 4302
+  name        String
+  section     String // "I".."X"; "NER" untuk akun non-biaya
+  sectionName String
+  subCode     String?
+  subName     String?
+  isCost      Boolean @default(true)
+  sortOrder   Int     @default(0)
+  active      Boolean @default(true)
+  lines       CostDocumentLine[]
+}
+
+/// Segmen 4: kode pusat biaya / jabatan (00 = non biaya, 06 = pelaksana, …). Sumber: KOMPAS Master.gs.
+model CostCenterCode {
+  code   String  @id
+  name   String
+  active Boolean @default(true)
+}
+
+/// Hierarki portofolio → sub-portofolio → jenis jasa. Sumber: KOMPAS Master.gs.
+model MasterPortfolio {
+  id       String            @id // "P:11", "S:011", "J:PIK-1A"
+  kind     String // "PORTFOLIO" | "SUB" | "JASA"
+  code     String
+  name     String
+  abbr     String?
+  parentId String?
+  parent   MasterPortfolio?  @relation("PortfolioTree", fields: [parentId], references: [id], onDelete: Cascade)
+  children MasterPortfolio[] @relation("PortfolioTree")
+  active   Boolean           @default(true)
+
+  @@index([kind])
+  @@index([parentId])
+}
+
+/// Dokumen realisasi biaya operasi (RBO). Sumber: KOMPAS saveRbo_impl — jenis UMK, PR, VENDOR, PTT, SPPD.
+model CostDocument {
+  id           String             @id @default(cuid())
+  type         String // "UMK" | "PR" | "VENDOR" | "PTT" | "SPPD"
+  number       String? // nomor UMK / PR / bukti vendor
+  docDate      DateTime
+  period       String // YYYY-MM
+  vendor       String?
+  amount       Decimal? // nilai UMK / nilai PR
+  requester    String? // pemohon UMK (Kabid / PIC)
+  status       String             @default("AKTIF") // UMK: "TERBUKA" → "DIPERJAB"; lainnya "AKTIF"; dibatalkan "BATAL"
+  settledAt    DateTime? // tanggal perjab UMK
+  ruleOverride Boolean            @default(false) // aturan UMK diabaikan oleh Keuangan
+  cancelReason String?
+  notes        String?
+  fileUrl      String?
+  driveFileId  String?
+  fileMimeType String?
+  createdBy    String?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  lines        CostDocumentLine[]
+
+  @@index([type])
+  @@index([status])
+  @@index([docDate])
+  branchId  String? // cabang pemilik data
+  branch    Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  @@index([branchId])
+}
+
+model CostDocumentLine {
+  id          String          @id @default(cuid())
+  documentId  String
+  document    CostDocument    @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  projectId   String?
+  project     Project?        @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  costCenter  String          @default("06") // segmen 4
+  accountCode String
+  account     CoaAccount      @relation(fields: [accountCode], references: [code])
+  amount      Decimal
+  description String?
+  employeeId  String?
+  employee    Employee?       @relation(fields: [employeeId], references: [id], onDelete: SetNull)
+  expense     ProjectExpense?
+
+  @@index([documentId])
+  @@index([projectId])
+}
+
+/// Kompensasi akhir kontrak PTT dan BAST. Sumber: HC Hub Kompensasi.gs (rumus Excel pusat). Satu kontrak paling banyak satu kompensasi.
+model EmployeeCompensation {
+  id            String           @id @default(cuid())
+  employeeId    String
+  employee      Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  contractId    String           @unique
+  contract      EmployeeContract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  endWorkDate   DateTime // tanggal akhir kerja
+  reason        String // "KONTRAK SELESAI" | "RESIGN" | "PHK" | "MENINGGAL"
+  wage          Decimal // upah dasar perhitungan
+  serviceMonths Int
+  serviceDays   Int
+  wageMonths    Decimal // upah bulan
+  wageDays      Decimal // upah hari
+  total         Decimal
+  rounded       Decimal // dibulatkan ke atas kelipatan 100
+  bastNumber    String?          @unique
+  bastDate      DateTime?
+  status        String           @default("DIHITUNG") // DIHITUNG | BAST_DIBUAT | BAST_TTD | DIBAYAR
+  paidDate      DateTime?
+  fileUrl       String? // BAST bertanda tangan
+  driveFileId   String?
+  fileMimeType  String?
+  notes         String?
+  createdBy     String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([employeeId])
+  @@index([status])
+}
+
+/// Coaching triwulan (wajib PT dan PTT Reguler). Sumber: HC Hub sheet Coaching.
+model EmployeeCoaching {
+  id           String   @id @default(cuid())
+  employeeId   String
+  employee     Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  year         Int
+  quarter      Int // 1..4
+  coachingDate DateTime
+  coach        String?
+  topic        String?
+  notes        String?
+  fileUrl      String?
+  driveFileId  String?
+  fileMimeType String?
+  createdBy    String?
+  createdAt    DateTime @default(now())
+
+  @@index([employeeId])
+  @@index([year, quarter])
+}
+
+/// Medical check-up. Sumber: HC Hub sheet MCU.
+model EmployeeMcu {
+  id            String    @id @default(cuid())
+  employeeId    String
+  employee      Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  year          Int
+  mcuDate       DateTime?
+  packageName   String?
+  result        String?
+  paymentStatus String? // "Belum dibayar" | "Dibayar"
+  budgetSource  String? // asal anggaran: project / cabang
+  projectId     String?
+  invoiceAmount Decimal?
+  letterNumber  String?
+  letterDate    DateTime?
+  fileUrl       String?
+  driveFileId   String?
+  fileMimeType  String?
+  createdBy     String?
+  createdAt     DateTime  @default(now())
+
+  @@index([employeeId])
+  @@index([year])
+}
+
+/// Anggaran pelatihan per tahun (LMS). Sumber: HC Hub sheet LMSAnggaran.
+model TrainingBudget {
+  year           Int      @id
+  amount         Decimal
+  targetBrevet   Int?
+  targetTraining Int?
+  notes          String?
+  updatedAt      DateTime @updatedAt
+}
+
+/// Pengajuan kebutuhan pelatihan (LNA) sampai menjadi sertifikasi personil. Sumber: SIMOB sheet LNA.
+model TrainingRequest {
+  id                String                @id @default(cuid())
+  requestType       String                @default("BARU") // "BARU" | "PERPANJANGAN"
+  trainingName      String
+  trainingType      String?
+  businessIssue     String?
+  neededBy          DateTime? // deadline kebutuhan
+  quota             Int?
+  estimatedCost     Decimal?
+  proposedVendor    String?
+  projectId         String?
+  project           Project?              @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  portfolio         String?
+  requiresAgreement Boolean               @default(false) // perjanjian pelatihan (ikatan dinas) untuk peserta lulus
+  status            String                @default("DIAJUKAN") // DIAJUKAN | TERJADWAL | SELESAI | DIBATALKAN
+  // diisi HC saat menjadwalkan
+  startDate         DateTime?
+  endDate           DateTime?
+  vendor            String?
+  location          String?
+  method            String? // tatap muka / daring
+  cost              Decimal?
+  invoiceNumber     String?
+  validityMonths    Int? // masa berlaku sertifikat (bulan); kosong = berlaku selamanya
+  categoryId        String? // kategori sertifikasi hasil
+  hcNote            String?
+  requestedById     String?
+  requestedBy       String
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  participants      TrainingParticipant[]
+
+  @@index([status])
+  branchId  String? // cabang pemilik data
+  branch    Branch? @relation(fields: [branchId], references: [id], onDelete: SetNull)
+
+  @@index([branchId])
+}
+
+model TrainingParticipant {
+  id              String                  @id @default(cuid())
+  requestId       String
+  request         TrainingRequest         @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  employeeId      String
+  employee        Employee                @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  result          String                  @default("BELUM") // BELUM | LULUS | TIDAK_LULUS
+  agreementNumber String?
+  agreementFileUrl String? // scan perjanjian bertanda tangan
+  agreementDriveFileId String?
+  certificateNumber String?
+  certFileUrl     String?
+  certDriveFileId String?
+  certFileMimeType String?
+  certificationId String?                 @unique // sertifikasi hasil konversi
+  certification   PersonnelCertification? @relation(fields: [certificationId], references: [id], onDelete: SetNull)
+
+  @@unique([requestId, employeeId])
+  @@index([employeeId])
+}
+
+
+/// Cabang / unit. Data induk (pegawai, project, alat, sertifikat klien, dokumen biaya, pengajuan pelatihan)
+/// milik satu cabang; pengguna cabang hanya melihat cabangnya, pengguna pusat (branchId kosong) melihat semua.
+model Branch {
+  id                   String    @id @default(cuid())
+  code                 String    @unique // kode pada nomor kontrak dan BAST, mis. PLG
+  name                 String
+  address              String?
+  hrReminderRecipients String? // penerima pengingat SDM cabang ini; kosong = pengguna HC cabang ini
+  weeklyReportRecipients String? // penerima laporan mingguan cabang ini (selain penerima pusat)
+  isActive             Boolean   @default(true)
+  createdAt            DateTime  @default(now())
+  users                User[]
+  employees            Employee[]
+  projects             Project[]
+  equipment            Equipment[]
+  certificates         Certificate[]
+  costDocuments        CostDocument[]
+  trainingRequests     TrainingRequest[]
+  supervisors          Supervisor[]
+  clients              Client[]
 }

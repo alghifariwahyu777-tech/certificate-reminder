@@ -1,4 +1,5 @@
 import { Prisma, PrismaClient } from "@prisma/client";
+import { applyBranchScope, currentBranchScope, isScopedModel, type BranchScope } from "@/lib/branch-scope";
 
 /**
  * One Prisma client per server process, with an automatic retry for brief
@@ -23,6 +24,23 @@ export function isTransientDbError(e: unknown): boolean {
   return TRANSIENT_TEXT.test(msg);
 }
 
+let soleBranch: { id: string | null; at: number } | null = null;
+
+/** Cabang aktif request ini. Pengguna pusat tanpa pilihan cabang: bila hanya ada satu cabang, data baru masuk ke cabang itu. */
+async function branchScopeFor(base: PrismaClient): Promise<BranchScope | null> {
+  const scope = await currentBranchScope(async (userId) => (await base.user.findUnique({ where: { id: userId }, select: { branchId: true } }))?.branchId);
+  if (scope && scope.isCentral && !scope.branchId) scope.createBranchId = await soleBranchId(base);
+  return scope;
+}
+
+export async function soleBranchId(base: PrismaClient): Promise<string | null> {
+  if (!soleBranch || Date.now() - soleBranch.at > 30_000) {
+    const rows = await base.branch.findMany({ where: { isActive: true }, select: { id: true }, take: 2 });
+    soleBranch = { id: rows.length === 1 ? rows[0].id : null, at: Date.now() };
+  }
+  return soleBranch.id;
+}
+
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 function createClient() {
@@ -32,7 +50,12 @@ function createClient() {
   return base.$extends({
     query: {
       $allModels: {
-        async $allOperations({ operation, args, query }) {
+        async $allOperations({ model, operation, args, query }) {
+          // Pemisahan data per cabang, lihat lib/branch-scope.ts
+          if (model && isScopedModel(model)) {
+            const scope = await branchScopeFor(base);
+            args = applyBranchScope(model, operation, args as Record<string, unknown>, scope) as typeof args;
+          }
           if (!READ_OPS.has(operation)) return query(args);
           for (let attempt = 0; ; attempt++) {
             try {
