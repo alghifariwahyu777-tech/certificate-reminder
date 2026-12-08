@@ -11,7 +11,25 @@ import { getCertificateStatus, getDaysRemaining } from "@/lib/status";
  * from "Expiring Soon" to "Expired" naturally gets a *new* notification,
  * since that's a different `type`.
  */
-export async function syncNotifications(): Promise<void> {
+/** Sinkronisasi cukup sekali per beberapa menit per server; notifikasi tidak berubah secepat itu. */
+const SYNC_EVERY_MS = 5 * 60_000;
+let lastSyncAt = 0;
+let running: Promise<void> | null = null;
+
+export async function syncNotifications(opts: { force?: boolean } = {}): Promise<void> {
+  if (!opts.force && Date.now() - lastSyncAt < SYNC_EVERY_MS) return;
+  if (running) return running;
+  running = doSync()
+    .then(() => {
+      lastSyncAt = Date.now();
+    })
+    .finally(() => {
+      running = null;
+    });
+  return running;
+}
+
+async function doSync(): Promise<void> {
   // sertifikat klien hanya dipantau bila fitur layanan klien aktif
   const clientFeatures = await getClientFeaturesEnabled();
   const candidates = !clientFeatures ? [] : await prisma.certificate.findMany({
@@ -35,22 +53,10 @@ export async function syncNotifications(): Promise<void> {
   }
 
   if (toCreate.length > 0) {
-    // upsert-per-row keeps this simple and correct with SQLite; volume here
-    // (a few dozen certificates) makes the per-row round trip a non-issue.
-    await Promise.all(
-      toCreate.map((n) =>
-        prisma.notification.upsert({
-          where: { certificateId_type: { certificateId: n.certificateId, type: n.type } },
-          update: {}, // already exists — leave its status (NEW/READ/DONE) untouched
-          create: { certificateId: n.certificateId, type: n.type, message: n.message, audience: "INTERNAL" },
-        })
-      )
-    );
+    await prisma.notification.createMany({ data: toCreate.map((n) => ({ certificateId: n.certificateId, type: n.type, message: n.message, audience: "INTERNAL" })), skipDuplicates: true }); // satu query; yang sudah ada dibiarkan (status NEW/READ/DONE tetap)
   }
 
-  await syncPersonnelNotifications();
-  await syncProjectNotifications();
-  await syncEquipmentNotifications();
+  await Promise.all([syncPersonnelNotifications(), syncProjectNotifications(), syncEquipmentNotifications()]);
 }
 
 async function syncPersonnelNotifications(): Promise<void> {
@@ -84,22 +90,12 @@ async function syncPersonnelNotifications(): Promise<void> {
 
   if (toCreate.length === 0) return;
 
-  await Promise.all(
-    toCreate.map((n) =>
-      prisma.notification.upsert({
-        where: {
-          personnelCertificationId_type: { personnelCertificationId: n.personnelCertificationId, type: n.type },
-        },
-        update: {},
-        create: {
+  await prisma.notification.createMany({ data: toCreate.map((n) => ({
           personnelCertificationId: n.personnelCertificationId,
           type: n.type,
           message: n.message,
           audience: "INTERNAL",
-        },
-      })
-    )
-  );
+        })), skipDuplicates: true }); // satu query; yang sudah ada dibiarkan (status NEW/READ/DONE tetap)
 }
 
 async function syncProjectNotifications(): Promise<void> {
@@ -125,15 +121,7 @@ async function syncProjectNotifications(): Promise<void> {
 
   if (toCreate.length === 0) return;
 
-  await Promise.all(
-    toCreate.map((n) =>
-      prisma.notification.upsert({
-        where: { projectId_type: { projectId: n.projectId, type: n.type } },
-        update: {},
-        create: { projectId: n.projectId, type: n.type, message: n.message, audience: "INTERNAL" },
-      })
-    )
-  );
+  await prisma.notification.createMany({ data: toCreate.map((n) => ({ projectId: n.projectId, type: n.type, message: n.message, audience: "INTERNAL" })), skipDuplicates: true }); // satu query; yang sudah ada dibiarkan (status NEW/READ/DONE tetap)
 }
 
 async function syncEquipmentNotifications(): Promise<void> {
@@ -162,15 +150,7 @@ async function syncEquipmentNotifications(): Promise<void> {
 
   if (toCreate.length === 0) return;
 
-  await Promise.all(
-    toCreate.map((n) =>
-      prisma.notification.upsert({
-        where: { equipmentId_type: { equipmentId: n.equipmentId, type: n.type } },
-        update: {},
-        create: { equipmentId: n.equipmentId, type: n.type, message: n.message, audience: "INTERNAL" },
-      })
-    )
-  );
+  await prisma.notification.createMany({ data: toCreate.map((n) => ({ equipmentId: n.equipmentId, type: n.type, message: n.message, audience: "INTERNAL" })), skipDuplicates: true }); // satu query; yang sudah ada dibiarkan (status NEW/READ/DONE tetap)
 }
 
 // --- Application lifecycle notifications ---

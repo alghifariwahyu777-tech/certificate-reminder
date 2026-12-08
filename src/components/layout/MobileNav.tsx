@@ -60,6 +60,7 @@ export function MobileNav({ role, isBranchUser = false, clientFeatures = false }
                       <Link
                         key={item.href}
                         href={item.href}
+                        prefetch={false} // halaman dimuat saat diklik, tidak semuanya sekaligus di setiap halaman
                         onClick={() => setOpen(false)}
                         className={cn(
                           "flex items-center gap-3 rounded px-3 py-2.5 text-sm",

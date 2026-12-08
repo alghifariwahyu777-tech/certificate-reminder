@@ -114,6 +114,7 @@ export function Sidebar({ role, isBranchUser = false, clientFeatures = false }: 
                 <Link
                   key={item.href}
                   href={item.href}
+                  prefetch={false} // halaman dimuat saat diklik, tidak semuanya sekaligus di setiap halaman
                   title={collapsed ? item.label : undefined}
                   className={cn(
                     "flex items-center gap-3 rounded-md px-3 py-1.5 text-[13.5px] transition-colors",

@@ -61,27 +61,34 @@ export default async function DashboardPage() {
     equipmentWithin30,
     equipmentUpcoming,
   ] = await Promise.all([
-    prisma.certificate.count({ where: notDeleted }),
-    prisma.certificate.count({ where: { ...notDeleted, expiryDate: { gt: in30 } } }),
-    prisma.certificate.count({ where: { ...notDeleted, expiryDate: { lt: today } } }),
-    prisma.certificate.count({ where: { ...notDeleted, expiryDate: { gte: today, lte: in30 } } }),
-    prisma.certificate.count({ where: { ...notDeleted, expiryDate: { gte: today, lte: in60 } } }),
-    prisma.certificate.count({ where: { ...notDeleted, expiryDate: { gte: today, lte: in90 } } }),
-    prisma.certificate.count({
-      where: { ...notDeleted, expiryDate: { gte: today, lte: in30 }, renewals: { some: {} } },
-    }),
-    prisma.certificate.findMany({
-      where: { ...notDeleted, expiryDate: { lte: in30 } },
-      orderBy: { expiryDate: "asc" },
-      take: 8,
-      include: { category: true },
-    }),
+    // sertifikat klien hanya dihitung bila fitur layanan klien aktif (menghemat query)
+    clientFeatures ? prisma.certificate.count({ where: notDeleted }) : 0,
+    clientFeatures ? prisma.certificate.count({ where: { ...notDeleted, expiryDate: { gt: in30 } } }) : 0,
+    clientFeatures ? prisma.certificate.count({ where: { ...notDeleted, expiryDate: { lt: today } } }) : 0,
+    clientFeatures ? prisma.certificate.count({ where: { ...notDeleted, expiryDate: { gte: today, lte: in30 } } }) : 0,
+    clientFeatures ? prisma.certificate.count({ where: { ...notDeleted, expiryDate: { gte: today, lte: in60 } } }) : 0,
+    clientFeatures ? prisma.certificate.count({ where: { ...notDeleted, expiryDate: { gte: today, lte: in90 } } }) : 0,
+    clientFeatures
+      ? prisma.certificate.count({
+          where: { ...notDeleted, expiryDate: { gte: today, lte: in30 }, renewals: { some: {} } },
+        })
+      : 0,
+    clientFeatures
+      ? prisma.certificate.findMany({
+          where: { ...notDeleted, expiryDate: { lte: in30 } },
+          orderBy: { expiryDate: "asc" },
+          take: 8,
+          include: { category: true },
+        })
+      : [],
     // Only the one field the trend chart needs — not full rows with joins.
-    prisma.certificate.findMany({
-      where: { ...notDeleted, expiryDate: { gte: today, lte: in365 } },
-      select: { expiryDate: true },
-    }),
-    prisma.category.findMany({ include: { _count: { select: { certificates: true } } } }),
+    clientFeatures
+      ? prisma.certificate.findMany({
+          where: { ...notDeleted, expiryDate: { gte: today, lte: in365 } },
+          select: { expiryDate: true },
+        })
+      : [],
+    clientFeatures ? prisma.category.findMany({ include: { _count: { select: { certificates: true } } } }) : [],
 
     // --- Personnel Certification ---
     prisma.personnelCertification.count({ where: notDeleted }),
@@ -173,6 +180,7 @@ export default async function DashboardPage() {
     };
     const [pendingCertificates, pendingPersonnel, pendingProjects, pendingEquipment] = await Promise.all([
       (async () => {
+        if (!clientFeatures) return 0;
         const rows = await prisma.certificate.findMany({ where: { ...notDeleted, OR: milestoneWindow("expiryDate") }, select: { id: true, expiryDate: true } });
         const logs = await prisma.emailLog.findMany({ where: { certificateId: { in: rows.map((c) => c.id) } }, select: { certificateId: true, milestoneDays: true } });
         return pending(rows, logs.map((l) => ({ id: l.certificateId, milestoneDays: l.milestoneDays })), (r) => r.expiryDate);
