@@ -1463,14 +1463,19 @@ model EmployeeMcu {
   @@index([year])
 }
 
-/// Anggaran pelatihan per tahun (LMS). Sumber: HC Hub sheet LMSAnggaran.
+/// Anggaran pelatihan per tahun per cabang (LMS; cabang kosong = anggaran pusat). Sumber: HC Hub sheet LMSAnggaran.
 model TrainingBudget {
-  year           Int      @id
+  id             String   @id @default(cuid())
+  year           Int
+  branchId       String?
+  branch         Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
   amount         Decimal
   targetBrevet   Int?
   targetTraining Int?
   notes          String?
   updatedAt      DateTime @updatedAt
+
+  @@unique([year, branchId])
 }
 
 /// Pengajuan kebutuhan pelatihan (LNA) sampai menjadi sertifikasi personil. Sumber: SIMOB sheet LNA.
@@ -1555,4 +1560,5 @@ model Branch {
   trainingRequests     TrainingRequest[]
   supervisors          Supervisor[]
   clients              Client[]
+  trainingBudgets      TrainingBudget[]
 }

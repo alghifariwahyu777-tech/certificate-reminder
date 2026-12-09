@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
 import { denyBranchUser } from "@/lib/branches";
 import { logAudit } from "@/lib/audit";
-import { runSampleDataStep, SAMPLE_TOTAL_STEPS } from "@/lib/sample-data";
+import { runSampleDataStep, SAMPLE_TOTAL_STEPS, SAMPLE_COUNTS } from "@/lib/sample-data";
 import { SAMPLE_CONFIRM_PHRASE as CONFIRM_PHRASE } from "@/lib/sample-data-shared";
 
 export const runtime = "nodejs";
@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
   try {
     const r = await runSampleDataStep(step, { actorId: auth.session.userId, actorName: auth.session.name, password: password || "" });
     if (r.next === null)
-      await logAudit({ userId: auth.session.userId, userName: auth.session.name, action: "CREATE", entityType: "Settings", description: "Memuat data contoh (2 cabang, 14 project, 23 pegawai)." });
+      await logAudit({ userId: auth.session.userId, userName: auth.session.name, action: "CREATE", entityType: "Settings", description: `Memuat data contoh (${SAMPLE_COUNTS.branches} cabang, ${SAMPLE_COUNTS.projects} project, ${SAMPLE_COUNTS.employees} pegawai).` });
     return NextResponse.json(r);
   } catch (e) {
     console.error("sample data step failed", step, e);

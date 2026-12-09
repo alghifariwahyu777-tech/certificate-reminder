@@ -60,6 +60,9 @@ const USERS: { name: string; role: string; branch: BranchCode | null }[] = [
   { name: "Nurhayati", role: "FINANCE", branch: "MKS" },
   { name: "Irwan Syam", role: "QHSE", branch: "MKS" },
   { name: "Rini Pratiwi", role: "HC", branch: "MKS" },
+  { name: "Fajar Nugroho", role: "VIEWER", branch: "KDI" },
+  { name: "Ahmad Syarif", role: "ADMIN", branch: "MKS" },
+  { name: "Sri Wulandari", role: "VIEWER", branch: "MKS" },
 ];
 
 const SUPERVISORS: { name: string; position: string; branch: BranchCode | null }[] = [
@@ -127,6 +130,15 @@ const EMPLOYEES: Emp[] = [
   { key: "m06", npp: "212391", name: "Syamsul Bahri", position: "Inspektur Teknik", dept: "Bidang Operasi", type: "PTT Reguler", field: "Operasi", branch: "MKS", joinedDaysAgo: 900, gender: "Laki-laki", education: "S1", major: "Teknik Elektro", level: "2" },
   { key: "m07", npp: "214733", name: "Dian Puspitasari", position: "Verifikator TKDN", dept: "Bidang Operasi", type: "PTT Proyek", field: "Operasi", branch: "MKS", joinedDaysAgo: 210, gender: "Perempuan", education: "S1", major: "Teknik Industri", level: "1" },
   { key: "m08", npp: "213560", name: "Rudi Hartawan", position: "Inspektur Konstruksi", dept: "Bidang Operasi", type: "PTT Reguler", field: "Operasi", branch: "MKS", joinedDaysAgo: 500, gender: "Laki-laki", education: "S1", major: "Teknik Sipil", level: "1" },
+  { key: "k16", npp: "213318", name: "Ahmad Rivai Tamburaka", position: "Inspektur K3", dept: "QHSE", type: "PTT Reguler", field: "QHSE", branch: "KDI", joinedDaysAgo: 720, gender: "Laki-laki", education: "S1", major: "Kesehatan dan Keselamatan Kerja", level: "1" },
+  { key: "k17", npp: "214877", name: "Nurul Fadhilah", position: "Analis Laboratorium", dept: "Laboratorium", type: "PTT Proyek", field: "Laboratorium", branch: "KDI", joinedDaysAgo: 160, gender: "Perempuan", education: "D3", major: "Analis Kimia", level: "1" },
+  { key: "k18", npp: "112093", name: "Laode Muh. Sahrul", position: "Surveyor Geomatika", dept: "Bidang Operasi", type: "PT", field: "Geomatika", branch: "KDI", joinedDaysAgo: 1250, gender: "Laki-laki", education: "S1", major: "Teknik Geodesi", level: "2" },
+  { key: "m09", npp: "110947", name: "Andi Nurhalisa", position: "Analis Laboratorium", dept: "Laboratorium", type: "PT", field: "Laboratorium", branch: "MKS", joinedDaysAgo: 1650, gender: "Perempuan", education: "S1", major: "Kimia", level: "2" },
+  { key: "m10", npp: "214416", name: "Ahmad Fauzi", position: "Surveyor Hidrografi", dept: "Bidang Operasi", type: "PTT Proyek", field: "Geomatika", branch: "MKS", joinedDaysAgo: 190, gender: "Laki-laki", education: "S1", major: "Teknik Geodesi", level: "1" },
+  { key: "m11", npp: "212974", name: "Kurniawan Saputra", position: "Inspektur NDT", dept: "Bidang Operasi", type: "PTT Reguler", field: "Operasi", branch: "MKS", joinedDaysAgo: 1000, gender: "Laki-laki", education: "D3", major: "Teknik Mesin", level: "2" },
+  { key: "m12", npp: "LS-0388", name: "Siti Aminah", position: "Admin Operasi", dept: "Bidang Dukungan Bisnis", type: "LS", field: "Dukungan Bisnis", branch: "MKS", joinedDaysAgo: 610, gender: "Perempuan", education: "D3", major: "Administrasi Perkantoran", ls: "PT Karya Mitra Sulsel" },
+  { key: "m13", npp: "108321", name: "Muh. Rizal Hamzah", position: "Draught Surveyor", dept: "Bidang Operasi", type: "PT", field: "Operasi", branch: "MKS", joinedDaysAgo: 2750, gender: "Laki-laki", education: "D3", major: "Nautika", level: "3" },
+  { key: "m14", npp: "214950", name: "Yusuf Mappanyompa", position: "Teknisi Sampling", dept: "Bidang Operasi", type: "PTT Proyek", field: "Operasi", branch: "MKS", joinedDaysAgo: 130, gender: "Laki-laki", education: "SMA/SMK", major: "Kimia Analis" },
 ];
 const EMP = new Map(EMPLOYEES.map((e) => [e.key, e]));
 
@@ -160,6 +172,20 @@ const CERTS: [string, number, string, string, string, number, number | null, str
   ["m07", 2, "Verifikator TKDN", "TKDN/KEMENPERIN/2025/0921", "Kementerian Perindustrian", 230, 500],
   ["m08", 2, "Ahli Muda Teknik Jalan", "SKK/LPJK/2025/ATJ-0518", "LPJK Kementerian PUPR", 470, 260],
   ["m08", 1, "Ahli K3 Konstruksi", "KEP.2971/PNK/2024", "Kementerian Ketenagakerjaan", 655, 75],
+  ["k16", 1, "Ahli K3 Umum", "KEP.2654/PNK/2025", "Kementerian Ketenagakerjaan", 280, 820],
+  ["k16", 1, "Petugas P3K di Tempat Kerja", "P3K/DISNAKER-SULTRA/2024/118", "Disnakertrans Sulawesi Tenggara", 640, 85],
+  ["k17", 0, "Brevet Analis Kimia Mineral", "BRV-AKM/SCI/2026/031", "PT Sucofindo (Persero) Diklat", 110, 620],
+  ["k18", 2, "Juru Ukur Topografi Madya", "SKK/LSP-SP/2025/1123", "LSP Survei Pemetaan", 330, 400],
+  ["k18", 3, "Remote Pilot Certificate (Operator Drone)", "RPC/DKPPU/2025/3307", "Ditjen Perhubungan Udara", 260, 470],
+  ["m02", 1, "Ahli K3 Umum", "KEP.0712/PNK/2024", "Kementerian Ketenagakerjaan", 610, 490],
+  ["m09", 0, "Brevet Analis Kimia Semen", "BRV-AKS/SCI/2024/066", "PT Sucofindo (Persero) Diklat", 690, 40],
+  ["m09", 3, "Personel Laboratorium ISO/IEC 17025", "LAB17025/2025/0412", "Lembaga pelatihan terakreditasi KAN", 240, 490],
+  ["m10", 2, "Juru Ukur Hidrografi", "SKK/LSP-SP/2025/0987", "LSP Survei Pemetaan", 175, 920],
+  ["m11", 3, "NDT Level II Ultrasonic Testing", "ASNT/UT2/2023/4877", "ASNT (SNT-TC-1A)", 1080, 15],
+  ["m11", 3, "NDT Level II Radiographic Testing", "ASNT/RT2/2025/6021", "ASNT (SNT-TC-1A)", 300, 795],
+  ["m13", 0, "Brevet Draught Surveyor", "BRV-DS/SCI/2023/017", "PT Sucofindo (Persero) Diklat", 1110, -12, "MENUNGGU"],
+  ["m13", 1, "Ahli K3 Umum", "KEP.3381/PNK/2025", "Kementerian Ketenagakerjaan", 200, 900],
+  ["m14", 0, "Brevet Pengambilan Contoh Batubara", "BRV-SCB/SCI/2026/022", "PT Sucofindo (Persero) Diklat", 95, 635],
 ];
 
 // ------------------------------------------------------------------ alat
@@ -185,6 +211,15 @@ const EQUIPMENT: [BranchCode, string, number, string, string, string, string, st
   ["MKS", "Insulation Tester", 3, "Kyoritsu", "3025A", "W8812201", "MKS-LST-001", "m06", 383, -18, "1 Tahun", "Laboratorium Kalibrasi Sucofindo Cibitung", "Internal", "Sampai 5 kV, 1 TΩ"],
   ["MKS", "Lux Meter", 5, "Lutron", "LX-1108", "Q712633", "MKS-K3-001", "m02", 125, 240, "1 Tahun", "Laboratorium Kalibrasi Sucofindo Cibitung", "Internal", "0 sampai 200.000 lux"],
   ["MKS", "Total Station", 0, "Sokkia", "iM-52", "SK3312079", "MKS-SRV-001", "m08", 320, 45, "1 Tahun", "PT Geo Instrument Service Indonesia", "Eksternal", "Sudut 2\", jarak 500 m"],
+  ["MKS", "GNSS RTK Receiver", 0, "Topcon", "HiPer VR", "1281-21733", "MKS-SRV-002", "m10", 200, 165, "1 Tahun", "PT Geo Instrument Service Indonesia", "Eksternal", "Horizontal 5 mm + 0,5 ppm"],
+  ["MKS", "Echosounder Single Beam", 0, "Hi-Target", "HD-370", "HD3709921", "MKS-SRV-003", "m10", 352, 13, "1 Tahun", "PT Kalibrasi Instrumen Nusantara", "Eksternal", "0,3 sampai 300 m"],
+  ["MKS", "Hydrometer Densitas Air Laut", 1, "Zeal", "ASTM 1.000-1.050", "ZH-2302-07", "MKS-DRS-001", "m13", 280, 85, "1 Tahun", "Laboratorium Kalibrasi Sucofindo Cibitung", "Internal", "1,000 sampai 1,050 g/mL"],
+  ["MKS", "Timbangan Analitik", 4, "Sartorius", "Quintix 224-1S", "0039281744", "MKS-LAB-001", "m09", 170, 13, "6 Bulan", "Laboratorium Kalibrasi Sucofindo Cibitung", "Internal", "0 sampai 220 g"],
+  ["MKS", "Blaine Air Permeability Apparatus", 4, "Matest", "E009", "E009-1192", "MKS-LAB-002", "m09", 395, -30, "1 Tahun", "PT Kalibrasi Instrumen Nusantara", "Eksternal", "Kehalusan semen 1.000 sampai 6.000 cm²/g"],
+  ["MKS", "Ultrasonic Flaw Detector", 2, "Sonatest", "Veo3", "VEO3-0458", "MKS-NDT-003", "m11", 210, 155, "1 Tahun", "PT Kalibrasi Instrumen Nusantara", "Eksternal", "0 sampai 10.000 mm"],
+  ["MKS", "Gas Detector 4 Gas", 5, "MSA", "ALTAIR 4XR", "AX4-552019", "MKS-K3-002", "m02", 170, 10, "6 Bulan", "PT Kalibrasi Instrumen Nusantara", "Eksternal", "O2, LEL, CO, H2S"],
+  ["KDI", "Spektrometer XRF Portabel", 4, "Olympus", "Vanta VMR", "810642", "KDI-LAB-003", "k17", 120, 245, "1 Tahun", "PT Kalibrasi Instrumen Nusantara", "Eksternal", "Ni, Fe, Co, Cr, Mn"],
+  ["KDI", "Earth Tester", 3, "Kyoritsu", "4105A", "8102233", "KDI-LST-003", "k16", 340, 25, "1 Tahun", "Laboratorium Kalibrasi Sucofindo Cibitung", "Internal", "0 sampai 2.000 Ω"],
 ];
 
 // ------------------------------------------------------------------ klien
@@ -201,6 +236,9 @@ const CLIENTS: { name: string; branch: BranchCode; contact: string; phone: strin
   { name: "PT Celebes Cement Industri", branch: "MKS", contact: "Ir. Muh. Arsyad (Kepala Departemen SHE)", phone: "0410-2311054", address: "Kabupaten Pangkajene dan Kepulauan, Sulawesi Selatan" },
   { name: "PT Galangan Kapal Makassar", branch: "MKS", contact: "Hasanuddin (Manajer Proyek Kapal)", phone: "0411-3624418", address: "Kawasan Paotere, Kota Makassar, Sulawesi Selatan" },
   { name: "PT Sulsel Agro Lestari", branch: "MKS", contact: "Dr. Nurul Hidayah (Kepala Riset Agronomi)", phone: "0411-3712290", address: "Kabupaten Maros, Sulawesi Selatan" },
+  { name: "PT Anoa Mitra Tambang", branch: "KDI", contact: "Yohanes Pasaribu (Direktur Operasi)", phone: "0401-3194467", address: "Kecamatan Motui, Kabupaten Konawe Utara, Sulawesi Tenggara" },
+  { name: "PT Barru Energi Persada", branch: "MKS", contact: "Ir. Hamka Daeng Ngella (Manajer Bahan Bakar)", phone: "0427-2120385", address: "Kabupaten Barru, Sulawesi Selatan" },
+  { name: "PT Pelabuhan Makassar Nusantara", branch: "MKS", contact: "Capt. Arief Budiman (Kepala Teknik Pelabuhan)", phone: "0411-3633150", address: "Kawasan Pelabuhan Soekarno-Hatta, Kota Makassar, Sulawesi Selatan" },
 ];
 
 // ------------------------------------------------------------------ RAB (akun dari Master Akun)
@@ -431,6 +469,63 @@ const PROJECTS: Scenario[] = [
     scopes: ["Pengambilan contoh tanah dan pupuk", "Analisis laboratorium", "Laporan hasil uji"],
     crew: 2,
   },
+  {
+    no: "KDI-SCE-2026-014", branch: "KDI", cat: "SCE",
+    name: "Audit Sertifikasi SMK3 Kontraktor Jasa Pertambangan",
+    client: "PT Anoa Mitra Tambang", location: "Motui, Kabupaten Konawe Utara", province: "Sulawesi Tenggara", lat: -3.6, lng: 122.33,
+    pic: "Rahmat Hidayat", value: 420_000_000, startDaysAgo: 30, durationDays: 90, actual: 28, staleDays: 3,
+    rab: "AUDIT", rabRatio: 0.6, costFactor: 1.0,
+    terms: [[0.4, "PAID"], [0.6, "PLANNED"]],
+    team: [["k13", "Lead Auditor"], ["k16", "Auditor"]],
+    scopes: ["Tinjauan dokumen SMK3", "Audit lapangan", "Laporan dan rekomendasi"],
+    crew: 3,
+  },
+  {
+    no: "KDI-AEB-2026-015", branch: "KDI", cat: "AEB",
+    name: "Inspeksi Teknis Berkala PLTU Captive Smelter 2x50 MW",
+    client: "PT Morosi Steel Industry", location: "Kawasan Industri Morosi, Kabupaten Konawe", province: "Sulawesi Tenggara", lat: -3.87, lng: 122.41,
+    pic: "Nur Aisyah Lamba", value: 1_380_000_000, startDaysAgo: 60, durationDays: 150, actual: 41, staleDays: 4,
+    rab: "INSPECTION", rabRatio: 0.71, costFactor: 1.03,
+    terms: [[0.3, "PAID"], [0.4, "PLANNED"], [0.3, "PLANNED"]],
+    team: [["k14", "Inspektur NDT"], ["k11", "Inspektur Elektrikal"], ["k16", "Inspektur K3"]],
+    scopes: ["Pemeriksaan dokumen dan riwayat operasi", "Inspeksi boiler dan pipa tekanan tinggi", "Inspeksi turbin dan generator", "Pengujian sistem kelistrikan", "Laporan kelaikan operasi"],
+    risks: [{ title: "Jadwal inspeksi boiler bergantung pada outage unit 2", impact: "MEDIUM", type: "RISK", likelihood: "MEDIUM", category: "KLIEN", due: 14 }],
+    crew: 7, events: [{ monthsAgo: 1, field: "firstAid", n: 1 }],
+  },
+  {
+    no: "MKS-MIN-2026-013", branch: "MKS", cat: "MIN",
+    name: "Draught Survey dan Sampling Batubara Pelabuhan Garongkong",
+    client: "PT Barru Energi Persada", location: "Pelabuhan Garongkong, Kabupaten Barru", province: "Sulawesi Selatan", lat: -4.42, lng: 119.6,
+    pic: "Muhammad Fadli", value: 1_650_000_000, startDaysAgo: 180, durationDays: 365, actual: 46, staleDays: 2,
+    rab: "SURVEY", rabRatio: 0.73, costFactor: 1.01,
+    terms: [[0.25, "PAID"], [0.25, "INVOICED"], [0.25, "PLANNED"], [0.25, "PLANNED"]],
+    team: [["m13", "Draught Surveyor Kepala"], ["m14", "Teknisi Sampling"]],
+    scopes: ["Pembongkaran triwulan I", "Pembongkaran triwulan II", "Pembongkaran triwulan III", "Pembongkaran triwulan IV", "Laporan rekapitulasi tahunan"],
+    risks: [{ title: "Kapal tongkang tiba bersamaan sehingga tim harus dibagi", impact: "MEDIUM", type: "RISK", likelihood: "MEDIUM", category: "SDM", due: 12 }],
+    crew: 5, events: [{ monthsAgo: 2, field: "nearMiss", n: 1 }],
+  },
+  {
+    no: "MKS-PIK-2026-015", branch: "MKS", cat: "PIK",
+    name: "Survei Hidrografi Rencana Pengerukan Kolam Pelabuhan",
+    client: "PT Pelabuhan Makassar Nusantara", location: "Pelabuhan Soekarno-Hatta, Kota Makassar", province: "Sulawesi Selatan", lat: -5.12, lng: 119.4,
+    pic: "Muhammad Fadli", value: 870_000_000, startDaysAgo: 35, durationDays: 90, actual: 33, staleDays: 3,
+    rab: "SURVEY", rabRatio: 0.74, costFactor: 0.99,
+    terms: [[0.3, "PAID"], [0.7, "PLANNED"]],
+    team: [["m10", "Surveyor Hidrografi"], ["m08", "Surveyor Pendamping"]],
+    scopes: ["Mobilisasi kapal dan alat", "Pengamatan pasang surut", "Akuisisi batimetri", "Perhitungan volume keruk dan laporan"],
+    crew: 5,
+  },
+  {
+    no: "MKS-LAB-2026-016", branch: "MKS", cat: "LAB",
+    name: "Pengujian Mutu Semen dan Klinker Triwulanan",
+    client: "PT Celebes Cement Industri", location: "Kabupaten Pangkajene dan Kepulauan", province: "Sulawesi Selatan", lat: -4.83, lng: 119.56,
+    pic: "Muhammad Fadli", value: 315_000_000, startDaysAgo: 250, durationDays: 365, actual: 70, staleDays: 6,
+    rab: "LAB", rabRatio: 0.67, costFactor: 1.0,
+    terms: [[0.25, "PAID"], [0.25, "PAID"], [0.25, "PAID"], [0.25, "PLANNED"]],
+    team: [["m09", "Analis Laboratorium"]],
+    scopes: ["Pengujian triwulan I", "Pengujian triwulan II", "Pengujian triwulan III", "Pengujian triwulan IV"],
+    crew: 2,
+  },
 ];
 
 export const SAMPLE_PROJECT_COUNT = PROJECTS.length;
@@ -535,7 +630,12 @@ async function wipeAndBase(actorId: string, password: string) {
   });
 
   const year = new Date(today).getUTCFullYear();
-  await prisma.trainingBudget.createMany({ data: [{ year, amount: 180_000_000, targetBrevet: 12, targetTraining: 6, notes: "Anggaran pelatihan cabang Kendari dan Makassar" }] });
+  await prisma.trainingBudget.createMany({
+    data: [
+      { year, branchId: br.KDI, amount: 110_000_000, targetBrevet: 8, targetTraining: 4, notes: "Prioritas: brevet K3 dan perpanjangan sertifikasi lapangan" },
+      { year, branchId: br.MKS, amount: 85_000_000, targetBrevet: 6, targetTraining: 3, notes: "Prioritas: lead auditor dan NDT" },
+    ],
+  });
   await prisma.appSettings.upsert({ where: { id: "default" }, update: { sampleDataLoadedAt: null }, create: { id: "default" } });
 }
 
@@ -862,7 +962,7 @@ async function hrCostStep(actor: { name: string; role: string }) {
   const proj = Object.fromEntries((await prisma.project.findMany({ select: { id: true, projectNumber: true } })).map((p) => [p.projectNumber, p.id]));
 
   // PTT Proyek ditempatkan di project
-  const home: [string, string][] = [["k09", "KDI-PIK-2026-009"], ["k12", "KDI-MIN-2026-004"], ["m07", "MKS-PIK-2026-008"]];
+  const home: [string, string][] = [["k09", "KDI-PIK-2026-009"], ["k12", "KDI-MIN-2026-004"], ["k17", "KDI-MIN-2026-004"], ["m07", "MKS-PIK-2026-008"], ["m10", "MKS-PIK-2026-015"], ["m14", "MKS-MIN-2026-013"]];
   for (const [k, no] of home) await prisma.employee.update({ where: { id: emp[k] }, data: { projectId: proj[no] } });
 
   // kontrak PTT: [pegawai, mulai (hari lalu), berakhir (hari dari sekarang), upah pokok, project]
@@ -875,6 +975,11 @@ async function hrCostStep(actor: { name: string; role: string }) {
     ["m06", 330, 35, 6_200_000, null],
     ["m07", 210, 155, 5_600_000, "MKS-PIK-2026-008"],
     ["m08", 360, 5, 5_900_000, null],
+    ["k16", 355, 12, 5_700_000, null],
+    ["k17", 160, 200, 4_900_000, "KDI-MIN-2026-004"],
+    ["m10", 190, 175, 5_500_000, "MKS-PIK-2026-015"],
+    ["m11", 340, 28, 6_300_000, null],
+    ["m14", 130, 235, 4_300_000, "MKS-MIN-2026-013"],
   ];
   for (const [k, from, to, wage, no] of contracts) {
     const e = EMP.get(k)!;
@@ -896,23 +1001,29 @@ async function hrCostStep(actor: { name: string; role: string }) {
       { employeeId: emp.k11, assessmentDate: day(today - 320 * DAY), expiryDate: day(today + 410 * DAY), result: "Disarankan", institution: "Biro Psikologi Insan Cendekia Kendari", createdBy: "Wa Ode Fitriani" },
       { employeeId: emp.k14, assessmentDate: day(today - 745 * DAY), expiryDate: day(today - 15 * DAY), result: "Disarankan dengan catatan", institution: "Biro Psikologi Insan Cendekia Kendari", createdBy: "Wa Ode Fitriani" },
       { employeeId: emp.m06, assessmentDate: day(today - 530 * DAY), expiryDate: day(today + 200 * DAY), result: "Disarankan", institution: "Lembaga Psikologi Terapan Makassar", createdBy: "Rini Pratiwi" },
+      { employeeId: emp.m11, assessmentDate: day(today - 712 * DAY), expiryDate: day(today + 18 * DAY), result: "Disarankan", institution: "Lembaga Psikologi Terapan Makassar", createdBy: "Rini Pratiwi" },
+      { employeeId: emp.m08, assessmentDate: day(today - 750 * DAY), expiryDate: day(today - 20 * DAY), result: "Disarankan dengan catatan", institution: "Lembaga Psikologi Terapan Makassar", createdBy: "Rini Pratiwi" },
+      { employeeId: emp.k16, assessmentDate: day(today - 400 * DAY), expiryDate: day(today + 330 * DAY), result: "Disarankan", institution: "Biro Psikologi Insan Cendekia Kendari", createdBy: "Wa Ode Fitriani" },
     ],
   });
   await prisma.employeeCoaching.createMany({
-    data: ["k01", "k02", "k06", "k08", "k10", "m01", "m05"].map((k, i) => ({
+    data: ["k01", "k02", "k06", "k08", "k10", "k18", "m01", "m05", "m09", "m13"].map((k, i) => ({
       employeeId: emp[k], year, quarter, coachingDate: day(today - (6 + i * 4) * DAY), coach: EMP.get(k)!.branch === "KDI" ? "Muhammad Yusran" : "Andi Baso Tenri",
       topic: ["Target kinerja triwulan dan pengembangan kompetensi", "Evaluasi beban kerja project", "Rencana sertifikasi ulang"][i % 3],
     })),
   });
   await prisma.employeeMcu.createMany({
-    data: (["k06", "k07", "k12", "k14", "m06", "m08"] as const).map((k, i) => ({
+    data: (["k06", "k07", "k12", "k14", "k16", "m06", "m08", "m11", "m13", "m14"] as const).map((k, i) => ({
       employeeId: emp[k], year, mcuDate: day(today - (30 + i * 11) * DAY), packageName: "Paket MCU Pekerja Lapangan",
-      result: i === 3 ? "Fit dengan catatan" : "Fit", paymentStatus: i === 2 ? "Belum dibayar" : "Dibayar", budgetSource: k === "k12" ? "Project" : "Cabang",
-      projectId: k === "k12" ? proj["KDI-MIN-2026-004"] : null, invoiceAmount: 1_250_000,
+      result: i === 3 ? "Fit dengan catatan" : "Fit", paymentStatus: i === 2 ? "Belum dibayar" : "Dibayar", budgetSource: k === "k12" || k === "m14" ? "Project" : "Cabang",
+      projectId: k === "k12" ? proj["KDI-MIN-2026-004"] : k === "m14" ? proj["MKS-MIN-2026-013"] : null, invoiceAmount: 1_250_000,
     })),
   });
-  await prisma.employeeTermination.create({
-    data: { employeeId: emp.k15, type: "Resign", submittedDate: day(today - 10 * DAY), effectiveDate: day(today + 20 * DAY), reason: "Melanjutkan pendidikan S1", letterComplete: true, createdBy: "Wa Ode Fitriani" },
+  await prisma.employeeTermination.createMany({
+    data: [
+      { employeeId: emp.k15, type: "Resign", submittedDate: day(today - 10 * DAY), effectiveDate: day(today + 20 * DAY), reason: "Melanjutkan pendidikan S1", letterComplete: true, createdBy: "Wa Ode Fitriani" },
+      { employeeId: emp.m12, type: "Resign", submittedDate: day(today - 4 * DAY), effectiveDate: day(today + 26 * DAY), reason: "Mengikuti suami pindah tugas ke Jakarta", letterComplete: false, createdBy: "Rini Pratiwi" },
+    ],
   });
 
   // pelatihan
@@ -928,6 +1039,8 @@ async function hrCostStep(actor: { name: string; role: string }) {
   await training("KDI", { requestType: "PERPANJANGAN", trainingName: "Juru Ukur Hidrografi", trainingType: "Sertifikasi kompetensi", businessIssue: "Sertifikat sudah berakhir, dibutuhkan untuk survei batimetri Bungkutoko", neededBy: day(today + 15 * DAY), quota: 1, estimatedCost: 9_500_000, proposedVendor: "LSP Survei Pemetaan", status: "TERJADWAL", startDate: day(today + 12 * DAY), endDate: day(today + 16 * DAY), vendor: "LSP Survei Pemetaan", location: "Makassar", method: "Tatap muka", cost: 9_500_000, validityMonths: 36, categoryId: certCats.get("Kompetensi BNSP / SKK"), projectId: proj["KDI-PIK-2026-012"], requestedBy: "Nur Aisyah Lamba" }, [["k10"]]);
   await training("KDI", { requestType: "BARU", trainingName: "Pembinaan dan Sertifikasi Ahli K3 Umum", trainingType: "Sertifikasi kompetensi", businessIssue: "Klien tambang mensyaratkan Ahli K3 Umum di setiap tim lapangan", neededBy: day(today + 40 * DAY), quota: 2, estimatedCost: 14_000_000, proposedVendor: "PJK3 Pembinaan K3 Sulawesi", requestedBy: "Rahmat Hidayat" }, [["k07"], ["k09"]]);
   await training("KDI", { requestType: "BARU", trainingName: "Brevet Preparasi Contoh", trainingType: "Brevet", businessIssue: "Penambahan teknisi preparasi untuk project sampling Konawe Utara", neededBy: day(today - 130 * DAY), quota: 1, estimatedCost: 3_500_000, status: "SELESAI", startDate: day(today - 125 * DAY), endDate: day(today - 121 * DAY), vendor: "PT Sucofindo (Persero) Diklat", location: "Kendari", method: "Tatap muka", cost: 3_500_000, categoryId: certCats.get("Brevet Teknis Sucofindo"), projectId: proj["KDI-MIN-2026-004"], requestedBy: "Rahmat Hidayat" }, [["k12", "LULUS"]]);
+  await training("MKS", { requestType: "PERPANJANGAN", trainingName: "NDT Level II Ultrasonic Testing", trainingType: "Sertifikasi kompetensi", businessIssue: "Sertifikat berakhir sebelum inspeksi PLTS dan dermaga", neededBy: day(today + 12 * DAY), quota: 1, estimatedCost: 12_500_000, proposedVendor: "Lembaga sertifikasi NDT terakreditasi", status: "TERJADWAL", startDate: day(today + 7 * DAY), endDate: day(today + 11 * DAY), vendor: "Lembaga sertifikasi NDT terakreditasi", location: "Surabaya", method: "Tatap muka", cost: 12_500_000, validityMonths: 60, categoryId: certCats.get("Sertifikasi Internasional"), requestedBy: "Muhammad Fadli" }, [["m11"]]);
+  await training("MKS", { requestType: "BARU", trainingName: "Brevet Pengambilan Contoh Batubara", trainingType: "Brevet", businessIssue: "Penambahan teknisi sampling untuk project batubara Garongkong", neededBy: day(today - 100 * DAY), quota: 1, estimatedCost: 3_200_000, status: "SELESAI", startDate: day(today - 98 * DAY), endDate: day(today - 95 * DAY), vendor: "PT Sucofindo (Persero) Diklat", location: "Makassar", method: "Tatap muka", cost: 3_200_000, categoryId: certCats.get("Brevet Teknis Sucofindo"), projectId: proj["MKS-MIN-2026-013"], requestedBy: "Muhammad Fadli" }, [["m14", "LULUS"]]);
   await training("MKS", { requestType: "PERPANJANGAN", trainingName: "Lead Auditor ISO 14001", trainingType: "Sertifikasi kompetensi", businessIssue: "Sertifikat lead auditor berakhir sebelum audit surveilan klien semen", neededBy: day(today + 25 * DAY), quota: 1, estimatedCost: 11_000_000, proposedVendor: "Lembaga pelatihan terakreditasi IRCA", requestedBy: "Muhammad Fadli" }, [["m05"]]);
 
   // dokumen biaya (realisasi biaya dari UMK, PR, vendor, payroll PTT, SPPD)
@@ -950,6 +1063,11 @@ async function hrCostStep(actor: { name: string; role: string }) {
   await save("MKS", { type: "SPPD", docDate: ds(5), period: ym(5), lines: [L("MKS-SCE-2026-006", "4302", 5_400_000, "SPPD audit tahap 2 Pangkep", "m05")] });
   await save("MKS", { type: "VENDOR", number: "KTC/INV/2026/1144", docDate: ds(9), vendor: "CV Karya Teknik Celebes", lines: [L("MKS-TIN-2026-011", "4421", 22_000_000, "Tenaga teknisi uji material, termin 1")] });
   await save("MKS", { type: "UMK", stage: "OPEN", number: "UMK-MKS/2026/057", docDate: ds(3), amount: 6_000_000, requester: "Syamsul Bahri", lines: [] });
+  await save("MKS", { type: "PTT", docDate: ds(8), period: ym(30), lines: [L("MKS-AEB-2026-005", "4151", 6_200_000, "Upah PTT bulan lalu", "m06"), L("MKS-PIK-2026-008", "4151", 5_600_000, "Upah PTT bulan lalu", "m07"), L("MKS-TIN-2026-011", "4151", 5_900_000, "Upah PTT bulan lalu", "m08"), L("MKS-PIK-2026-015", "4151", 5_500_000, "Upah PTT bulan lalu", "m10"), L("MKS-MIN-2026-013", "4151", 4_300_000, "Upah PTT bulan lalu", "m14")] });
+  await save("MKS", { type: "PR", number: "PR-MKS/2026/0207", docDate: ds(7), vendor: "PT Bahari Charter Sulawesi", amount: 26_000_000, lines: [L("MKS-PIK-2026-015", "4536", 26_000_000, "Sewa kapal survei 12 hari")] });
+  const mksSettled = await save("MKS", { type: "UMK", stage: "OPEN", number: "UMK-MKS/2026/049", docDate: ds(20), amount: 5_500_000, requester: "Muh. Rizal Hamzah", lines: [] });
+  await save("MKS", { type: "UMK", stage: "SETTLE", docDate: ds(14), lines: [L("MKS-MIN-2026-013", "4301", 2_100_000, "Uang saku dinas 3 orang, 3 hari"), L("MKS-MIN-2026-013", "4545", 1_400_000, "BBM ke Pelabuhan Garongkong"), L("MKS-MIN-2026-013", "4431", 2_000_000, "Kantong contoh dan segel")] }, mksSettled.id);
+  await save("KDI", { type: "VENDOR", number: "LAB/INV/2026/0932", docDate: ds(16), vendor: "Laboratorium Pengujian Mineral Nusantara", lines: [L("KDI-MIN-2026-004", "4422", 14_800_000, "Uji pembanding kadar Ni, 40 contoh")] });
 
   // pengajuan kalibrasi
   const eq = new Map((await prisma.equipment.findMany({ select: { id: true, assetNumber: true, nextCalibrationDate: true } })).map((e) => [e.assetNumber, e]));
@@ -957,6 +1075,8 @@ async function hrCostStep(actor: { name: string; role: string }) {
     ["KDI-LAB-002", "DIJADWALKAN", "Sertifikat kalibrasi sudah berakhir; oven dipakai untuk analisis kadar air", "Yuliani Tamrin", 9],
     ["KDI-SRV-003", "DIAJUKAN", "Kalibrasi IMU dan kamera sebelum survei UAV lanjutan", "Ardiansyah Putra", 3],
     ["MKS-LST-001", "DIPROSES_VENDOR", "Sertifikat kalibrasi berakhir, alat dibutuhkan untuk inspeksi PLTS", "Syamsul Bahri", 14],
+    ["MKS-LAB-002", "DIAJUKAN", "Sertifikat kalibrasi berakhir; alat dipakai untuk uji kehalusan semen", "Andi Nurhalisa", 5],
+    ["KDI-LST-003", "DIJADWALKAN", "Jatuh tempo kalibrasi bulan ini, dibutuhkan inspeksi PLTU", "Ahmad Rivai Tamburaka", 4],
   ];
   for (const [asset, status, reason, by, ago] of reqs) {
     const e = eq.get(asset)!;
@@ -996,3 +1116,6 @@ export async function runSampleDataStep(step: number, opts: { actorId: string; a
 
 /** Daftar akun contoh (untuk ditampilkan setelah data dimuat). */
 export const SAMPLE_ACCOUNTS = USERS.map((u) => ({ name: u.name, email: email(u.name), role: u.role, branch: u.branch ? BRANCHES.find((b) => b.code === u.branch)!.name : "Pusat" }));
+
+/** Jumlah data contoh, untuk keterangan di halaman Pengaturan. */
+export const SAMPLE_COUNTS = { branches: BRANCHES.length, users: USERS.length, employees: EMPLOYEES.length, certs: CERTS.length, equipment: EQUIPMENT.length, clients: CLIENTS.length, projects: PROJECTS.length };

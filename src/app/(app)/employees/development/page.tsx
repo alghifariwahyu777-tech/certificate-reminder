@@ -43,11 +43,22 @@ export default async function DevelopmentPage({ searchParams }: { searchParams: 
           }))}
           coachings={coachings.map((c) => ({ id: c.id, employeeId: c.employeeId, quarter: c.quarter, date: iso(c.coachingDate)!, coach: c.coach, topic: c.topic, fileUrl: c.fileUrl }))}
           mcus={mcus.map((m) => ({ id: m.id, employeeId: m.employeeId, name: m.employee.name, employeeType: m.employee.employeeType, year: m.year, date: iso(m.mcuDate), packageName: m.packageName, result: m.result, paymentStatus: m.paymentStatus, budgetSource: m.budgetSource, invoiceAmount: m.invoiceAmount === null ? null : Number(m.invoiceAmount), letterNumber: m.letterNumber, fileUrl: m.fileUrl }))}
-          budgets={budgets.map((b) => ({ year: b.year, amount: Number(b.amount), targetBrevet: b.targetBrevet, targetTraining: b.targetTraining, notes: b.notes }))}
+          budgets={sumBudgetsPerYear(budgets)}
           realization={certs.map((c) => ({ id: c.id, name: c.certificationName, type: c.trainingType, cost: c.cost === null ? 0 : Number(c.cost), date: iso(c.issueDate)!, employee: c.employee.name, employeeType: c.employee.employeeType }))}
           today={iso(today)!}
         />
       </PageBody>
     </>
   );
+}
+
+/** Anggaran disimpan per cabang; pengguna pusat yang melihat semua cabang mendapat jumlahnya per tahun. */
+function sumBudgetsPerYear(rows: { year: number; amount: unknown; targetBrevet: number | null; targetTraining: number | null; notes: string | null }[]) {
+  const byYear = new Map<number, { year: number; amount: number; targetBrevet: number | null; targetTraining: number | null; notes: string | null }>();
+  for (const b of rows) {
+    const cur = byYear.get(b.year);
+    if (!cur) byYear.set(b.year, { year: b.year, amount: Number(b.amount), targetBrevet: b.targetBrevet, targetTraining: b.targetTraining, notes: b.notes });
+    else byYear.set(b.year, { year: b.year, amount: cur.amount + Number(b.amount), targetBrevet: (cur.targetBrevet ?? 0) + (b.targetBrevet ?? 0), targetTraining: (cur.targetTraining ?? 0) + (b.targetTraining ?? 0), notes: "Jumlah seluruh cabang" });
+  }
+  return [...byYear.values()];
 }

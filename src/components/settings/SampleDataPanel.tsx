@@ -17,9 +17,14 @@ const ROLE: Record<string, string> = { ADMIN: "Administrator", MANAGEMENT: "Mana
  * Mengganti seluruh data operasional dengan data contoh realistis, untuk uji
  * coba dan presentasi. Berjalan bertahap supaya tidak melewati batas waktu server.
  */
-export function SampleDataPanel({ loadedAt, accounts }: { loadedAt: string | null; accounts: Account[] }) {
+type Counts = { branches: number; users: number; employees: number; certs: number; equipment: number; clients: number; projects: number };
+
+/** Kata sandi awal akun contoh; boleh diganti sebelum memuat. */
+const DEFAULT_PASSWORD = "Simpro#2026";
+
+export function SampleDataPanel({ loadedAt, accounts, counts }: { loadedAt: string | null; accounts: Account[]; counts: Counts }) {
   const router = useRouter();
-  const [password, setPassword] = useState("");
+  const [password, setPassword] = useState(DEFAULT_PASSWORD);
   const [confirm, setConfirm] = useState("");
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState<{ done: number; total: number; label: string } | null>(null);
@@ -49,7 +54,6 @@ export function SampleDataPanel({ loadedAt, accounts }: { loadedAt: string | nul
         step = body.next;
       }
       setFinished(true);
-      setPassword("");
       setConfirm("");
       router.refresh();
     } catch {
@@ -66,8 +70,9 @@ export function SampleDataPanel({ loadedAt, accounts }: { loadedAt: string | nul
       </CardHeader>
       <CardContent className="space-y-4">
         <p className="text-sm text-slate-600 dark:text-slate-300">
-          Mengisi sistem dengan data yang menyerupai kondisi nyata: Cabang Kendari dan Cabang Makassar, 14 akun pengguna untuk setiap peran, 23 pegawai beserta brevet dan
-          kontraknya, 19 alat, 11 klien, dan 14 project lengkap dengan RAB sesuai Master Akun, jadwal, progres, termin, biaya, kendala, dan laporan HSE.
+          Mengisi sistem dengan data yang menyerupai kondisi nyata: Cabang Kendari dan Cabang Makassar, {counts.users} akun (semua peran di setiap cabang), {counts.employees} pegawai,{" "}
+          {counts.certs} brevet, {counts.equipment} alat, {counts.clients} klien, dan {counts.projects} project lengkap dengan RAB sesuai Master Akun, jadwal, progres, termin, biaya,
+          kendala, dan laporan HSE. Setiap cabang juga mendapat kontrak PTT, pelatihan, anggaran, dokumen biaya, dan pengajuan kalibrasi sendiri.
         </p>
         <Notice tone="warning" title="Semua data yang ada sekarang akan dihapus">
           Project, pegawai, alat, klien, dokumen biaya, notifikasi, dan log diganti. Akun Anda, pengaturan, Master Akun, dan template email tetap. Semua email contoh memakai
@@ -108,7 +113,7 @@ export function SampleDataPanel({ loadedAt, accounts }: { loadedAt: string | nul
 
         {finished && (
           <div className="space-y-2">
-            <p className="text-sm font-semibold text-ink dark:text-slate-100">Akun contoh (kata sandi sesuai yang Anda isi tadi)</p>
+            <p className="text-sm font-semibold text-ink dark:text-slate-100">Akun contoh (kata sandi: {password})</p>
             <div className="overflow-x-auto rounded-lg border border-line dark:border-slate-700">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-500 dark:bg-slate-800">

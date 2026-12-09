@@ -16,7 +16,7 @@ import { ClientFeaturesForm } from "@/components/settings/ClientFeaturesForm";
 import { SampleDataPanel } from "@/components/settings/SampleDataPanel";
 import { getClientFeaturesEnabled } from "@/lib/features";
 import { SETTINGS_SECTIONS, visibleGroups } from "@/lib/nav";
-import { SAMPLE_ACCOUNTS } from "@/lib/sample-data";
+import { SAMPLE_ACCOUNTS, SAMPLE_COUNTS } from "@/lib/sample-data";
 
 /**
  * Satu tempat untuk semua yang bukan pekerjaan sehari-hari: pengguna, cabang,
@@ -104,7 +104,7 @@ export default async function SettingsPage() {
             />
             {isAdmin && <ClientFeaturesForm initial={clientFeatures} canManage={central} />}
             {clientFeatures && <SettingsForm canManage={central} initialWhatsappNumber={settings?.adminWhatsappNumber || ""} />}
-            {central && <SampleDataPanel loadedAt={settings?.sampleDataLoadedAt?.toISOString() ?? null} accounts={SAMPLE_ACCOUNTS} />}
+            {central && <SampleDataPanel loadedAt={settings?.sampleDataLoadedAt?.toISOString() ?? null} accounts={SAMPLE_ACCOUNTS} counts={SAMPLE_COUNTS} />}
           </div>
         )}
       </PageBody>

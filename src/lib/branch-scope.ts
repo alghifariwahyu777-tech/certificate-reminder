@@ -17,7 +17,7 @@ export const BRANCH_VIEW_COOKIE = "branch_view";
 const SESSION_COOKIE = "cert_reminder_session";
 
 /** Model yang punya kolom branchId sendiri. */
-const DIRECT = new Set(["Employee", "Project", "Equipment", "Certificate", "CostDocument", "TrainingRequest", "Supervisor", "Client"]);
+const DIRECT = new Set(["Employee", "Project", "Equipment", "Certificate", "CostDocument", "TrainingRequest", "Supervisor", "Client", "TrainingBudget"]);
 
 /** Model turunan: dibatasi lewat relasi wajib ke induknya. */
 const VIA: Record<string, string> = {

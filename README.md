@@ -456,7 +456,8 @@ migration tetap lengkap.
 
 - **Fitur layanan klien disembunyikan** (sertifikat klien, permohonan, layanan, jenis dokumen, portal klien). Yang tetap tampil hanya **Daftar Klien**, sekarang berisi riwayat kerja sama dari data project: klien sejak tahun berapa, jumlah project, total nilai kontrak, dan tautan ke project klien tersebut. Admin pusat dapat mengaktifkan lagi fitur ini di **Pengaturan → Pengaturan umum → Fitur layanan klien** tanpa kehilangan data.
 - **Menu utama hanya berisi pekerjaan sehari-hari**: Dasbor, Tugas Saya, Project, Personil, Peralatan, Klien, Notifikasi, Laporan, Panduan, dan Pengaturan. Kategori, template email, cabang, pengguna, atasan, divisi, Master Akun, log audit, dan sampah dikumpulkan di halaman **Pengaturan**. Profil dibuka dengan mengklik nama di pojok kanan atas.
-- **Data contoh realistis**: **Pengaturan → Data contoh untuk uji coba** mengganti seluruh data operasional dengan data Cabang Kendari dan Cabang Makassar (14 akun per peran, 23 pegawai, 28 brevet, 19 alat, 11 klien, 14 project lengkap dengan RAB sesuai Master Akun). Kata sandi akun contoh ditentukan saat memuat. Semua email contoh memakai domain `.test`, dan sistem tidak pernah mengirim email ke alamat `.test` atau `@contoh.demo`.
+- **Data contoh realistis**: **Pengaturan → Data contoh untuk uji coba** mengganti seluruh data operasional dengan data Cabang Kendari dan Cabang Makassar (17 akun, semua peran di setiap cabang; 32 pegawai, 42 brevet, 28 alat, 14 klien, 19 project lengkap dengan RAB sesuai Master Akun). Kata sandi awal akun contoh `Simpro#2026` (dapat diganti saat memuat).
+- **Anggaran pelatihan kini per cabang** (v79). Pengguna pusat mengisi anggaran setelah memilih cabang; saat melihat semua cabang, yang tampil jumlahnya. Semua email contoh memakai domain `.test`, dan sistem tidak pernah mengirim email ke alamat `.test` atau `@contoh.demo`.
 
 ## Struktur Folder
 
