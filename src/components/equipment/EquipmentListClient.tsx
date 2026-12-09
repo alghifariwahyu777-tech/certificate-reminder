@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Plus, Eye, Pencil, Trash2, X, ArrowUpDown } from "lucide-react";
+import { Plus, Eye, Pencil, Trash2, X, ArrowUpDown, FileSpreadsheet } from "lucide-react";
+import { ExcelImportDialog } from "@/components/ui/ExcelImportDialog";
 import { SearchPopoverButton } from "@/components/ui/SearchPopoverButton";
 import { filterGroupClass, toolbarActionsClass, toolbarClass } from "@/components/ui/Toolbar";
 import { Input, Select } from "@/components/ui/Input";
@@ -36,6 +37,7 @@ export function EquipmentListClient({
 }) {
   const router = useRouter();
   const { showToast } = useToast();
+  const [importing, setImporting] = useState(false);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
@@ -185,12 +187,28 @@ export function EquipmentListClient({
           </Select>
         </div>
         {canManage && (
-          <Link href="/equipment/new">
-            <Button>
-              <Plus className="h-4 w-4" />
-              Tambah alat
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setImporting(true)}>
+              <FileSpreadsheet className="h-4 w-4" />
+              Impor Excel
             </Button>
-          </Link>
+            <Link href="/equipment/new">
+              <Button>
+                <Plus className="h-4 w-4" />
+                Tambah alat
+              </Button>
+            </Link>
+          </div>
+        )}
+        {importing && (
+          <ExcelImportDialog
+            title="Impor alat kalibrasi dari Excel"
+            intro="Satu baris untuk satu alat. Alat yang sudah ada dicocokkan dengan Kode Aset, lalu Nomor Seri, dan sel kosong tidak menghapus data lama. Kategori dan PIC harus sudah terdaftar; daftarnya ada di sheet Daftar pada template."
+            endpoint="/api/equipment/import"
+            templateHref="/api/equipment/import/template"
+            noun="alat"
+            onClose={() => setImporting(false)}
+          />
         )}
       </div>
 

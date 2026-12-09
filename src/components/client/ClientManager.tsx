@@ -6,7 +6,8 @@ import { IconBox } from "@/components/ui/IconBox";
 import { ENTITY_ICON } from "@/lib/entity-icons";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Plus, Pencil, Trash2, Building2, Mail, Phone, MapPin, User, KeyRound } from "lucide-react";
+import { Plus, Pencil, Trash2, Building2, Mail, Phone, MapPin, User, KeyRound, FileSpreadsheet } from "lucide-react";
+import { ExcelImportDialog } from "@/components/ui/ExcelImportDialog";
 import { Card } from "@/components/ui/Card";
 import { Input, Label, Textarea } from "@/components/ui/Input";
 import { Button } from "@/components/ui/Button";
@@ -64,6 +65,7 @@ export function ClientManager({
   const counts = { SEMUA: base.length, BERJALAN: base.filter(isOngoing).length, SELESAI: base.filter(isPast).length };
 
   const [formOpen, setFormOpen] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [editTarget, setEditTarget] = useState<ClientItem | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -186,10 +188,26 @@ export function ClientManager({
           />
         </div>
         {canManage && (
-          <Button onClick={openAdd}>
-            <Plus className="h-4 w-4" />
-            Tambah klien
-          </Button>
+          <div className="flex gap-2">
+            <Button variant="outline" onClick={() => setImporting(true)}>
+              <FileSpreadsheet className="h-4 w-4" />
+              Impor Excel
+            </Button>
+            <Button onClick={openAdd}>
+              <Plus className="h-4 w-4" />
+              Tambah klien
+            </Button>
+          </div>
+        )}
+        {importing && (
+          <ExcelImportDialog
+            title="Impor daftar klien dari Excel"
+            intro="Satu baris untuk satu klien. Klien yang namanya sudah terdaftar di cabang ini diperbarui, dan sel kosong tidak menghapus data lama. Klien baru masuk ke cabang yang sedang aktif."
+            endpoint="/api/clients/import"
+            templateHref="/api/clients/import/template"
+            noun="klien"
+            onClose={() => setImporting(false)}
+          />
         )}
       </div>
 

@@ -459,6 +459,12 @@ migration tetap lengkap.
 - **Data contoh realistis**: **Pengaturan → Data contoh untuk uji coba** mengganti seluruh data operasional dengan data Cabang Kendari dan Cabang Makassar (17 akun, semua peran di setiap cabang; 32 pegawai, 42 brevet, 28 alat, 14 klien, 19 project lengkap dengan RAB sesuai Master Akun). Kata sandi awal akun contoh `Simpro#2026` (dapat diganti saat memuat).
 - **Anggaran pelatihan kini per cabang** (v79). Pengguna pusat mengisi anggaran setelah memilih cabang; saat melihat semua cabang, yang tampil jumlahnya. Semua email contoh memakai domain `.test`, dan sistem tidak pernah mengirim email ke alamat `.test` atau `@contoh.demo`.
 
+## Template RAB dan impor Excel tambahan (v83)
+
+- **Template RAB Sucofindo**: Administrator pusat mengunggah berkas RAB resmi (.xlsm/.xlsx) di Pengaturan → Template RAB. Berkas disimpan di tabel `FileTemplate` (database), **tidak di repositori**, karena berkas resmi dapat memuat sheet internal (daftar pegawai, pelanggan). Berkas divalidasi sebagai RAB Sucofindo sebelum disimpan. Semua pengguna yang sudah masuk dapat mengunduhnya lewat tautan "Unduh template RAB Sucofindo" di form Project Baru dan dialog Unggah RAB (`GET /api/templates/rab`).
+- **Impor alat kalibrasi** (Kalibrasi Alat → Impor Excel) dan **impor daftar klien** (Daftar Klien → Impor Excel): unduh template, periksa dulu, lalu simpan. Alat dicocokkan dengan Kode Aset lalu Nomor Seri; klien dicocokkan dengan nama di cabang aktif. Sel kosong tidak menghapus data lama. Pengguna pusat wajib memilih satu cabang sebelum mengimpor.
+- Migrasi baru: `20261209140000_file_templates`.
+
 ## Struktur Folder
 
 ```text

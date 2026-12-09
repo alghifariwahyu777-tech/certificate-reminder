@@ -1562,3 +1562,16 @@ model Branch {
   clients              Client[]
   trainingBudgets      TrainingBudget[]
 }
+
+
+/// Berkas template yang diunggah Admin pusat (misalnya template RAB Sucofindo).
+/// Disimpan di database, bukan di kode, karena berkas resmi perusahaan dapat memuat data internal.
+model FileTemplate {
+  key        String   @id // contoh: "rab"
+  fileName   String
+  mimeType   String
+  size       Int
+  data       Bytes
+  uploadedAt DateTime @default(now())
+  uploadedBy String?
+}

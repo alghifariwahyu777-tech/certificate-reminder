@@ -1,5 +1,7 @@
 "use client";
 
+import { RabTemplateLink } from "@/components/project/RabTemplateLink";
+
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -177,6 +179,7 @@ export function ProjectForm({
               <p className="mt-0.5 text-[13px] text-slate-500">
                 Pilih file RAB (template Sucofindo). Nomor, nama, klien, manajer, nilai, dan periode project terisi otomatis. RAB tersimpan sebagai baseline saat project disimpan.
               </p>
+              <RabTemplateLink className="mt-2" />
             </div>
             <label className="block cursor-pointer">
               <div className="flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-300 px-4 py-5 text-sm text-slate-500 transition-colors hover:border-accent hover:bg-accent/5 dark:border-slate-600">

@@ -14,6 +14,7 @@ import { InfoTip } from "@/components/ui/InfoTip";
 import { FormError, ProgressBar, fmtDate, useOpenFromHash, type Tone } from "./shared";
 import type { ProjectMonitoringDTO } from "./types";
 import { Notice } from "@/components/ui/Notice";
+import { RabTemplateLink } from "@/components/project/RabTemplateLink";
 
 const versionLabel = (v: number) => (v === 0 ? "RAB awal" : `Revisi ${v}`);
 
@@ -402,6 +403,7 @@ export function RabUploadDialog({ data }: { data: ProjectMonitoringDTO }) {
                 Pilih file RAB Excel (template Sucofindo, .xlsx atau .xlsm). Sistem membaca data proyek, total RAB, laba operasi, target margin, rincian anggaran per akun, lingkup kerja, dan tim pelaksana.
                 {isRevision && " RAB awal tetap tersimpan sebagai pembanding (baseline)."}
               </p>
+              <RabTemplateLink />
               <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-slate-300 px-4 py-6 hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800">
                 <FileSpreadsheet className="h-6 w-6 text-brand-blue" />
                 <span className="text-slate-600 dark:text-slate-300">{file ? file.name : "Klik untuk memilih file RAB"}</span>

@@ -14,6 +14,8 @@ import { Notice } from "@/components/ui/Notice";
 import { MyBranchSettings } from "@/components/settings/MyBranchSettings";
 import { ClientFeaturesForm } from "@/components/settings/ClientFeaturesForm";
 import { SampleDataPanel } from "@/components/settings/SampleDataPanel";
+import { RabTemplateForm } from "@/components/settings/RabTemplateForm";
+import { getTemplateMeta } from "@/lib/file-templates";
 import { getClientFeaturesEnabled } from "@/lib/features";
 import { SETTINGS_SECTIONS, visibleGroups } from "@/lib/nav";
 import { SAMPLE_ACCOUNTS, SAMPLE_COUNTS } from "@/lib/sample-data";
@@ -28,6 +30,7 @@ export default async function SettingsPage() {
   const settings = await prisma.appSettings.findUnique({ where: { id: "default" } });
   const thresholds = await getMonitoringThresholds();
   const clientFeatures = await getClientFeaturesEnabled();
+  const rabTemplate = await getTemplateMeta("rab");
   // Pengaturan umum berlaku untuk semua cabang: hanya pengguna pusat yang dapat mengubahnya.
   const me = session ? await prisma.user.findUnique({ where: { id: session.userId }, select: { branch: true } }) : null;
   const myBranch = me?.branch ?? null;
@@ -102,6 +105,7 @@ export default async function SettingsPage() {
                 picUpdateRequestDay: settings?.picUpdateRequestDay ?? 1,
               }}
             />
+            {isAdmin && <RabTemplateForm initial={rabTemplate} canManage={central} />}
             {isAdmin && <ClientFeaturesForm initial={clientFeatures} canManage={central} />}
             {clientFeatures && <SettingsForm canManage={central} initialWhatsappNumber={settings?.adminWhatsappNumber || ""} />}
             {central && <SampleDataPanel loadedAt={settings?.sampleDataLoadedAt?.toISOString() ?? null} accounts={SAMPLE_ACCOUNTS} counts={SAMPLE_COUNTS} />}
