@@ -73,7 +73,7 @@ export function RabTemplateForm({ initial, canManage }: { initial: TemplateMeta;
         )}
         {canManage && (
           <div className="space-y-2">
-            <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-line px-4 py-3 hover:border-accent dark:border-slate-700">
+            <label className="relative flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-line px-4 py-3 hover:border-accent dark:border-slate-700">
               <FileSpreadsheet className="h-5 w-5 text-accent" />
               <span className="flex-1 truncate text-[13px] text-ink dark:text-slate-100">{file ? file.name : meta ? "Pilih berkas pengganti (.xlsm / .xlsx)" : "Pilih berkas template RAB (.xlsm / .xlsx)"}</span>
               <input

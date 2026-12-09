@@ -83,11 +83,11 @@ export function SampleDataPanel({ loadedAt, accounts, counts }: { loadedAt: stri
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <Label htmlFor="sample-pass">Kata sandi untuk semua akun contoh</Label>
-            <Input id="sample-pass" type="text" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Minimal 8 karakter" disabled={running} />
+            <Input id="sample-pass" name="sample-data-password" type="text" autoComplete="off" data-lpignore="true" spellCheck={false} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Minimal 8 karakter" disabled={running} />
           </div>
           <div>
             <Label htmlFor="sample-confirm">Ketik: {SAMPLE_CONFIRM_PHRASE}</Label>
-            <Input id="sample-confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" disabled={running} />
+            <Input id="sample-confirm" name="sample-data-confirm-phrase" data-lpignore="true" spellCheck={false} value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" disabled={running} />
           </div>
         </div>
 
