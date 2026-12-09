@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { MapPin } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 
@@ -12,7 +11,6 @@ type B = { id: string; code: string; name: string };
  * pengguna cabang hanya melihat nama cabangnya.
  */
 export function BranchSwitcher({ isCentral, activeId, branches }: { isCentral: boolean; activeId: string | null; branches: B[] }) {
-  const router = useRouter();
   const { showToast } = useToast();
   const [busy, setBusy] = useState(false);
 
@@ -31,12 +29,14 @@ export function BranchSwitcher({ isCentral, activeId, branches }: { isCentral: b
   async function change(id: string) {
     setBusy(true);
     const res = await fetch("/api/branch-view", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ branchId: id || null }) });
-    setBusy(false);
     if (!res.ok) {
+      setBusy(false);
       showToast((await res.json().catch(() => ({}))).message || "Gagal mengganti cabang.", "error");
       return;
     }
-    router.refresh();
+    // muat ulang penuh: banyak daftar menyimpan datanya sendiri di layar, jadi refresh biasa
+    // tidak mengganti isinya dengan data cabang yang baru dipilih
+    window.location.reload();
   }
 
   return (
