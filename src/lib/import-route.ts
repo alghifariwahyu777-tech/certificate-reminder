@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireArea } from "@/lib/auth";
-import { logAudit } from "@/lib/audit";
+import { logAudit, type AuditEntityType } from "@/lib/audit";
 import { getBranchContext } from "@/lib/branches";
 import type { SimpleImportSummary } from "@/lib/excel-import-shared";
 import type { Area } from "@/lib/permissions";
@@ -9,7 +9,7 @@ import type { Area } from "@/lib/permissions";
  * Rute impor Excel bersama: save=0 periksa dulu (tidak menyimpan), save=1 simpan.
  * Pengguna pusat wajib memilih satu cabang, agar data baru tidak tercatat tanpa cabang.
  */
-export function importHandler(opts: { area: Area; entityType: string; noun: string; run: (buf: Buffer, o: { save: boolean }) => Promise<SimpleImportSummary> }) {
+export function importHandler(opts: { area: Area; entityType: AuditEntityType; noun: string; run: (buf: Buffer, o: { save: boolean }) => Promise<SimpleImportSummary> }) {
   return async function POST(request: NextRequest) {
     const auth = await requireArea(opts.area);
     if ("error" in auth) return auth.error;

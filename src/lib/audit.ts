@@ -33,7 +33,8 @@ export type AuditEntityType =
   | "Equipment"
   | "Supervisor"
   | "Branch"
-  | "Settings";
+  | "Settings"
+  | "FileTemplate";
 
 /**
  * Fire-and-forget audit trail write. Never throws — a logging failure
