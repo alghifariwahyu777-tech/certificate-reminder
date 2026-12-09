@@ -13,7 +13,7 @@ export default async function ClientsPage() {
   const session = await getSession();
   const clientFeatures = await getClientFeaturesEnabled();
   const [clients, projects] = await Promise.all([
-    prisma.client.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { certificates: true } } } }),
+    prisma.client.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { certificates: true } }, branch: { select: { name: true } } } }),
     prisma.project.findMany({
       where: { deletedAt: null, status: { not: "CANCELLED" } },
       select: { clientName: true, projectName: true, status: true, contractValue: true, startDate: true, targetEndDate: true, createdAt: true },
@@ -41,6 +41,7 @@ export default async function ClientsPage() {
               phone: c.phone,
               address: c.address,
               certificateCount: c._count.certificates,
+              branchName: c.branch?.name ?? "Pusat",
               projectCount: mine.length,
               ongoingCount: mine.filter((p) => p.status === "ONGOING").length,
               totalValue: mine.reduce((a, p) => a + Number(p.contractValue ?? 0), 0),

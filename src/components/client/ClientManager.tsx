@@ -24,6 +24,8 @@ type ClientItem = {
   phone: string | null;
   address: string | null;
   certificateCount: number;
+  /** cabang pemilik data klien */
+  branchName: string;
   projectCount: number;
   ongoingCount: number;
   totalValue: number;
@@ -50,14 +52,16 @@ export function ClientManager({
   const [clients, setClients] = useState(initialClients);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("SEMUA");
-  const shown = clients.filter((c) => {
-    const q = query.trim().toLowerCase();
-    if (q && ![c.name, c.contactPerson, c.address].some((v) => v?.toLowerCase().includes(q))) return false;
-    if (filter === "BERJALAN") return c.ongoingCount > 0;
-    if (filter === "SELESAI") return c.projectCount > 0 && c.ongoingCount === 0;
-    return true;
-  });
-  const counts = { SEMUA: clients.length, BERJALAN: clients.filter((c) => c.ongoingCount > 0).length, SELESAI: clients.filter((c) => c.projectCount > 0 && c.ongoingCount === 0).length };
+  const [branch, setBranch] = useState("");
+  // pengguna pusat yang melihat semua cabang dapat menyaring per cabang
+  const branchNames = [...new Set(clients.map((c) => c.branchName))].sort();
+  const q = query.trim().toLowerCase();
+  const base = clients.filter((c) => (!branch || c.branchName === branch) && (!q || [c.name, c.contactPerson, c.address].some((v) => v?.toLowerCase().includes(q))));
+  const isOngoing = (c: ClientItem) => c.ongoingCount > 0;
+  const isPast = (c: ClientItem) => c.projectCount > 0 && c.ongoingCount === 0;
+  const shown = base.filter((c) => (filter === "BERJALAN" ? isOngoing(c) : filter === "SELESAI" ? isPast(c) : true));
+  // jumlah di setiap tombol mengikuti cabang dan pencarian yang sedang dipilih
+  const counts = { SEMUA: base.length, BERJALAN: base.filter(isOngoing).length, SELESAI: base.filter(isPast).length };
 
   const [formOpen, setFormOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<ClientItem | null>(null);
@@ -118,7 +122,7 @@ export function ClientManager({
       showToast("Data klien berhasil diperbarui.");
     } else {
       setClients((prev) =>
-        [...prev, { ...body.client, certificateCount: 0, projectCount: 0, ongoingCount: 0, totalValue: 0, since: null, lastProject: null }].sort((a, b) => a.name.localeCompare(b.name))
+        [...prev, { ...body.client, certificateCount: 0, branchName: new Set(prev.map((c) => c.branchName)).size > 1 ? "Pusat" : prev[0]?.branchName ?? "Pusat", projectCount: 0, ongoingCount: 0, totalValue: 0, since: null, lastProject: null }].sort((a, b) => a.name.localeCompare(b.name))
       );
       showToast("Klien berhasil ditambahkan.");
     }
@@ -158,6 +162,21 @@ export function ClientManager({
               {f === "SEMUA" ? "Semua klien" : f === "BERJALAN" ? "Ada project berjalan" : "Pernah menjadi klien"} ({counts[f]})
             </button>
           ))}
+          {branchNames.length > 1 && (
+            <select
+              value={branch}
+              onChange={(e) => setBranch(e.target.value)}
+              aria-label="Saring per cabang"
+              className="h-9 rounded-lg border border-line bg-white px-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+            >
+              <option value="">Semua cabang</option>
+              {branchNames.map((b) => (
+                <option key={b} value={b}>
+                  {b}
+                </option>
+              ))}
+            </select>
+          )}
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -187,6 +206,7 @@ export function ClientManager({
                 <IconBox icon={ENTITY_ICON.client} />
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-ink truncate">{client.name}</p>
+                  {branchNames.length > 1 && <p className="text-[11px] font-semibold text-brand-blue dark:text-sky-300">{client.branchName}</p>}
                   <p className="text-xs text-slate-500 mt-0.5">
                     {client.projectCount
                       ? `Klien sejak ${client.since}, ${client.projectCount} project${client.ongoingCount ? ` (${client.ongoingCount} berjalan)` : ""}`

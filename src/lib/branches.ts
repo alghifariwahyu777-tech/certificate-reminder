@@ -25,6 +25,15 @@ export async function getBranchContext(userId: string): Promise<BranchContext> {
   return { isCentral: true, active: branches.find((b) => b.id === view) || null, branches };
 }
 
+/** Cabang yang sedang dilihat: cabang pengguna, atau cabang pilihan pengguna pusat di pemilih cabang (null = semua). Untuk menyaring daftar, bukan untuk hak akses. */
+export async function viewedBranchId(userId: string): Promise<string | null> {
+  const mine = await userBranchId(userId);
+  if (mine) return mine;
+  const view = (await cookies()).get(BRANCH_VIEW_COOKIE)?.value;
+  if (!view) return null;
+  return (await prisma.branch.findUnique({ where: { id: view }, select: { id: true } }))?.id ?? null;
+}
+
 /** Cabang milik pengguna (null = pengguna pusat). */
 export async function userBranchId(userId: string): Promise<string | null> {
   return (await prisma.user.findUnique({ where: { id: userId }, select: { branchId: true } }))?.branchId ?? null;

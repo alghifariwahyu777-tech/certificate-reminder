@@ -3,16 +3,16 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin, hashPassword } from "@/lib/auth";
 import { createUserSchema } from "@/lib/validations";
 import { logAudit } from "@/lib/audit";
-import { userBranchId } from "@/lib/branches";
+import { userBranchId, viewedBranchId } from "@/lib/branches";
 
 export async function GET() {
   const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
 
   // Admin cabang hanya melihat pengguna cabangnya
-  const mine = await userBranchId(auth.session.userId);
+  const viewing = await viewedBranchId(auth.session.userId);
   const users = await prisma.user.findMany({
-    where: mine ? { branchId: mine } : undefined,
+    where: viewing ? { branchId: viewing } : undefined,
     orderBy: { createdAt: "asc" },
     select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true, branchId: true },
   });

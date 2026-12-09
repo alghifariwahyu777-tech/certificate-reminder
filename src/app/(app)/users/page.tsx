@@ -5,7 +5,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { UserManager } from "@/components/user/UserManager";
 import { PageBody } from "@/components/layout/PageBody";
 import { can } from "@/lib/permissions";
-import { userBranchId } from "@/lib/branches";
+import { userBranchId, viewedBranchId } from "@/lib/branches";
 
 export default async function UsersPage() {
   const session = await getSession();
@@ -13,9 +13,10 @@ export default async function UsersPage() {
   if (!can(session.role, "system")) redirect("/dashboard");
 
   const mine = await userBranchId(session.userId);
+  const viewing = await viewedBranchId(session.userId); // pengguna pusat: ikut pemilih cabang
   const [users, branches] = await Promise.all([
     prisma.user.findMany({
-      where: mine ? { branchId: mine } : undefined,
+      where: viewing ? { branchId: viewing } : undefined,
       orderBy: { createdAt: "asc" },
       select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true, branchId: true },
     }),
