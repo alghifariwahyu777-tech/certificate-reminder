@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { checkAiAccess, logAiUsage } from "@/lib/ai/config";
-import { AiError, BASE_RULES, callClaude, textOf } from "@/lib/ai/client";
+import { AiError, BASE_RULES, callAi, textOf } from "@/lib/ai/client";
 import { runTool } from "@/lib/ai/tools";
 import { redact } from "@/lib/ai/redact";
 import { logAudit } from "@/lib/audit";
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
 
   const facts = redact(await runTool("detail_project", { nomor_atau_nama: project.projectNumber })).text;
   try {
-    const res = await callClaude({ system: SYSTEM, messages: [{ role: "user", content: `Data project:\n${facts}\n\nTulis ringkasannya.` }], maxTokens: 700 });
+    const res = await callAi({ system: SYSTEM, messages: [{ role: "user", content: `Data project:\n${facts}\n\nTulis ringkasannya.` }], maxTokens: 700 });
     const summary = textOf(res);
     await logAiUsage(session!.userId, "SUMMARY", { ok: true, inputChars: facts.length, outputChars: summary.length });
     await logAudit({ userId: session!.userId, userName: session!.name, action: "AI_USE", entityType: "AI", entityId: project.id, description: `Memakai Asisten AI: ringkasan project "${project.projectName}".` });

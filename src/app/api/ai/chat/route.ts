@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { checkAiAccess, logAiUsage } from "@/lib/ai/config";
-import { AiError, BASE_RULES, callClaude, textOf, type AiContent, type AiMessage } from "@/lib/ai/client";
+import { AiError, BASE_RULES, callAi, textOf, type AiContent, type AiMessage } from "@/lib/ai/client";
 import { AI_TOOLS, runTool } from "@/lib/ai/tools";
 import { redact } from "@/lib/ai/redact";
 import { logAudit } from "@/lib/audit";
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
   try {
     let answer = "";
     for (let round = 0; round < 5; round++) {
-      const res = await callClaude({ system: SYSTEM, messages, tools: AI_TOOLS, maxTokens: 1200 });
+      const res = await callAi({ system: SYSTEM, messages, tools: AI_TOOLS, maxTokens: 1200 });
       const uses = res.content.filter((c): c is Extract<AiContent, { type: "tool_use" }> => c.type === "tool_use");
       if (res.stop_reason !== "tool_use" || !uses.length) {
         answer = textOf(res);

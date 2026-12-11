@@ -18,6 +18,34 @@ export const AI_FEATURE_LABEL: Record<AiFeature, string> = {
   CHAT: "Tanya-jawab data",
 };
 
+/**
+ * Penyedia AI, dipilih lewat variabel lingkungan AI_PROVIDER:
+ * - "demo": mode uji tanpa AI. Gratis, tidak ada data yang keluar dari server; jawaban disusun dengan aturan sederhana.
+ * - "gemini": Google Gemini API (GEMINI_API_KEY). Tingkat gratis Google memakai data untuk mengembangkan produknya.
+ * - "anthropic": Claude API (ANTHROPIC_API_KEY). Berbayar per pemakaian.
+ * Bila AI_PROVIDER kosong: anthropic bila ANTHROPIC_API_KEY ada, lalu gemini bila GEMINI_API_KEY ada.
+ */
+export type AiProvider = "anthropic" | "gemini" | "demo" | "none";
+
+export const AI_PROVIDER_LABEL: Record<AiProvider, string> = {
+  anthropic: "Claude (Anthropic)",
+  gemini: "Google Gemini",
+  demo: "Mode uji tanpa AI",
+  none: "Belum dipasang",
+};
+
+export function aiProvider(): AiProvider {
+  const p = (process.env.AI_PROVIDER || "").trim().toLowerCase();
+  if (p === "demo") return "demo";
+  if (p === "gemini") return process.env.GEMINI_API_KEY ? "gemini" : "none";
+  if (p === "anthropic" || p === "claude") return process.env.ANTHROPIC_API_KEY ? "anthropic" : "none";
+  if (process.env.ANTHROPIC_API_KEY) return "anthropic";
+  if (process.env.GEMINI_API_KEY) return "gemini";
+  return "none";
+}
+
+export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+
 export type AiSettings = {
   enabled: boolean;
   roles: string[];
@@ -26,6 +54,7 @@ export type AiSettings = {
   summary: boolean;
   chat: boolean;
   keyConfigured: boolean;
+  provider: AiProvider;
   model: string;
 };
 
@@ -40,8 +69,14 @@ export async function getAiSettings(): Promise<AiSettings> {
     docRead: s?.aiDocReadEnabled ?? true,
     summary: s?.aiSummaryEnabled ?? true,
     chat: s?.aiChatEnabled ?? true,
-    keyConfigured: !!process.env.ANTHROPIC_API_KEY,
-    model: process.env.ANTHROPIC_MODEL || DEFAULT_AI_MODEL,
+    keyConfigured: aiProvider() !== "none",
+    provider: aiProvider(),
+    model:
+      aiProvider() === "demo"
+        ? "tanpa model"
+        : aiProvider() === "gemini"
+          ? process.env.AI_MODEL || process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL
+          : process.env.AI_MODEL || process.env.ANTHROPIC_MODEL || DEFAULT_AI_MODEL,
   };
 }
 
@@ -67,7 +102,7 @@ export async function checkAiAccess(session: SessionPayload | null, feature: AiF
   if (!session) return { ok: false, status: 401, message: "Unauthorized" };
   const settings = await getAiSettings();
   if (!settings.enabled) return { ok: false, status: 403, message: "Asisten AI belum diaktifkan oleh Administrator." };
-  if (!settings.keyConfigured) return { ok: false, status: 503, message: "Asisten AI belum dapat dipakai: kunci API belum dipasang di server." };
+  if (!settings.keyConfigured) return { ok: false, status: 503, message: "Asisten AI belum dapat dipakai: penyedia AI belum dipasang di server." };
   if (!settings.roles.includes(session.role)) return { ok: false, status: 403, message: "Peran Anda tidak diberi akses Asisten AI." };
   const featureOn = feature === "DOC_READ" ? settings.docRead : feature === "SUMMARY" ? settings.summary : settings.chat;
   if (!featureOn) return { ok: false, status: 403, message: `Fitur "${AI_FEATURE_LABEL[feature]}" dimatikan oleh Administrator.` };

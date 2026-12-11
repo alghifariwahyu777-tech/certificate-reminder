@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { checkAiAccess, logAiUsage } from "@/lib/ai/config";
-import { AiError, BASE_RULES, callClaude, type AiContent } from "@/lib/ai/client";
+import { AiError, BASE_RULES, callAi, type AiContent } from "@/lib/ai/client";
 import { redact } from "@/lib/ai/redact";
 import { logAudit } from "@/lib/audit";
 
@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
 
   const clean = redact(text.slice(0, MAX_CHARS));
   try {
-    const res = await callClaude({
+    const res = await callAi({
       system: SYSTEM,
       messages: [{ role: "user", content: `Teks dokumen (${pages} halaman, data pribadi sudah disamarkan):\n<dokumen>\n${clean.text}\n</dokumen>` }],
       tools: [FORM_TOOL],

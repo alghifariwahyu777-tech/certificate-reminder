@@ -25,6 +25,7 @@ export type AiSettingsInitial = {
   summary: boolean;
   chat: boolean;
   keyConfigured: boolean;
+  provider: "anthropic" | "gemini" | "demo" | "none";
   model: string;
   usage30: { total: number; failed: number; users: number };
 };
@@ -62,10 +63,22 @@ export function AiSettingsForm({ initial, canManage }: { initial: AiSettingsInit
           <strong>{v.enabled ? "aktif" : "tidak aktif"}</strong>.
         </p>
 
-        {!v.keyConfigured && (
+        {v.provider === "none" && (
           <Notice tone="warning">
-            Kunci API belum dipasang di server. Asisten AI baru dapat dipakai setelah variabel <code>ANTHROPIC_API_KEY</code> diisi di Vercel (Settings, Environment Variables) lalu
-            aplikasi di-deploy ulang.
+            Penyedia AI belum dipasang di server. Isi variabel di Vercel (Settings, Environment Variables) lalu deploy ulang: <code>AI_PROVIDER=demo</code> untuk mode uji
+            gratis tanpa AI, <code>GEMINI_API_KEY</code> untuk Google Gemini, atau <code>ANTHROPIC_API_KEY</code> untuk Claude.
+          </Notice>
+        )}
+        {v.provider === "demo" && (
+          <Notice tone="info">
+            <strong>Mode uji tanpa AI.</strong> Gratis dan tidak ada data yang keluar dari server. Tombol dan menu Asisten AI dapat dicoba, tetapi jawabannya disusun dengan
+            aturan sederhana, bukan AI sungguhan.
+          </Notice>
+        )}
+        {v.provider === "gemini" && (
+          <Notice tone="danger">
+            <strong>Google Gemini.</strong> Pada tingkat gratis, Google dapat memakai isi permintaan untuk mengembangkan produknya. Pakai hanya untuk uji coba dengan data
+            contoh, jangan dengan data asli perusahaan. Untuk penggunaan nyata, aktifkan penagihan di Google atau gunakan Claude.
           </Notice>
         )}
 
@@ -73,8 +86,8 @@ export function AiSettingsForm({ initial, canManage }: { initial: AiSettingsInit
           <p className="mb-2 font-semibold text-ink dark:text-slate-100">Risiko dan batasan yang diterapkan</p>
           <ul className="list-disc space-y-1 pl-5">
             <li>
-              <strong>Data dikirim ke layanan AI pihak luar</strong> (Anthropic, Claude API) untuk diproses. Sebelum diaktifkan, pastikan disetujui TI dan keamanan informasi
-              perusahaan.
+              <strong>Data dikirim ke layanan AI pihak luar</strong> (kecuali mode uji) untuk diproses. Sebelum dipakai dengan data asli, pastikan disetujui TI dan keamanan
+              informasi perusahaan.
             </li>
             <li>
               <strong>Hanya membaca.</strong> AI tidak dapat mengubah, menghapus, atau mengirim data. Isian dari kontrak tetap diperiksa dan disimpan oleh pengguna.
@@ -138,7 +151,7 @@ export function AiSettingsForm({ initial, canManage }: { initial: AiSettingsInit
         </div>
 
         <p className="text-xs text-slate-500">
-          Model: {v.model}. Pemakaian 30 hari terakhir: {v.usage30.total} permintaan oleh {v.usage30.users} pengguna{v.usage30.failed ? `, ${v.usage30.failed} gagal` : ""}.
+          Penyedia: {{ anthropic: "Claude (Anthropic)", gemini: "Google Gemini", demo: "Mode uji tanpa AI", none: "belum dipasang" }[v.provider]}, model {v.model}. Pemakaian 30 hari terakhir: {v.usage30.total} permintaan oleh {v.usage30.users} pengguna{v.usage30.failed ? `, ${v.usage30.failed} gagal` : ""}.
         </p>
 
         {error && <Notice tone="danger">{error}</Notice>}

@@ -1,8 +1,11 @@
 /**
- * Pemanggilan Claude API dari server (kunci API tidak pernah dikirim ke browser).
- * ANTHROPIC_BASE_URL hanya untuk pengujian; produksi memakai api.anthropic.com.
+ * Pemanggilan AI dari server (kunci API tidak pernah dikirim ke browser).
+ * Format pesan di dalam SIMPRO mengikuti Claude API; untuk Gemini diterjemahkan
+ * ke format kompatibel OpenAI, dan mode uji ("demo") dijawab tanpa AI sama sekali.
+ * ANTHROPIC_BASE_URL / AI_BASE_URL hanya untuk pengujian.
  */
-import { getAiSettings } from "@/lib/ai/config";
+import { aiProvider, getAiSettings } from "@/lib/ai/config";
+import { demoReply } from "@/lib/ai/demo";
 
 export type AiContent =
   | { type: "text"; text: string }
@@ -17,13 +20,103 @@ export type AiResponse = { content: AiContent[]; stop_reason: string; usage?: { 
 
 export class AiError extends Error {}
 
-export async function callClaude(opts: {
+export type AiCall = {
   system: string;
   messages: AiMessage[];
   tools?: AiTool[];
   toolChoice?: { type: "auto" } | { type: "tool"; name: string };
   maxTokens?: number;
-}): Promise<AiResponse> {
+};
+
+/** Panggil penyedia AI yang dipasang (Claude, Gemini, atau mode uji). */
+export async function callAi(opts: AiCall): Promise<AiResponse> {
+  const provider = aiProvider();
+  if (provider === "demo") return demoReply(opts);
+  if (provider === "gemini") return callOpenAiCompatible(opts);
+  if (provider === "none") throw new AiError("Penyedia AI belum dipasang di server.");
+  return callClaude(opts);
+}
+
+async function postJson(url: string, headers: Record<string, string>, body: unknown): Promise<unknown> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 55_000);
+  try {
+    const r = await fetch(url, { method: "POST", signal: ctrl.signal, headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
+    if (!r.ok) {
+      const detail = await r.text().catch(() => "");
+      console.error("[ai] HTTP", r.status, detail.slice(0, 300));
+      if (r.status === 429) throw new AiError("Kuota layanan AI sedang habis atau sibuk. Coba lagi beberapa saat lagi.");
+      if (r.status === 401 || r.status === 403) throw new AiError("Kunci API AI tidak valid. Hubungi Administrator.");
+      throw new AiError("Layanan AI tidak dapat dihubungi. Coba lagi nanti.");
+    }
+    return await r.json();
+  } catch (e) {
+    if (e instanceof AiError) throw e;
+    if ((e as Error).name === "AbortError") throw new AiError("Layanan AI terlalu lama merespons. Coba lagi.");
+    console.error("[ai] fetch", (e as Error).message);
+    throw new AiError("Layanan AI tidak dapat dihubungi. Coba lagi nanti.");
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Google Gemini lewat endpoint kompatibel OpenAI (chat/completions). */
+async function callOpenAiCompatible(opts: AiCall): Promise<AiResponse> {
+  const key = process.env.GEMINI_API_KEY || "";
+  const { model } = await getAiSettings();
+  const base = (process.env.AI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta/openai").replace(/\/$/, "");
+  type OaMsg = Record<string, unknown>;
+  const messages: OaMsg[] = [{ role: "system", content: opts.system }];
+  for (const m of opts.messages) {
+    if (typeof m.content === "string") {
+      messages.push({ role: m.role, content: m.content });
+      continue;
+    }
+    if (m.role === "assistant") {
+      const text = m.content.filter((c) => c.type === "text").map((c) => (c as { text: string }).text).join("\n");
+      const calls = m.content
+        .filter((c): c is Extract<AiContent, { type: "tool_use" }> => c.type === "tool_use")
+        .map((c) => ({ id: c.id, type: "function", function: { name: c.name, arguments: JSON.stringify(c.input ?? {}) } }));
+      messages.push({ role: "assistant", content: text || null, ...(calls.length ? { tool_calls: calls } : {}) });
+    } else {
+      for (const c of m.content) {
+        if (c.type === "tool_result") messages.push({ role: "tool", tool_call_id: c.tool_use_id, content: c.content });
+        else if (c.type === "text") messages.push({ role: "user", content: c.text });
+      }
+    }
+  }
+  const tools = opts.tools?.map((t) => {
+    const props = (t.input_schema as { properties?: Record<string, unknown> }).properties ?? {};
+    return { type: "function", function: { name: t.name, description: t.description, ...(Object.keys(props).length ? { parameters: t.input_schema } : {}) } };
+  });
+  const data = (await postJson(
+    `${base}/chat/completions`,
+    { authorization: `Bearer ${key}` },
+    {
+      model,
+      max_tokens: opts.maxTokens ?? 1500,
+      temperature: 0.2,
+      messages,
+      ...(tools?.length ? { tools } : {}),
+      ...(opts.toolChoice ? { tool_choice: opts.toolChoice.type === "tool" ? { type: "function", function: { name: opts.toolChoice.name } } : "auto" } : {}),
+    }
+  )) as { choices?: { message?: { content?: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[] }; finish_reason?: string }[] };
+  const msg = data.choices?.[0]?.message ?? {};
+  const content: AiContent[] = [];
+  if (msg.content) content.push({ type: "text", text: msg.content });
+  for (const [i, tc] of (msg.tool_calls ?? []).entries()) {
+    let input: Record<string, unknown> = {};
+    try {
+      input = JSON.parse(tc.function.arguments || "{}");
+    } catch {
+      input = {};
+    }
+    content.push({ type: "tool_use", id: tc.id || `call_${i}`, name: tc.function.name, input });
+  }
+  return { content, stop_reason: msg.tool_calls?.length ? "tool_use" : "end_turn" };
+}
+
+async function callClaude(opts: AiCall): Promise<AiResponse> {
   const key = process.env.ANTHROPIC_API_KEY;
   if (!key) throw new AiError("Kunci API belum dipasang di server.");
   const { model } = await getAiSettings();

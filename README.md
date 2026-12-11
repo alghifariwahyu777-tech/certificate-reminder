@@ -465,6 +465,15 @@ migration tetap lengkap.
 - **Impor alat kalibrasi** (Kalibrasi Alat → Impor Excel) dan **impor daftar klien** (Daftar Klien → Impor Excel): unduh template, periksa dulu, lalu simpan. Alat dicocokkan dengan Kode Aset lalu Nomor Seri; klien dicocokkan dengan nama di cabang aktif. Sel kosong tidak menghapus data lama. Pengguna pusat wajib memilih satu cabang sebelum mengimpor.
 - Migrasi baru: `20261209140000_file_templates`.
 
+## Pilihan penyedia AI dan mode uji gratis (v88)
+
+- Asisten AI sekarang dapat memakai tiga penyedia, dipilih lewat variabel `AI_PROVIDER` di Vercel:
+  - `demo`: **mode uji tanpa AI**. Gratis, tidak ada data yang keluar dari server. Semua tombol dan menu AI dapat dicoba; jawaban disusun dengan aturan sederhana dari data SIMPRO (kontrak dibaca dengan pola nomor, nilai, tanggal, dan termin).
+  - `gemini`: **Google Gemini** lewat endpoint kompatibel OpenAI (isi `GEMINI_API_KEY` dari Google AI Studio; model bawaan `gemini-2.5-flash`). Pada tingkat gratis Google dapat memakai isi permintaan untuk mengembangkan produknya, jadi pakai hanya dengan data contoh.
+  - `anthropic`: **Claude** (isi `ANTHROPIC_API_KEY`), berbayar per pemakaian.
+- Penyamaran data sensitif, batas harian, Log Audit, dan aturan hanya-baca berlaku sama untuk ketiganya. Kartu Pengaturan → Asisten AI menampilkan penyedia yang aktif beserta peringatannya.
+- Tidak ada migrasi database baru.
+
 ## Data terhubung, pencarian global, alat per project, dan Asisten AI opsional (v87)
 
 - **Project tertaut ke Daftar Klien.** Kolom klien di form project menyarankan nama dari Daftar Klien; klien baru otomatis ditambahkan saat project disimpan. Mengganti nama klien ikut mengganti nama di project, dan klien yang masih punya project tidak dapat dihapus. Daftar Klien menampilkan jumlah project, total nilai kontrak, dan tagihan yang belum dibayar, dengan tautan ke project klien tersebut.
