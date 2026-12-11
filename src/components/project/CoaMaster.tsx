@@ -157,7 +157,7 @@ function EditForm({ value, onClose }: { value: { kind: "ACCOUNT" | "CENTER"; cod
   return (
     <Modal isOpen onClose={onClose} title={`${v.create ? "Tambah" : "Ubah"} ${v.kind === "ACCOUNT" ? "akun" : "segmen 4"}`} maxWidth="max-w-md">
       <div className="space-y-4">
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
             <Label htmlFor="m-code">Kode</Label>
             <Input id="m-code" value={v.code} disabled={!v.create} onChange={(e) => setV({ ...v, code: e.target.value.replace(/\D/g, "").slice(0, v.kind === "ACCOUNT" ? 4 : 2) })} />

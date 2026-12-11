@@ -123,7 +123,7 @@ export function ProjectTable({ rows, allCount, health, onHealth }: { rows: Portf
           })}
         </ul>
         <div className="hidden overflow-x-auto md:block">
-          <table className="w-full text-sm">
+          <table className="m-cards w-full text-sm">
             <thead>
               <tr className="th-row">
                 <SortTh label="Project" k="name" className="pl-5" />

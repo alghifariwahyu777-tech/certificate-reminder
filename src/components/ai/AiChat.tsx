@@ -60,8 +60,13 @@ export function AiChat({ dailyLimit }: { dailyLimit: number }) {
         <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
         <p>
           Asisten hanya <strong>membaca</strong> data yang boleh Anda lihat (sesuai peran dan cabang) dan tidak dapat mengubah apa pun. Gaji, NPWP, NIK, rekening, telepon,
-          dan email tidak dikirim ke AI. Jawaban AI bisa keliru, jadi periksa kembali angka penting di halaman terkait. Batas {dailyLimit} pertanyaan per hari
-          {remaining !== null ? `, sisa ${Math.max(0, remaining)} hari ini` : ""}.
+          dan email tidak dikirim ke AI. Jawaban AI bisa keliru, jadi periksa kembali angka penting di halaman terkait. {dailyLimit > 0 ? (
+            <>
+              Batas {dailyLimit} pertanyaan per hari{remaining !== null ? `, sisa ${Math.max(0, remaining)} hari ini` : ""}.
+            </>
+          ) : (
+            "Tanpa batas harian."
+          )}
         </p>
       </div>
 

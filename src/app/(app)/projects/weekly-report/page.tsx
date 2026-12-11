@@ -51,7 +51,7 @@ export default async function WeeklyReportPreviewPage() {
           </p>
         </Notice>
 
-        <iframe title="Pratinjau laporan mingguan" srcDoc={html} className="h-[78vh] w-full rounded-lg border border-line bg-white dark:border-slate-700" />
+        <iframe title="Pratinjau laporan mingguan" srcDoc={PREVIEW_FIT + html} className="h-[78vh] w-full rounded-lg border border-line bg-white dark:border-slate-700" />
 
         {can(session?.role, "system") && (
           <details id="pengaturan" className="rounded-lg border border-line bg-white dark:border-slate-700 dark:bg-slate-900" open={!enabled}>
@@ -75,3 +75,7 @@ export default async function WeeklyReportPreviewPage() {
     </>
   );
 }
+
+/** Pratinjau di layar sempit: tabel email (lebar tetap) menyesuaikan lebar layar. */
+const PREVIEW_FIT =
+  '<meta name="viewport" content="width=device-width, initial-scale=1"><style>@media (max-width: 640px){table{width:100% !important;max-width:100% !important}td,th{word-break:break-word}img{max-width:100% !important;height:auto !important}}</style>';

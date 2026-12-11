@@ -113,7 +113,7 @@ export function MilestonePanel({ data }: { data: ProjectMonitoringDTO }) {
           <EmptyState icon={Flag} text="Belum ada kegiatan. Tambahkan tahapan pekerjaan beserta tanggal dan bobotnya, misalnya Mobilisasi 5%, Pelaksanaan 60%, Laporan 30%, BAST 5%." action={data.canManage ? { label: "Tambah kegiatan", onClick: () => openForm(null) } : undefined} />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="m-cards w-full text-sm">
               <thead>
                 <tr className="th-row">
                   <th className="px-5 py-2.5 font-medium w-10">#</th>

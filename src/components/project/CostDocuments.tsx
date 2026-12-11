@@ -360,7 +360,7 @@ function DocForm({ type, doc, settle, options, onClose, onSaved }: { type: DocTy
         {!opening && (
           <div className="space-y-2">
             <div className="overflow-x-auto rounded-lg border border-line dark:border-slate-800">
-              <table className="w-full min-w-[760px] text-[13px]">
+              <table className="m-cards w-full min-w-[760px] text-[13px]">
                 <thead>
                   <tr className="th-row">
                     <th className="py-2 pl-3 pr-2 font-semibold">Project</th>

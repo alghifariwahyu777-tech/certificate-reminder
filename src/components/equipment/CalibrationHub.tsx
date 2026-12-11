@@ -203,7 +203,7 @@ function RequestList({ requests, canManage, onFollowUp }: { requests: CalRequest
                     </ol>
                   )}
                 </div>
-                <div className="flex shrink-0 flex-col items-end gap-2">
+                <div className="flex w-full flex-col items-start gap-2 sm:w-auto sm:shrink-0 sm:items-end">
                   <Pill tone={CAL_TONE[r.status]}>{CAL_LABEL[r.status]}</Pill>
                   {canManage && CAL_OPEN.includes(r.status) && (
                     <Button size="sm" variant="outline" onClick={() => onFollowUp(r)}>

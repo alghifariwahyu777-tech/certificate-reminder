@@ -217,3 +217,87 @@ textarea:focus-visible {
 .date-field::-webkit-datetime-edit { color: transparent; }
 .date-field::-webkit-calendar-picker-indicator { opacity: 0.55; cursor: pointer; }
 .dark .date-field::-webkit-calendar-picker-indicator { filter: invert(1); }
+
+/* ------------------------------------------------------------------
+ * Tampilan ponsel untuk tabel daftar (class "m-cards").
+ * Di layar kecil setiap baris menjadi kartu; label kolom diambil dari
+ * judul tabel oleh komponen MobileTableLabels (atribut data-label).
+ * ------------------------------------------------------------------ */
+@media (max-width: 639px) {
+  table.m-cards {
+    min-width: 0 !important;
+  }
+  table.m-cards thead {
+    display: none;
+  }
+  table.m-cards,
+  table.m-cards tbody,
+  table.m-cards tr,
+  table.m-cards td {
+    display: block;
+    width: auto !important;
+  }
+  table.m-cards tr {
+    position: relative;
+    padding: 12px 16px;
+    border-bottom: 1px solid #e3e8ef;
+  }
+  .dark table.m-cards tr {
+    border-color: #1e293b;
+  }
+  table.m-cards td {
+    padding: 2px 0 !important;
+    border: 0 !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    white-space: normal !important;
+    text-align: left !important;
+  }
+  table.m-cards td.m-labeled {
+    position: relative;
+    display: block;
+    padding-left: 42% !important;
+    font-size: 13px;
+    text-align: right !important;
+  }
+  table.m-cards td.m-labeled::before {
+    content: attr(data-label);
+    position: absolute;
+    left: 0;
+    top: 3px;
+    width: 40%;
+    color: #64748b;
+    font-size: 12px;
+    text-align: left;
+  }
+  table.m-cards td.m-labeled > div,
+  table.m-cards td.m-labeled > p {
+    justify-content: flex-end;
+    align-items: flex-end;
+  }
+  table.m-cards td.m-title {
+    padding-right: 28px !important;
+    padding-bottom: 4px !important;
+  }
+  table.m-cards td.m-check {
+    position: absolute;
+    top: 12px;
+    right: 16px;
+    padding: 0 !important;
+  }
+  table.m-cards td.m-actions {
+    padding-top: 6px !important;
+  }
+  table.m-cards td.m-actions > div {
+    justify-content: flex-start !important;
+  }
+  table.m-cards td.m-empty {
+    padding: 24px 0 !important;
+    text-align: center !important;
+  }
+
+  /* tabel lain dengan banyak kolom: digulir ke samping, bukan diperas per kata */
+  .overflow-x-auto > table:not(.m-cards):has(thead th:nth-child(4)) {
+    min-width: 600px;
+  }
+}

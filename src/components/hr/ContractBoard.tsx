@@ -121,7 +121,7 @@ export function ContractBoard({ data, canManage, showCompensation = true }: { da
             </p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="m-cards w-full text-sm">
                 <thead>
                   <tr className="th-row">
                     {tab === "semua" && (
@@ -191,7 +191,7 @@ export function ContractBoard({ data, canManage, showCompensation = true }: { da
             <p className="px-5 py-12 text-center text-sm text-slate-500">Belum ada data resign atau PHK. Catat dari halaman Detail Pegawai.</p>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="m-cards w-full text-sm">
                 <thead>
                   <tr className="th-row">
                     <th className="py-2.5 pl-5 pr-3 font-semibold">Pegawai</th>

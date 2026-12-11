@@ -202,7 +202,7 @@ export function UserManager({
       <Card>
         <CardHead title="Hak akses per peran" description="Semua peran dapat melihat data cabangnya. Data pribadi pegawai (NIK, rekening, upah, kompensasi) hanya terbuka untuk Human Capital dan Admin, upah juga untuk Keuangan." />
         <div className="mt-2 overflow-x-auto">
-          <table className="w-full min-w-[640px] text-sm">
+          <table className="m-cards w-full min-w-[640px] text-sm">
             <thead>
               <tr className="th-row">
                 <th className="w-44 px-5 py-2.5">Peran</th>

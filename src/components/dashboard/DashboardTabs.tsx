@@ -87,7 +87,27 @@ function UpcomingTable({
       {items.length === 0 ? (
         <EmptyState>{emptyText}</EmptyState>
       ) : (
-        <div className="mt-3 overflow-x-auto">
+        <>
+        {/* ponsel: daftar kartu */}
+        <ul className="mt-3 divide-y divide-slate-100 dark:divide-slate-800 sm:hidden">
+          {items.map((item) => (
+            <li key={item.id} className="px-5 py-3">
+              <div className="flex items-start justify-between gap-3">
+                <Link href={item.detailHref} className="min-w-0 text-sm font-semibold text-ink hover:text-accent dark:text-slate-100">
+                  {item.title}
+                </Link>
+                <span className="shrink-0">{item.badge ? <span className={`stamp-badge ${BADGE_TONE[item.badge.tone]}`}>{item.badge.label}</span> : statusBadgeFor(item.daysRemaining, soonLabel, lateLabel)}</span>
+              </div>
+              <p className="text-xs text-slate-500">{item.subtitle}</p>
+              {item.secondary && <p className="mt-1 text-[13px] text-slate-600 dark:text-slate-300">{item.secondary}</p>}
+              <p className={item.daysRemaining < 0 ? "mt-1 text-xs text-signal-expired" : "mt-1 text-xs text-slate-500"}>
+                {labels.dateColumn} {new Date(item.date).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })},{" "}
+                {item.daysRemaining < 0 ? `lewat ${Math.abs(item.daysRemaining)} hari` : item.daysRemaining === 0 ? "hari ini" : `${item.daysRemaining} hari lagi`}
+              </p>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-3 hidden overflow-x-auto sm:block">
           <table className="w-full text-sm">
             <thead>
               <tr className="th-row">
@@ -119,6 +139,7 @@ function UpcomingTable({
             </tbody>
           </table>
         </div>
+        </>
       )}
     </Card>
   );

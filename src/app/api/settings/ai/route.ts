@@ -23,7 +23,8 @@ export async function PUT(req: NextRequest) {
   // Viewer tidak pernah diberi akses AI
   const roles = (b.roles ?? []).filter((r): r is Role => (ASSIGNABLE_ROLES as readonly string[]).includes(r) && r !== "VIEWER");
   const limit = Math.round(Number(b.dailyLimit));
-  if (!Number.isFinite(limit) || limit < 1 || limit > 200) return NextResponse.json({ message: "Batas harian harus 1 sampai 200." }, { status: 400 });
+  // 0 = tanpa batas harian
+  if (!Number.isFinite(limit) || limit < 0 || limit > 1000) return NextResponse.json({ message: "Batas harian harus 0 (tanpa batas) sampai 1000." }, { status: 400 });
   if (b.enabled && roles.length === 0) return NextResponse.json({ message: "Pilih minimal satu peran yang boleh memakai AI." }, { status: 400 });
 
   const data = {
@@ -40,7 +41,7 @@ export async function PUT(req: NextRequest) {
     userName: auth.session.name,
     action: "UPDATE",
     entityType: "AI",
-    description: `${data.aiEnabled ? "Mengaktifkan" : "Menonaktifkan"} Asisten AI. Peran: ${roles.map((r) => ROLE_LABEL[r]).join(", ") || "-"}; batas ${limit}/hari; fitur: ${[data.aiDocReadEnabled && "baca kontrak", data.aiSummaryEnabled && "ringkasan", data.aiChatEnabled && "tanya-jawab"].filter(Boolean).join(", ") || "-"}.`,
+    description: `${data.aiEnabled ? "Mengaktifkan" : "Menonaktifkan"} Asisten AI. Peran: ${roles.map((r) => ROLE_LABEL[r]).join(", ") || "-"}; ${limit === 0 ? "tanpa batas harian" : `batas ${limit}/hari`}; fitur: ${[data.aiDocReadEnabled && "baca kontrak", data.aiSummaryEnabled && "ringkasan", data.aiChatEnabled && "tanya-jawab"].filter(Boolean).join(", ") || "-"}.`,
   });
   return NextResponse.json({ ok: true });
 }

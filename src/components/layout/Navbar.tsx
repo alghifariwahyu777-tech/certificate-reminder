@@ -34,16 +34,16 @@ export async function Navbar({
     .toUpperCase();
 
   return (
-    <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 bg-paper/95 dark:bg-slate-950/95 backdrop-blur px-5 py-4 md:px-8">
-      <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b sm:gap-4 border-slate-200 dark:border-slate-800 bg-paper/95 dark:bg-slate-950/95 backdrop-blur px-4 py-3 sm:px-5 sm:py-4 md:px-8">
+      <div className="flex min-w-0 flex-1 items-center gap-3">
         <MobileNav role={role} isBranchUser={!!branch && !branch.isCentral} clientFeatures={clientFeatures} aiChat={ai.CHAT} />
         <PageIcon />
         <div className="min-w-0">
-          <h1 className="font-bold text-lg text-ink dark:text-slate-100 leading-tight">{title}</h1>
+          <h1 className="truncate text-base font-bold leading-tight text-ink dark:text-slate-100 sm:text-lg" title={typeof title === "string" ? title : undefined}>{title}</h1>
           {subtitle && <p className="mt-0.5 hidden truncate text-xs text-slate-500 sm:block dark:text-slate-400">{subtitle}</p>}
         </div>
       </div>
-      <div className="flex items-center gap-2.5">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
         <GlobalSearch />
         {branch && <BranchSwitcher isCentral={branch.isCentral} activeId={branch.active?.id || null} branches={branch.branches} />}
         <ThemeToggle />

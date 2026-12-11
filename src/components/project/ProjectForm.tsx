@@ -220,7 +220,7 @@ export function ProjectForm({
       )}
       <Card>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <Label htmlFor="pr-number">Nomor project</Label>
               <Input id="pr-number" {...register("projectNumber")} error={errors.projectNumber?.message} placeholder="Contoh: PRJ-2026-001" />
@@ -263,7 +263,7 @@ export function ProjectForm({
             })()}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <Label htmlFor="pr-pic">PIC</Label>
               <Input
@@ -307,7 +307,7 @@ export function ProjectForm({
             {usePackages && <p className="mt-1 text-xs text-slate-500">Nilai, tanggal mulai, dan target selesai dihitung dari paket pekerjaan. Ubah di tab Dokumen, Paket pekerjaan.</p>}
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <Label htmlFor="pr-start">Tanggal mulai</Label>
               <Input id="pr-start" type="date" {...register("startDate")} error={errors.startDate?.message} readOnly={usePackages} className={usePackages ? "bg-slate-50 text-slate-500 dark:bg-slate-800" : undefined} />

@@ -465,6 +465,16 @@ migration tetap lengkap.
 - **Impor alat kalibrasi** (Kalibrasi Alat → Impor Excel) dan **impor daftar klien** (Daftar Klien → Impor Excel): unduh template, periksa dulu, lalu simpan. Alat dicocokkan dengan Kode Aset lalu Nomor Seri; klien dicocokkan dengan nama di cabang aktif. Sel kosong tidak menghapus data lama. Pengguna pusat wajib memilih satu cabang sebelum mengimpor.
 - Migrasi baru: `20261209140000_file_templates`.
 
+## Tampilan ponsel dan perbaikan kecil (v89)
+
+- Tabel daftar (project, alat, sertifikasi, karyawan, kontrak, dokumen biaya, termin, milestone, pengguna, dan lainnya) tampil sebagai kartu di layar ponsel: judul di atas, kolom lain berlabel di bawahnya. Caranya: tabel diberi class `m-cards`; label kolom diisi otomatis oleh `MobileTableLabels` dari judul tabel. Tabel lain dengan banyak kolom digulir ke samping di ponsel, tidak lagi diperas per kata.
+- Dasbor "Perlu ditindaklanjuti" berupa daftar kartu di ponsel; tombol di judul kartu (mis. "Kirim pengingat sekarang") turun ke baris baru bila tidak muat.
+- Bilah atas: judul halaman dipotong rapi, foto profil tidak lagi terdorong keluar layar.
+- Form project, alat, dan sertifikasi: kolom yang berjejer tiga menjadi satu kolom di ponsel. Notifikasi dan pengajuan pelatihan/kalibrasi: tombol aksi pindah ke bawah teks.
+- Pengaturan AI dibaca sekali per halaman. Mode uji AI menjawab terus terang bila pertanyaan tidak dikenali, beserta contoh pertanyaan yang bisa dijawab.
+- Batas permintaan AI per pengguna per hari dapat diisi 0 untuk tanpa batas (pengaturan menampilkan peringatan biaya/kuota).
+- Tidak ada migrasi database baru.
+
 ## Pilihan penyedia AI dan mode uji gratis (v88)
 
 - Asisten AI sekarang dapat memakai tiga penyedia, dipilih lewat variabel `AI_PROVIDER` di Vercel:

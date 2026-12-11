@@ -77,7 +77,7 @@ export function CompensationPanel({ candidates, rows, canManage, canPay = canMan
           <p className="px-5 py-8 text-center text-sm text-slate-500">Belum ada kompensasi.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="m-cards w-full text-sm">
               <thead>
                 <tr className="th-row">
                   <th className="py-2.5 pl-5 pr-3 font-semibold">Pegawai</th>

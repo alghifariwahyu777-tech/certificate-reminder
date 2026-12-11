@@ -39,7 +39,7 @@ function readContract(text: string): Record<string, unknown> {
 }
 
 /** Pilih alat data dari kata kunci pertanyaan. */
-function chooseTool(q: string): { name: string; input: Record<string, unknown> } {
+function chooseTool(q: string): { name: string; input: Record<string, unknown> } | null {
   const t = q.toLowerCase();
   const days = Number(t.match(/(\d{1,3})\s*hari/)?.[1]) || (t.includes("bulan") ? 30 : 30);
   if (/sertifika|brevet/.test(t)) return { name: "sertifikasi_akan_habis", input: { hari: days } };
@@ -54,8 +54,19 @@ function chooseTool(q: string): { name: string; input: Record<string, unknown> }
   if (/waspada/.test(t)) return { name: "cari_project", input: { kesehatan: "WASPADA" } };
   const num = q.match(/\b([A-Z]{2,5}-[A-Z]{2,5}-\d{4}-\d{2,4})\b/)?.[1];
   if (num) return { name: "detail_project", input: { nomor_atau_nama: num } };
-  return { name: "ringkasan_portofolio", input: {} };
+  if (/ringkas|portofolio|keseluruhan|semua project|piutang|nilai kontrak/.test(t)) return { name: "ringkasan_portofolio", input: {} };
+  return null;
 }
+
+const NOT_UNDERSTOOD = `Maaf, mode uji (tanpa AI) belum memahami pertanyaan ini. Mode uji hanya mengenali kata kunci tertentu. Contoh yang bisa dijawab:
+- "Project mana yang kritis?" atau "project waspada"
+- "Project yang tertinggal lebih dari 10%"
+- "Rincian KDI-MIN-2026-004" (nomor project)
+- "Ringkasan portofolio"
+- "Sertifikasi yang habis dalam 60 hari"
+- "Alat yang kalibrasinya habis dalam 30 hari"
+- "Tugas Keuangan" (atau PM, QHSE, HC, Manajemen)
+Untuk pertanyaan bebas, gunakan AI sungguhan (Gemini atau Claude).`;
 
 export async function demoReply(opts: AiCall): Promise<AiResponse> {
   // baca kontrak: alat isian dipaksa
@@ -68,6 +79,7 @@ export async function demoReply(opts: AiCall): Promise<AiResponse> {
   if (opts.tools?.length) {
     if (typeof last.content === "string") {
       const t = chooseTool(last.content);
+      if (!t) return { stop_reason: "end_turn", content: [{ type: "text", text: NOT_UNDERSTOOD }] };
       return { stop_reason: "tool_use", content: [{ type: "tool_use", id: "demo_tool", name: t.name, input: t.input }] };
     }
     const result = last.content.find((c): c is Extract<AiContent, { type: "tool_result" }> => c.type === "tool_result");

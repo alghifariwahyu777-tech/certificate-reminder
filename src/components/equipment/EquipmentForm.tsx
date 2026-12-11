@@ -148,7 +148,7 @@ export function EquipmentForm({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <Label htmlFor="eq-brand">Merk</Label>
               <Input id="eq-brand" {...register("brand")} error={errors.brand?.message} />
@@ -163,7 +163,7 @@ export function EquipmentForm({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <Label htmlFor="eq-condition">Kondisi barang</Label>
               <Select id="eq-condition" {...register("condition")} error={errors.condition?.message}>
@@ -215,7 +215,7 @@ export function EquipmentForm({
             </div>
           </div>
 
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
               <Label htmlFor="eq-calType">Jenis kalibrasi</Label>
               <Select id="eq-calType" {...register("calibrationType")} error={errors.calibrationType?.message}>

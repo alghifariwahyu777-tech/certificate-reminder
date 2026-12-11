@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { getSession } from "@/lib/auth";
 import { Sidebar } from "@/components/layout/Sidebar";
+import { MobileTableLabels } from "@/components/layout/MobileTableLabels";
 import { userBranchId } from "@/lib/branches";
 import { getClientFeaturesEnabled } from "@/lib/features";
 import { aiAvailability } from "@/lib/ai/config";
@@ -22,6 +23,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <Sidebar role={session.role} isBranchUser={isBranchUser} clientFeatures={clientFeatures} aiChat={ai.CHAT} />
       <div className="flex-1 min-w-0 flex flex-col overflow-y-auto">
         <div className="flex-1">{children}</div>
+        <MobileTableLabels />
         <footer className="px-5 md:px-8 py-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500">
           PT Sucofindo (Persero), SIMPRO. Untuk penggunaan internal.
         </footer>

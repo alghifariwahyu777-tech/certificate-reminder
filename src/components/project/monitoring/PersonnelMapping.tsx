@@ -130,7 +130,7 @@ export function PersonnelMapping({ rows, projects, canManage }: { rows: MappingR
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="m-cards w-full text-sm">
               <thead>
                 <tr className="th-row">
                   <th className="py-2.5 pl-5 pr-3 font-semibold">Personil</th>

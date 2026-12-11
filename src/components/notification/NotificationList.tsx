@@ -137,7 +137,7 @@ export function NotificationList() {
             {notifications.map((n) => {
               const { color } = iconFor(n.type);
               return (
-                <div key={n.id} className="flex items-start gap-3 px-5 py-4">
+                <div key={n.id} className="flex flex-wrap items-start gap-3 px-5 py-4 sm:flex-nowrap">
                   <span className="relative">
                     <IconBox icon={entityIcon(n)} />
                     <span aria-hidden className={cn("absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white dark:ring-slate-900", color)} />
@@ -150,7 +150,7 @@ export function NotificationList() {
                       {refFor(n)}, {formatDate(n.createdAt)}
                     </p>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex w-full shrink-0 items-center gap-1.5 pl-12 sm:w-auto sm:pl-0">
                     <span
                       className={cn(
                         "stamp-badge",

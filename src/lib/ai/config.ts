@@ -7,6 +7,7 @@
  * - batas permintaan per pengguna per hari;
  * - setiap fitur dapat dimatikan sendiri-sendiri.
  */
+import { cache } from "react";
 import { prisma } from "@/lib/prisma";
 import type { SessionPayload } from "@/lib/auth";
 
@@ -49,6 +50,7 @@ export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
 export type AiSettings = {
   enabled: boolean;
   roles: string[];
+  /** batas permintaan per pengguna per hari; 0 = tanpa batas */
   dailyLimit: number;
   docRead: boolean;
   summary: boolean;
@@ -60,8 +62,16 @@ export type AiSettings = {
 
 export const DEFAULT_AI_MODEL = "claude-sonnet-5-5";
 
+/** Dibaca sekali per permintaan halaman (sidebar dan bilah atas memakai hasil yang sama). */
+const readSettingsRow = cache(() =>
+  prisma.appSettings.findUnique({
+    where: { id: "default" },
+    select: { aiEnabled: true, aiRoles: true, aiDailyLimit: true, aiDocReadEnabled: true, aiSummaryEnabled: true, aiChatEnabled: true },
+  })
+);
+
 export async function getAiSettings(): Promise<AiSettings> {
-  const s = await prisma.appSettings.findUnique({ where: { id: "default" } });
+  const s = await readSettingsRow();
   return {
     enabled: s?.aiEnabled ?? false,
     roles: (s?.aiRoles ?? "ADMIN,MANAGEMENT,PM").split(",").map((r) => r.trim()).filter(Boolean),
@@ -107,7 +117,8 @@ export async function checkAiAccess(session: SessionPayload | null, feature: AiF
   const featureOn = feature === "DOC_READ" ? settings.docRead : feature === "SUMMARY" ? settings.summary : settings.chat;
   if (!featureOn) return { ok: false, status: 403, message: `Fitur "${AI_FEATURE_LABEL[feature]}" dimatikan oleh Administrator.` };
   const usedToday = await prisma.aiUsageLog.count({ where: { userId: session.userId, createdAt: { gte: startOfTodayWib() } } });
-  if (usedToday >= settings.dailyLimit)
+  // 0 = tanpa batas harian
+  if (settings.dailyLimit > 0 && usedToday >= settings.dailyLimit)
     return { ok: false, status: 429, message: `Batas ${settings.dailyLimit} permintaan AI per hari sudah tercapai. Coba lagi besok.` };
   return { ok: true, settings, usedToday };
 }

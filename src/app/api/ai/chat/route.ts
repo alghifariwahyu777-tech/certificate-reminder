@@ -59,7 +59,7 @@ export async function POST(req: NextRequest) {
     if (!answer) answer = "Maaf, pertanyaan ini terlalu luas untuk dijawab sekaligus. Coba persempit pertanyaannya.";
     await logAiUsage(session!.userId, "CHAT", { ok: true, inputChars, outputChars: answer.length });
     await logAudit({ userId: session!.userId, userName: session!.name, action: "AI_USE", entityType: "AI", description: "Memakai Asisten AI: tanya-jawab data." });
-    return NextResponse.json({ answer, remaining: access.settings.dailyLimit - access.usedToday - 1 });
+    return NextResponse.json({ answer, remaining: access.settings.dailyLimit > 0 ? access.settings.dailyLimit - access.usedToday - 1 : null });
   } catch (e) {
     await logAiUsage(session!.userId, "CHAT", { ok: false, inputChars, note: (e as Error).message });
     return NextResponse.json({ message: e instanceof AiError ? e.message : "Asisten AI gagal menjawab. Coba lagi." }, { status: 502 });

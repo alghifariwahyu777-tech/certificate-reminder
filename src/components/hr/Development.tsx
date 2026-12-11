@@ -160,7 +160,7 @@ function Trainings({ requests, employees, categories, projects, canManage, canRe
                         ))}
                       </p>
                     </div>
-                    <div className="flex shrink-0 flex-col items-end gap-2">
+                    <div className="flex w-full flex-col items-start gap-2 sm:w-auto sm:shrink-0 sm:items-end">
                       <Pill tone={REQ_TONE[r.status]}>{REQ_LABEL[r.status]}</Pill>
                       {canManage && r.status === "DIAJUKAN" && (
                         <Button size="sm" onClick={() => setSchedule(r)}>
@@ -168,7 +168,7 @@ function Trainings({ requests, employees, categories, projects, canManage, canRe
                         </Button>
                       )}
                       {canManage && r.status === "TERJADWAL" && (
-                        <div className="flex flex-wrap justify-end gap-1.5">
+                        <div className="flex flex-wrap gap-1.5 sm:justify-end">
                           <Button size="sm" variant="outline" onClick={() => setSchedule(r)}>
                             Ubah jadwal
                           </Button>

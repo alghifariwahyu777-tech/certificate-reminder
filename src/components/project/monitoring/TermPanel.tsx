@@ -163,7 +163,7 @@ export function TermPanel({ data }: { data: ProjectMonitoringDTO }) {
             <EmptyState icon={Receipt} text="Belum ada termin pembayaran. Tambahkan sesuai pasal pembayaran di kontrak, misalnya Uang muka 20%, Termin 1 40%, Termin 2 40%." action={data.rights.projectBilling ? { label: "Tambah termin", onClick: () => openForm(null) } : undefined} />
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className="m-cards w-full text-sm">
                 <thead>
                   <tr className="th-row">
                     <th className="px-5 py-2.5 font-medium">Termin</th>

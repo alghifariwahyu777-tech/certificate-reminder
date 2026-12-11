@@ -147,8 +147,19 @@ export function AiSettingsForm({ initial, canManage }: { initial: AiSettingsInit
 
         <div className="max-w-xs">
           <Label htmlFor="ai-limit">Batas permintaan per pengguna per hari</Label>
-          <Input id="ai-limit" type="number" min={1} max={200} disabled={!canManage} value={v.dailyLimit} onChange={(e) => setV((s) => ({ ...s, dailyLimit: Number(e.target.value) }))} />
+          <Input id="ai-limit" type="number" min={0} max={1000} disabled={!canManage} value={v.dailyLimit} onChange={(e) => setV((s) => ({ ...s, dailyLimit: Number(e.target.value) }))} />
+          <p className="mt-1 text-xs text-slate-500">Isi 0 untuk tanpa batas.</p>
         </div>
+        {v.dailyLimit === 0 && (
+          <Notice tone="warning">
+            Tanpa batas harian, pemakaian hanya dibatasi kuota penyedia AI.{" "}
+            {v.provider === "anthropic"
+              ? "Pada Claude, biaya ikut naik sesuai pemakaian; pasang batas pengeluaran di Claude Console."
+              : v.provider === "gemini"
+                ? "Pada Gemini gratis, permintaan akan ditolak sementara bila kuota Google habis."
+                : "Mode uji tidak memakai biaya."}
+          </Notice>
+        )}
 
         <p className="text-xs text-slate-500">
           Penyedia: {{ anthropic: "Claude (Anthropic)", gemini: "Google Gemini", demo: "Mode uji tanpa AI", none: "belum dipasang" }[v.provider]}, model {v.model}. Pemakaian 30 hari terakhir: {v.usage30.total} permintaan oleh {v.usage30.users} pengguna{v.usage30.failed ? `, ${v.usage30.failed} gagal` : ""}.
