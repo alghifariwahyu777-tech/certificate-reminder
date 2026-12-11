@@ -58,7 +58,7 @@ export async function PUT(request: NextRequest) {
     userName: auth.session.name,
     action: "UPDATE",
     entityType: "Project",
-    description: `Mengubah template email pengingat project (mode ${parsed.data.mode === "SIMPLE" ? "Sederhana" : "Lanjutan"}).`,
+    description: `Mengubah template email reminder project (mode ${parsed.data.mode === "SIMPLE" ? "Sederhana" : "Lanjutan"}).`,
   });
 
   return NextResponse.json({ template });

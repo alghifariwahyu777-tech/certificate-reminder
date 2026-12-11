@@ -86,7 +86,7 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
     action: "DELETE",
     entityType: "PersonnelCertification",
     entityId: params.id,
-    description: `Menghapus (ke Sampah) sertifikasi "${certification.certificationName}" milik ${certification.employee.name}.`,
+    description: `Menghapus (ke Trash) sertifikasi "${certification.certificationName}" milik ${certification.employee.name}.`,
   });
 
   return NextResponse.json({ success: true });

@@ -12,7 +12,8 @@ export type AuditAction =
   | "RENEW"
   | "SEND_REMINDER"
   | "VIEW_PRIVATE"
-  | "EXPORT";
+  | "EXPORT"
+  | "AI_USE";
 
 export type AuditEntityType =
   | "Certificate"
@@ -34,7 +35,8 @@ export type AuditEntityType =
   | "Supervisor"
   | "Branch"
   | "Settings"
-  | "FileTemplate";
+  | "FileTemplate"
+  | "AI";
 
 /**
  * Fire-and-forget audit trail write. Never throws — a logging failure

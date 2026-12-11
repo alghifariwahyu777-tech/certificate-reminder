@@ -178,7 +178,7 @@ export function TrashViewer() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-slate-500">
-        {loading ? "Memuat…" : `${items.length} data di Sampah (sertifikat, sertifikasi personil, project, dan alat)`}
+        {loading ? "Memuat…" : `${items.length} item di Sampah (sertifikat, sertifikasi personil, project, dan alat)`}
       </p>
 
       <Card>

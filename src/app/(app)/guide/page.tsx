@@ -162,6 +162,57 @@ export default async function GuidePage() {
             </ul>
           ),
         },
+        {
+          id: "terhubung",
+          tags: "cari pencarian project saya klien pic alat terhubung integrasi ctrl k",
+          title: "Data yang saling terhubung",
+          lead: (
+            <p>
+              Data yang diisi di satu tempat ikut muncul di tempat lain. Tekan <strong>Ctrl+K</strong> (atau klik Cari di bilah atas) untuk mencari project, klien, karyawan,
+              alat, nomor dokumen biaya, atau menu dari halaman mana pun.
+            </p>
+          ),
+          moreLabel: "Lihat apa saja yang terhubung",
+          more: (
+            <ul className="list-disc space-y-1 pl-5">
+              <li>
+                <strong>Klien</strong>: nama klien di form project dipilih dari Daftar Klien. Klien baru otomatis ditambahkan ke Daftar Klien saat project disimpan. Di Daftar
+                Klien terlihat jumlah project, total nilai kontrak, dan tagihan yang belum dibayar.
+              </li>
+              <li>
+                <strong>PIC</strong>: bila email PIC sama dengan email akun pengguna, project masuk <strong>Project saya</strong> (saringan di Daftar Project) dan Tugas Saya PIC
+                tersebut dapat dibatasi ke project miliknya.
+              </li>
+              <li>
+                <strong>Alat</strong>: alat dari Kalibrasi Alat dapat dicatat di project (tab Risiko, HSE dan tim, bagian Alat). Bila kalibrasinya habis sebelum masa pakai
+                selesai, project dan QHSE mendapat peringatan.
+              </li>
+              <li>
+                <strong>Tim</strong>: personil project diambil dari data Karyawan dan dicek ke Sertifikasi &amp; Brevet.
+              </li>
+            </ul>
+          ),
+        },
+        {
+          id: "asisten-ai",
+          tags: "ai asisten kecerdasan buatan ringkasan kontrak tanya",
+          title: "Asisten AI (opsional)",
+          lead: (
+            <p>
+              Bila diaktifkan Administrator, Asisten AI dapat membaca PDF kontrak untuk mengisi form project, membuat ringkasan project, dan menjawab pertanyaan tentang data
+              (menu Asisten AI). AI hanya membaca data yang boleh Anda lihat dan tidak dapat mengubah apa pun.
+            </p>
+          ),
+          moreLabel: "Batasan untuk menjaga data perusahaan",
+          more: (
+            <ul className="list-disc space-y-1 pl-5">
+              <li>Gaji, kompensasi, NPWP, NIK, rekening, telepon, dan email tidak dikirim ke AI; data seperti ini disamarkan otomatis dari teks kontrak dan pertanyaan.</li>
+              <li>Dokumen kontrak hanya dibaca teksnya lalu dibuang; riwayat tanya-jawab tidak disimpan di server.</li>
+              <li>Setiap pemakaian tercatat di Log Audit, dan ada batas pertanyaan per orang per hari.</li>
+              <li>AI bisa keliru. Periksa isian dan angka penting sebelum dipakai untuk keputusan.</li>
+            </ul>
+          ),
+        },
       ],
     },
     {

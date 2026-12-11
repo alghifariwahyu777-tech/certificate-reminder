@@ -24,6 +24,8 @@ export type Task = {
   /** Project name, or the kind of data for tasks outside projects. */
   subject: string;
   href: string;
+  /** project yang bersangkutan, bila tugas ini milik satu project */
+  projectId?: string;
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -95,7 +97,32 @@ export async function getTasks(opts: { portfolio?: Awaited<ReturnType<typeof get
     title: a.text,
     subject: a.name,
     href: `/projects/${a.id}${a.at ? `#${a.at}` : ""}`,
+    projectId: a.id,
   }));
+
+  // QHSE: alat yang dipakai project berjalan tetapi kalibrasinya habis sebelum masa pakai selesai
+  const eqUses = await prisma.projectEquipment.findMany({
+    where: { project: { deletedAt: null, status: "ONGOING" }, equipment: { deletedAt: null } },
+    select: { endDate: true, equipment: { select: { id: true, name: true, nextCalibrationDate: true } }, project: { select: { id: true, projectName: true, targetEndDate: true } } },
+    take: 500,
+  });
+  for (const u of eqUses) {
+    const until = u.endDate ?? u.project.targetEndDate;
+    const next = u.equipment.nextCalibrationDate;
+    if (next > until) continue;
+    const expired = next.getTime() < t;
+    tasks.push({
+      key: `eq-${u.equipment.id}-${u.project.id}`,
+      owner: "QHSE",
+      tone: expired ? "bad" : "warn",
+      title: expired
+        ? `Alat ${u.equipment.name} dipakai di project ini, tetapi kalibrasinya sudah habis. Kalibrasi ulang atau ganti alat.`
+        : `Kalibrasi alat ${u.equipment.name} habis ${next.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}, sebelum masa pakai di project selesai.`,
+      subject: u.project.projectName,
+      href: `/equipment/${u.equipment.id}`,
+      projectId: u.project.id,
+    });
+  }
 
   // PM: packages still running after their target date
   for (const p of latePackages) {
@@ -107,6 +134,7 @@ export async function getTasks(opts: { portfolio?: Awaited<ReturnType<typeof get
       title: `Paket ${p.sequence} (${p.name}) lewat target selesai ${days} hari. Selesaikan, tandai selesai, atau perbarui tanggalnya.`,
       subject: p.project.projectName,
       href: `/projects/${p.project.id}?paket=${p.id}#jadwal/milestone`,
+      projectId: p.project.id,
     });
   }
 

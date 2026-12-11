@@ -1,3 +1,4 @@
+import { syncAllProjectLinks } from "@/lib/project-links";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth";
 import { withBranchScope, withoutBranchScope, clearBranchCache } from "@/lib/branch-scope";
@@ -1090,6 +1091,7 @@ async function hrCostStep(actor: { name: string; role: string }) {
       },
     });
   }
+  await syncAllProjectLinks();
   await prisma.appSettings.update({ where: { id: "default" }, data: { sampleDataLoadedAt: new Date(), demoDataSeededAt: new Date() } });
 }
 

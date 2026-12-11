@@ -32,6 +32,8 @@ type ClientItem = {
   totalValue: number;
   since: number | null;
   lastProject: string | null;
+  /** tagihan yang sudah diinvoice tetapi belum dibayar */
+  receivable?: number;
 };
 
 const rupiahShort = (v: number) =>
@@ -269,8 +271,13 @@ export function ClientManager({
                 <p>
                   Total nilai kontrak <strong className="text-ink dark:text-slate-100">{rupiahShort(client.totalValue)}</strong>
                 </p>
+                {!!client.receivable && client.receivable > 0 && (
+                  <p className="mt-0.5">
+                    Tagihan belum dibayar <strong className="text-signal-soon">{rupiahShort(client.receivable)}</strong>
+                  </p>
+                )}
                 {client.lastProject && <p className="mt-0.5 truncate" title={client.lastProject}>Terakhir: {client.lastProject}</p>}
-                <Link href={`/projects?q=${encodeURIComponent(client.name)}`} className="mt-1 inline-block font-semibold text-accent hover:underline">
+                <Link href={`/projects?client=${client.id}`} className="mt-1 inline-block font-semibold text-accent hover:underline">
                   Lihat project klien ini
                 </Link>
               </div>

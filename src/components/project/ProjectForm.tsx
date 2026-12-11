@@ -1,8 +1,9 @@
 "use client";
 
 import { RabTemplateLink } from "@/components/project/RabTemplateLink";
+import { AiContractReader } from "@/components/ai/AiContractReader";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
@@ -50,6 +51,14 @@ export function ProjectForm({
   const [rabFile, setRabFile] = useState<File | null>(null);
   const [rab, setRab] = useState<RabData | null>(null);
   const [rabBusy, setRabBusy] = useState(false);
+  // pilihan klien (Daftar Klien) dan PIC (akun pengguna) untuk saran isian
+  const [opts, setOpts] = useState<{ clients: string[]; people: { name: string; email: string; role: string }[] }>({ clients: [], people: [] });
+  useEffect(() => {
+    fetch("/api/projects/form-options")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setOpts({ clients: d.clients ?? [], people: d.people ?? [] }))
+      .catch(() => {});
+  }, []);
   const [rabError, setRabError] = useState<string | null>(null);
   const [simpleTracking, setSimpleTracking] = useState<boolean>(initialData?.simpleTracking ?? false);
 
@@ -174,12 +183,26 @@ export function ProjectForm({
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       {!isEdit && (
+        <AiContractReader
+          onFill={(f) => {
+            const o = { shouldDirty: true, shouldValidate: true };
+            if (f.projectNumber) setValue("projectNumber", f.projectNumber, o);
+            if (f.projectName) setValue("projectName", f.projectName, o);
+            if (f.clientName) setValue("clientName", f.clientName, o);
+            if (f.contractValue !== null && !usePackages) setValue("contractValue", String(f.contractValue), o);
+            if (f.startDate) setValue("startDate", f.startDate, o);
+            if (f.targetEndDate) setValue("targetEndDate", f.targetEndDate, o);
+            if (f.description) setValue("description", f.description, o);
+          }}
+        />
+      )}
+      {!isEdit && (
         <Card>
           <CardContent className="space-y-3">
             <div>
               <p className="font-bold text-[15px] text-ink dark:text-slate-100">Isi otomatis dari RAB</p>
               <p className="mt-0.5 text-[13px] text-slate-500">
-                Pilih file RAB (template Sucofindo). Nomor, nama, klien, manajer, nilai, dan periode project terisi otomatis. RAB tersimpan sebagai baseline saat project disimpan.
+                Pilih file RAB (template Sucofindo). Nomor, nama, klien, manajer, nilai, dan periode project terisi otomatis. RAB tersimpan sebagai rencana awal saat project disimpan.
               </p>
               <RabTemplateLink className="mt-2" />
             </div>
@@ -222,18 +245,59 @@ export function ProjectForm({
 
           <div>
             <Label htmlFor="pr-client">Klien / pemberi kerja</Label>
-            <Input id="pr-client" {...register("clientName")} error={errors.clientName?.message} />
+            <Input id="pr-client" list="pr-client-list" autoComplete="off" {...register("clientName")} error={errors.clientName?.message} placeholder="Ketik atau pilih dari Daftar Klien" />
+            <datalist id="pr-client-list">
+              {opts.clients.map((c) => (
+                <option key={c} value={c} />
+              ))}
+            </datalist>
+            {(() => {
+              const v = (watch("clientName") || "").trim().replace(/\s+/g, " ").toLowerCase();
+              if (!v || !opts.clients.length) return null;
+              const known = opts.clients.some((c) => c.toLowerCase() === v);
+              return (
+                <p className="mt-1 text-xs text-slate-500">
+                  {known ? "Terdaftar di Daftar Klien." : "Klien baru. Akan otomatis ditambahkan ke Daftar Klien saat disimpan."}
+                </p>
+              );
+            })()}
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label htmlFor="pr-pic">PIC</Label>
-              <Input id="pr-pic" {...register("pic")} error={errors.pic?.message} placeholder="Nama penanggung jawab" />
+              <Input
+                id="pr-pic"
+                list="pr-pic-list"
+                autoComplete="off"
+                {...register("pic", {
+                  onChange: (e) => {
+                    // memilih nama dari daftar pengguna mengisi email PIC otomatis
+                    const person = opts.people.find((p) => p.name.toLowerCase() === String(e.target.value).trim().toLowerCase());
+                    if (person) setValue("picEmail", person.email, { shouldDirty: true, shouldValidate: true });
+                  },
+                })}
+                error={errors.pic?.message}
+                placeholder="Ketik atau pilih nama pengguna"
+              />
+              <datalist id="pr-pic-list">
+                {opts.people.map((p) => (
+                  <option key={p.email} value={p.name}>
+                    {p.role}
+                  </option>
+                ))}
+              </datalist>
             </div>
             <div>
               <Label htmlFor="pr-picEmail">Email PIC</Label>
               <Input id="pr-picEmail" type="email" {...register("picEmail")} error={errors.picEmail?.message} />
-              <p className="text-xs text-slate-400 mt-1">Pengingat project dikirim ke email ini.</p>
+              <p className="text-xs text-slate-400 mt-1">
+                {(() => {
+                  const e = (watch("picEmail") || "").trim().toLowerCase();
+                  if (e && opts.people.some((p) => p.email.toLowerCase() === e)) return "Tertaut ke akun pengguna: project ini masuk \"Project saya\" dan tugasnya.";
+                  return "Pengingat project dikirim ke email ini. Bila sama dengan email akun pengguna, project masuk \"Project saya\" PIC tersebut.";
+                })()}
+              </p>
             </div>
           </div>
 

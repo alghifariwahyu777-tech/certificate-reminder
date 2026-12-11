@@ -9,10 +9,10 @@ import { type Role } from "@/lib/permissions";
 import { NAV_GROUPS, isNavActive, visibleGroups } from "@/lib/nav";
 import { SucofindoMark } from "@/components/brand/SucofindoLogo";
 
-export function MobileNav({ role, isBranchUser = false, clientFeatures = false }: { role: Role; isBranchUser?: boolean; clientFeatures?: boolean }) {
+export function MobileNav({ role, isBranchUser = false, clientFeatures = false, aiChat = false }: { role: Role; isBranchUser?: boolean; clientFeatures?: boolean; aiChat?: boolean }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const groups = visibleGroups(NAV_GROUPS, { role, isBranchUser, clientFeatures });
+  const groups = visibleGroups(NAV_GROUPS, { role, isBranchUser, clientFeatures, aiChat });
 
   return (
     <div className="md:hidden">

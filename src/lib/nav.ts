@@ -19,6 +19,8 @@ export type NavItem = {
   centralOnly?: boolean;
   /** bagian dari fitur layanan klien (disembunyikan bila fitur dimatikan) */
   client?: boolean;
+  /** menu Asisten AI (tampil hanya bila AI aktif untuk peran ini) */
+  ai?: boolean;
   /** penjelasan singkat (dipakai di halaman Pengaturan) */
   description?: string;
 };
@@ -33,6 +35,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { href: "/dashboard", label: "Dasbor", icon: icon("/dashboard") },
       { href: "/tasks", label: "Tugas Saya", icon: icon("/tasks") },
+      { href: "/ai", label: "Asisten AI", icon: icon("/ai"), ai: true },
     ],
   },
   {
@@ -124,12 +127,13 @@ export const SETTINGS_SECTIONS: NavGroup[] = [
   },
 ];
 
-export type NavContext = { role: Role; isBranchUser: boolean; clientFeatures: boolean };
+export type NavContext = { role: Role; isBranchUser: boolean; clientFeatures: boolean; aiChat?: boolean };
 
 export function visibleItem(item: NavItem, ctx: NavContext) {
   if (item.area && !can(ctx.role, item.area)) return false;
   if (item.centralOnly && ctx.isBranchUser) return false;
   if (item.client && !ctx.clientFeatures) return false;
+  if (item.ai && !ctx.aiChat) return false;
   return true;
 }
 

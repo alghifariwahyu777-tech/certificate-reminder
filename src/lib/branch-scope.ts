@@ -36,6 +36,7 @@ const VIA: Record<string, string> = {
   Renewal: "certificate",
   Surveillance: "certificate",
   ProjectPackage: "project",
+  ProjectEquipment: "project",
   ProjectAddendum: "project",
   ProjectMilestone: "project",
   ProjectProgressPlan: "project",

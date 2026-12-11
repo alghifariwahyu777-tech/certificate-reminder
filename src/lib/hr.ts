@@ -199,7 +199,7 @@ async function sendSummary(fresh: HrReminderItem[], to: string[], cc: string[], 
           items
             .map(
               (i) =>
-                `<tr><td style="border:1px solid #E2E8F0;padding:7px 9px;width:84px;white-space:nowrap"><b style="color:${LEVEL_COLOR[i.level] || "#334155"}">${esc(i.level === "Expired" ? "Berakhir" : i.level)}</b></td><td style="border:1px solid #E2E8F0;padding:7px 9px"><b>${esc(i.name)}</b>, ${esc(i.title)}<br><span style="color:#64748B">${esc(i.detail)}</span></td></tr>`
+                `<tr><td style="border:1px solid #E2E8F0;padding:7px 9px;width:84px;white-space:nowrap"><b style="color:${LEVEL_COLOR[i.level] || "#334155"}">${esc(i.level)}</b></td><td style="border:1px solid #E2E8F0;padding:7px 9px"><b>${esc(i.name)}</b>, ${esc(i.title)}<br><span style="color:#64748B">${esc(i.detail)}</span></td></tr>`
             )
             .join("") +
           `</table>`

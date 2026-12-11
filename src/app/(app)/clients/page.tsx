@@ -6,8 +6,6 @@ import { PageBody } from "@/components/layout/PageBody";
 import { can } from "@/lib/permissions";
 import { getClientFeaturesEnabled } from "@/lib/features";
 
-/** Nama klien dicocokkan tanpa membedakan huruf besar-kecil dan spasi ganda. */
-const key = (v: string) => v.trim().replace(/\s+/g, " ").toLowerCase();
 
 export default async function ClientsPage() {
   const session = await getSession();
@@ -16,12 +14,21 @@ export default async function ClientsPage() {
     prisma.client.findMany({ orderBy: { name: "asc" }, include: { _count: { select: { certificates: true } }, branch: { select: { name: true } } } }),
     prisma.project.findMany({
       where: { deletedAt: null, status: { not: "CANCELLED" } },
-      select: { clientName: true, projectName: true, status: true, contractValue: true, startDate: true, targetEndDate: true, createdAt: true },
+      select: {
+        clientId: true,
+        projectName: true,
+        status: true,
+        contractValue: true,
+        startDate: true,
+        targetEndDate: true,
+        createdAt: true,
+        terms: { where: { status: "INVOICED" }, select: { amount: true, paidAmount: true } },
+      },
     }),
   ]);
-  // riwayat kerja sama dari data project (pemberi kerja = nama klien)
+  // riwayat kerja sama dari project yang tertaut ke klien ini
   const byClient = new Map<string, typeof projects>();
-  for (const p of projects) byClient.set(key(p.clientName), [...(byClient.get(key(p.clientName)) ?? []), p]);
+  for (const p of projects) if (p.clientId) byClient.set(p.clientId, [...(byClient.get(p.clientId) ?? []), p]);
 
   return (
     <>
@@ -31,7 +38,7 @@ export default async function ClientsPage() {
           canManage={can(session?.role, "client")}
           showPortal={clientFeatures}
           initialClients={clients.map((c) => {
-            const mine = (byClient.get(key(c.name)) ?? []).sort((a, b) => (b.startDate ?? b.createdAt).getTime() - (a.startDate ?? a.createdAt).getTime());
+            const mine = (byClient.get(c.id) ?? []).sort((a, b) => (b.startDate ?? b.createdAt).getTime() - (a.startDate ?? a.createdAt).getTime());
             const years = mine.map((p) => (p.startDate ?? p.createdAt).getFullYear());
             return {
               id: c.id,
@@ -47,6 +54,7 @@ export default async function ClientsPage() {
               totalValue: mine.reduce((a, p) => a + Number(p.contractValue ?? 0), 0),
               since: years.length ? Math.min(...years) : null,
               lastProject: mine[0]?.projectName ?? null,
+              receivable: mine.reduce((a, p) => a + p.terms.reduce((b, t) => b + Number(t.amount) - Number(t.paidAmount ?? 0), 0), 0),
             };
           })}
         />

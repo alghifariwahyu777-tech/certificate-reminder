@@ -1,3 +1,4 @@
+import { syncProjectLinks } from "@/lib/project-links";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { withoutBranchScope } from "@/lib/branch-scope";
@@ -62,6 +63,9 @@ export async function POST(request: NextRequest) {
     },
     include: { category: true },
   });
+
+  // klien baru otomatis masuk Daftar Klien; PIC ditautkan ke akun pengguna lewat email
+  await syncProjectLinks(project.id);
 
   await logAudit({
     userId: auth.session.userId,

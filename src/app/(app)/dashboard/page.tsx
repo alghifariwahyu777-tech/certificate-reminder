@@ -321,13 +321,18 @@ export default async function DashboardPage() {
   const sdm = await buildWeeklySdm();
 
   const tasks = await getTasks({ portfolio });
+  // PM yang tertaut sebagai PIC: tugas project dari project miliknya saja
+  const myProjectIds =
+    session?.role === "PM"
+      ? (await prisma.project.findMany({ where: { deletedAt: null, status: "ONGOING", picUserId: session.userId }, select: { id: true } })).map((p) => p.id)
+      : [];
 
   return (
     <>
       <Navbar title="Dasbor" subtitle="Ringkasan hal yang perlu ditindaklanjuti" adminName={session?.name || "Admin"} role={session?.role || "ADMIN"} />
 
       <PageBody>
-        <MyTasksCard tasks={tasks} mine={ownerOfRole(session?.role)} />
+        <MyTasksCard tasks={tasks} mine={ownerOfRole(session?.role)} myProjectIds={myProjectIds} />
 
         <DashboardTabs
           certificate={certificateData}

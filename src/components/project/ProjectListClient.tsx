@@ -22,7 +22,10 @@ type ProjectItem = {
   projectName: string;
   categoryName: string;
   clientName: string;
+  clientId?: string | null;
   pic: string;
+  /** project ini dipegang pengguna yang sedang masuk */
+  mine?: boolean;
   targetEndDate: string;
   status: "ONGOING" | "COMPLETED" | "CANCELLED";
   contractValue: string | null;
@@ -52,6 +55,8 @@ export function ProjectListClient({
   canDelete = canManage,
   extraActions,
   initialSearch = "",
+  initialClientId = "",
+  initialMine = false,
 }: {
   initialProjects: ProjectItem[];
   categories: { id: string; name: string }[];
@@ -61,6 +66,10 @@ export function ProjectListClient({
   extraActions?: React.ReactNode;
   /** kata pencarian awal, mis. nama klien dari halaman Daftar Klien */
   initialSearch?: string;
+  /** saring ke satu klien (dari halaman Daftar Klien) */
+  initialClientId?: string;
+  /** tampilkan hanya project yang dipegang pengguna ini */
+  initialMine?: boolean;
 }) {
   const router = useRouter();
   const { showToast } = useToast();
@@ -68,6 +77,10 @@ export function ProjectListClient({
   const [categoryFilter, setCategoryFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [yearFilter, setYearFilter] = useState("");
+  const [clientFilter, setClientFilter] = useState(initialClientId);
+  const [mineOnly, setMineOnly] = useState(initialMine);
+  const hasMine = initialProjects.some((p) => p.mine);
+  const clientFilterName = clientFilter ? initialProjects.find((p) => p.clientId === clientFilter)?.clientName ?? "klien terpilih" : "";
   const [sortBy, setSortBy] = useState("targetEndDate");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
   const [items, setItems] = useState(initialProjects);
@@ -89,7 +102,9 @@ export function ProjectListClient({
       const matchesCategory = !categoryFilter || p.categoryName === categoryFilter;
       const matchesStatus = !statusFilter || p.status === statusFilter;
       const matchesYear = !yearFilter || new Date(p.targetEndDate).getFullYear().toString() === yearFilter;
-      return matchesSearch && matchesCategory && matchesStatus && matchesYear;
+      const matchesClient = !clientFilter || p.clientId === clientFilter;
+      const matchesMine = !mineOnly || p.mine;
+      return matchesSearch && matchesCategory && matchesStatus && matchesYear && matchesClient && matchesMine;
     });
 
     const dir = sortDir === "asc" ? 1 : -1;
@@ -109,7 +124,7 @@ export function ProjectListClient({
       }
     });
     return result;
-  }, [items, search, categoryFilter, statusFilter, yearFilter, sortBy, sortDir]);
+  }, [items, search, categoryFilter, statusFilter, yearFilter, clientFilter, mineOnly, sortBy, sortDir]);
 
   function toggleSort(field: string) {
     if (sortBy === field) {
@@ -192,6 +207,22 @@ export function ProjectListClient({
               placeholder="Nama, nomor, klien, atau PIC..."
             />
           </div>
+          {hasMine && (
+            <Select value={mineOnly ? "mine" : ""} onChange={(e) => setMineOnly(e.target.value === "mine")} aria-label="Pemilik project">
+              <option value="">Semua project</option>
+              <option value="mine">Project saya</option>
+            </Select>
+          )}
+          {clientFilter && (
+            <button
+              type="button"
+              onClick={() => setClientFilter("")}
+              className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-accent/30 bg-accent/5 px-3 text-sm text-accent hover:bg-accent/10"
+              title="Hapus saringan klien"
+            >
+              Klien: <span className="max-w-[180px] truncate font-semibold">{clientFilterName}</span> ×
+            </button>
+          )}
           <Select value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>
             <option value="">Semua kategori</option>
             {categories.map((c) => (

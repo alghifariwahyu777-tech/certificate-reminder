@@ -26,6 +26,8 @@ model User {
   createdAt        DateTime  @default(now())
   branchId         String? // kosong = pengguna pusat (melihat semua cabang)
   branch           Branch?   @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  picProjects      Project[] @relation("ProjectPicUser")
+  aiUsage          AiUsageLog[]
 }
 
 model Category {
@@ -46,6 +48,7 @@ model Client {
   certificates  Certificate[]
   clientUsers   ClientUser[]
   applications  Application[]
+  projects      Project[]
   branchId      String? // cabang pemilik data
   branch        Branch?       @relation(fields: [branchId], references: [id], onDelete: SetNull)
 
@@ -699,6 +702,13 @@ model AppSettings {
   demoDataSeededAt          DateTime?
   clientFeaturesEnabled     Boolean   @default(false) // fitur layanan klien (sertifikat klien, permohonan, portal) — disembunyikan selama fokus penggunaan internal
   sampleDataLoadedAt        DateTime? // data contoh realistis terakhir dimuat (Pengaturan → Data contoh)
+  // --- Asisten AI (opsional, mati secara bawaan) ---
+  aiEnabled                 Boolean   @default(false)
+  aiRoles                   String    @default("ADMIN,MANAGEMENT,PM") // peran yang boleh memakai AI, dipisah koma
+  aiDailyLimit              Int       @default(20) // batas permintaan AI per pengguna per hari
+  aiDocReadEnabled          Boolean   @default(true) // baca kontrak/SPK untuk mengisi form project
+  aiSummaryEnabled          Boolean   @default(true) // ringkasan project dan portofolio
+  aiChatEnabled             Boolean   @default(true) // tanya-jawab data (hanya baca)
   // --- SDM (sumber: HC Hub Kendari, AppConfig) ---
   branchCode                String    @default("CAB") // kode cabang pada nomor kontrak, mis. 0001/PLG-IX/HC/2026 — diisi tiap cabang di Pengaturan
   hrReminderRecipients      String? // email penerima ringkasan pengingat kontrak/asesmen; kosong = semua pengguna HC aktif (atau Admin)
@@ -733,9 +743,14 @@ model Project {
   longitude             Float?
   categoryId            String
   category              ProjectCategory         @relation(fields: [categoryId], references: [id])
-  clientName            String // pemberi kerja — free text, not tied to the certificate Client list
+  clientName            String // pemberi kerja (nama tampilan; disinkronkan dengan Client.name)
+  clientId              String? // tautan ke Daftar Klien; dibuat otomatis bila klien belum ada
+  client                Client?                 @relation(fields: [clientId], references: [id], onDelete: SetNull)
   pic                   String // internal PIC name
   picEmail              String?
+  picUserId             String? // akun pengguna PIC (dicocokkan dari email PIC); dipakai untuk "Project saya"
+  picUser               User?                   @relation("ProjectPicUser", fields: [picUserId], references: [id], onDelete: SetNull)
+  equipmentUses         ProjectEquipment[]
   ccEmail               String? // atasan email — now supplemented by the global active-Supervisor CC list
   contractValue         Decimal? // Rupiah
   startDate             DateTime?
@@ -871,6 +886,7 @@ model Equipment {
   category            EquipmentCategory @relation(fields: [categoryId], references: [id])
   picId               String
   pic                 Employee          @relation(fields: [picId], references: [id])
+  projectUses         ProjectEquipment[]
   ccEmail             String? // atasan email — now supplemented by the global active-Supervisor CC list
   condition           String? // "Kondisi Barang" — e.g. Baik/Cukup/Rusak
   usageStatus         String? // "Status Barang" — e.g. Terpakai/Tidak Terpakai
@@ -1575,4 +1591,36 @@ model FileTemplate {
   data       Bytes
   uploadedAt DateTime @default(now())
   uploadedBy String?
+}
+
+/// Alat yang dipakai di sebuah project (untuk peringatan kalibrasi selama masa tugas).
+model ProjectEquipment {
+  id          String    @id @default(cuid())
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  equipmentId String
+  equipment   Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  startDate   DateTime?
+  endDate     DateTime?
+  notes       String?
+  createdAt   DateTime  @default(now())
+  createdBy   String?
+
+  @@unique([projectId, equipmentId])
+  @@index([equipmentId])
+}
+
+/// Catatan pemakaian Asisten AI: hanya metadata (tanpa isi pertanyaan/dokumen), untuk batas harian dan audit.
+model AiUsageLog {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  feature    String // DOC_READ | SUMMARY | CHAT
+  ok         Boolean  @default(true)
+  inputChars Int      @default(0)
+  outputChars Int     @default(0)
+  note       String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
 }

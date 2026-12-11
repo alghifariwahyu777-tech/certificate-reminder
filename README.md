@@ -465,6 +465,22 @@ migration tetap lengkap.
 - **Impor alat kalibrasi** (Kalibrasi Alat → Impor Excel) dan **impor daftar klien** (Daftar Klien → Impor Excel): unduh template, periksa dulu, lalu simpan. Alat dicocokkan dengan Kode Aset lalu Nomor Seri; klien dicocokkan dengan nama di cabang aktif. Sel kosong tidak menghapus data lama. Pengguna pusat wajib memilih satu cabang sebelum mengimpor.
 - Migrasi baru: `20261209140000_file_templates`.
 
+## Data terhubung, pencarian global, alat per project, dan Asisten AI opsional (v87)
+
+- **Project tertaut ke Daftar Klien.** Kolom klien di form project menyarankan nama dari Daftar Klien; klien baru otomatis ditambahkan saat project disimpan. Mengganti nama klien ikut mengganti nama di project, dan klien yang masih punya project tidak dapat dihapus. Daftar Klien menampilkan jumlah project, total nilai kontrak, dan tagihan yang belum dibayar, dengan tautan ke project klien tersebut.
+- **PIC tertaut ke akun pengguna** lewat email PIC (memilih nama PIC dari daftar mengisi emailnya). Daftar Project punya saringan **Project saya**; Dasbor dan Tugas Saya PM menampilkan tugas dari project yang ia pegang.
+- **Alat per project**: tab Risiko, HSE dan tim → **Alat**. Peringatan bila kalibrasi habis sebelum masa pakai selesai, tugas untuk QHSE, dan halaman alat menampilkan project yang memakainya.
+- **Pencarian global** (Ctrl+K atau tombol Cari): project, klien, karyawan, alat, nomor dokumen biaya, dan menu; mengikuti cabang aktif.
+- **Asisten AI (opsional, mati secara bawaan)**: baca PDF kontrak untuk mengisi form project, ringkasan project, dan menu tanya-jawab data. Diaktifkan Administrator pusat di Pengaturan → Asisten AI, dan membutuhkan variabel `ANTHROPIC_API_KEY` di Vercel. Batasan:
+  - hanya membaca (tidak ada fungsi AI yang mengubah data), mengikuti peran dan cabang pengguna; Viewer tidak pernah diberi akses;
+  - gaji, kompensasi, NPWP, NIK, rekening, telepon, dan email tidak disediakan untuk AI dan disamarkan otomatis dari teks kontrak/pertanyaan;
+  - kontrak hanya dibaca teksnya (PDF maks. 10 MB, 40 halaman) lalu dibuang; riwayat tanya-jawab tidak disimpan di server;
+  - batas permintaan per pengguna per hari, setiap fitur dapat dimatikan, setiap pemakaian tercatat di Log Audit (tanpa isi pertanyaan) dan tabel `AiUsageLog`;
+  - teks di dalam dokumen diperlakukan sebagai data, bukan perintah.
+  Data tetap dikirim ke layanan pihak luar (Anthropic, Claude API), jadi aktifkan hanya setelah disetujui TI dan keamanan informasi perusahaan.
+- Migrasi `20261211150000_project_links_ai` menautkan project lama ke klien (klien yang belum ada dibuat per cabang) dan ke akun PIC (lewat email), menambah tabel `ProjectEquipment` dan `AiUsageLog`, serta pengaturan AI (bawaan mati).
+- Dependensi baru: `unpdf` (membaca teks PDF di server).
+
 ## SIMPRO, project sederhana, impor lanjutan, dan dasbor per peran (v86)
 
 - **Nama aplikasi menjadi SIMPRO** (Sistem Monitoring Project Terintegrasi) di menu, halaman masuk, judul tab, email, PDF, dan Excel. Migrasi `20261211090000_rename_simpro` mengganti teks "Reminder System" di template email yang tersimpan. Bila variabel `EMAIL_FROM_NAME` di Vercel masih "Reminder System", ganti menjadi `SIMPRO - PT Sucofindo (Persero)`.
@@ -472,8 +488,8 @@ migration tetap lengkap.
 - **Mode pemantauan Sederhana** untuk jasa ritel atau singkat (1 sampai beberapa hari). Dipilih di form project ("Lengkap" atau "Sederhana"); bila durasi 7 hari atau kurang, form menyarankan mode Sederhana. Project sederhana tidak memakai Gantt dan Kurva S: tab Jadwal disembunyikan, progres diisi langsung di Ringkasan (0 sampai 100% plus catatan), dan tombol **Tandai selesai** menutup project. Statusnya hanya Kritis bila lewat target. Project sederhana tidak ikut Kurva S portofolio, tetapi tetap tampil di daftar, laporan, keuangan, termin, biaya, dan tim. Migrasi `20261211091000_project_simple_tracking` (kolom `simpleTracking`, bawaan `false`, sehingga project lama tidak berubah).
 - **Impor Excel lanjutan** di Daftar Project → **Impor Excel**: Biaya dan RAB (sudah ada), **Termin dan invoice**, dan **Kegiatan (Gantt)**. Di Realisasi Biaya ada **Impor Excel dokumen biaya** (PR, UMK, PJ UMK, SPPD, PTT). Semua impor memakai alur yang sama: unduh template, periksa dulu, simpan; baris bermasalah dijelaskan dan tidak disimpan. Aturan biaya (akun RAB, duplikat, batas UMK) tetap berlaku.
 - **Dasbor per peran**: kartu **Tugas** di bagian atas menampilkan tugas bagian pengguna (PM, Keuangan, Human Capital, QHSE, Manajemen) beserta jumlah tugas bagian lain. Tab Project memakai status kesehatan yang sama dengan Monitoring Project (Sesuai rencana, Waspada, Kritis), bukan sekadar tanggal.
-- Perbaikan tampilan ponsel (angka statistik tidak terpotong, subjudul ringkas) dan istilah "Expired" diganti "Berakhir".
-- **Pilihan kata lebih mudah dipahami**: "poin" diganti "%" (contoh: "Progres 61%, tertinggal 9% dari target saat ini (70%)"), "deviasi" menjadi "selisih dari rencana", "baseline" menjadi "rencana awal", "ambang" menjadi "batas", "Trash" menjadi "Sampah", "reminder" menjadi "pengingat", dan log audit memakai label bahasa Indonesia.
+- Perbaikan tampilan ponsel (angka statistik tidak terpotong, subjudul ringkas).
+- **Pilihan kata lebih mudah dipahami**: "poin" diganti "%" (contoh: "Progres 61%, tertinggal 9% dari target saat ini (70%)"), "deviasi" menjadi "selisih dari rencana", "baseline" menjadi "rencana awal", "ambang" menjadi "batas", dan log audit memakai label bahasa Indonesia.
 
 ## Struktur Folder
 

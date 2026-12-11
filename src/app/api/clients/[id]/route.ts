@@ -50,6 +50,9 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     },
   });
 
+  // nama klien di project ikut berubah
+  await prisma.project.updateMany({ where: { clientId: client.id }, data: { clientName: client.name } });
+
   await logAudit({
     userId: auth.session.userId,
     userName: auth.session.name,
@@ -71,6 +74,14 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
   if (certCount > 0) {
     return NextResponse.json(
       { message: `Klien masih memiliki ${certCount} sertifikat dan tidak dapat dihapus.` },
+      { status: 409 }
+    );
+  }
+
+  const projectCount = await prisma.project.count({ where: { clientId: params.id, deletedAt: null } });
+  if (projectCount > 0) {
+    return NextResponse.json(
+      { message: `Klien masih tercatat di ${projectCount} project dan tidak dapat dihapus.` },
       { status: 409 }
     );
   }

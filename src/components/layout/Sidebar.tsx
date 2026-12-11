@@ -11,7 +11,7 @@ import { SucofindoMark } from "@/components/brand/SucofindoLogo";
 
 const COLLAPSE_STORAGE_KEY = "sidebar-collapsed";
 
-export function Sidebar({ role, isBranchUser = false, clientFeatures = false }: { role: Role; isBranchUser?: boolean; clientFeatures?: boolean }) {
+export function Sidebar({ role, isBranchUser = false, clientFeatures = false, aiChat = false }: { role: Role; isBranchUser?: boolean; clientFeatures?: boolean; aiChat?: boolean }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [hydrated, setHydrated] = useState(false);
@@ -58,7 +58,7 @@ export function Sidebar({ role, isBranchUser = false, clientFeatures = false }: 
     });
   }
 
-  const groups = visibleGroups(NAV_GROUPS, { role, isBranchUser, clientFeatures });
+  const groups = visibleGroups(NAV_GROUPS, { role, isBranchUser, clientFeatures, aiChat });
 
   return (
     <aside

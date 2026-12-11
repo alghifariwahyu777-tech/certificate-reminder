@@ -1,0 +1,67 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getSession } from "@/lib/auth";
+import { checkAiAccess, logAiUsage } from "@/lib/ai/config";
+import { AiError, BASE_RULES, callClaude, textOf, type AiContent, type AiMessage } from "@/lib/ai/client";
+import { AI_TOOLS, runTool } from "@/lib/ai/tools";
+import { redact } from "@/lib/ai/redact";
+import { logAudit } from "@/lib/audit";
+
+export const maxDuration = 60;
+
+const SYSTEM = `${BASE_RULES}
+
+Tugas Anda: menjawab pertanyaan tentang data SIMPRO memakai alat yang tersedia (hanya baca).
+- Panggil alat untuk setiap angka atau fakta; jangan menebak.
+- Sebutkan nomor project bila membahas project tertentu.
+- Jawaban singkat: paling banyak sekitar 8 kalimat atau daftar pendek.
+- Bila pertanyaan di luar data SIMPRO, atau meminta tindakan (mengubah, menghapus, mengirim), jelaskan bahwa Anda hanya dapat membaca dan merangkum data SIMPRO.`;
+
+/** Tanya-jawab data. Riwayat percakapan disimpan di browser, bukan di server. */
+export async function POST(req: NextRequest) {
+  const session = await getSession();
+  const access = await checkAiAccess(session, "CHAT");
+  if (!access.ok) return NextResponse.json({ message: access.message }, { status: access.status });
+
+  const body = (await req.json().catch(() => null)) as { messages?: { role: string; content: string }[] } | null;
+  const history = (body?.messages ?? [])
+    .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
+    .slice(-10)
+    .map((m) => ({ role: m.role as "user" | "assistant", content: redact(m.content.slice(0, 2000)).text }));
+  if (!history.length || history[history.length - 1].role !== "user") return NextResponse.json({ message: "Pertanyaan kosong." }, { status: 400 });
+  // percakapan harus diawali pengguna
+  while (history.length && history[0].role !== "user") history.shift();
+
+  const messages: AiMessage[] = history;
+  const inputChars = history.reduce((a, m) => a + m.content.length, 0);
+  try {
+    let answer = "";
+    for (let round = 0; round < 5; round++) {
+      const res = await callClaude({ system: SYSTEM, messages, tools: AI_TOOLS, maxTokens: 1200 });
+      const uses = res.content.filter((c): c is Extract<AiContent, { type: "tool_use" }> => c.type === "tool_use");
+      if (res.stop_reason !== "tool_use" || !uses.length) {
+        answer = textOf(res);
+        break;
+      }
+      messages.push({ role: "assistant", content: res.content });
+      const results: AiContent[] = [];
+      for (const u of uses.slice(0, 4)) {
+        let out: string;
+        try {
+          out = (await runTool(u.name, u.input ?? {})).slice(0, 6000);
+        } catch (e) {
+          console.error("[ai] tool", u.name, (e as Error).message);
+          out = "Data tidak dapat dibaca saat ini.";
+        }
+        results.push({ type: "tool_result", tool_use_id: u.id, content: redact(out).text });
+      }
+      messages.push({ role: "user", content: results });
+    }
+    if (!answer) answer = "Maaf, pertanyaan ini terlalu luas untuk dijawab sekaligus. Coba persempit pertanyaannya.";
+    await logAiUsage(session!.userId, "CHAT", { ok: true, inputChars, outputChars: answer.length });
+    await logAudit({ userId: session!.userId, userName: session!.name, action: "AI_USE", entityType: "AI", description: "Memakai Asisten AI: tanya-jawab data." });
+    return NextResponse.json({ answer, remaining: access.settings.dailyLimit - access.usedToday - 1 });
+  } catch (e) {
+    await logAiUsage(session!.userId, "CHAT", { ok: false, inputChars, note: (e as Error).message });
+    return NextResponse.json({ message: e instanceof AiError ? e.message : "Asisten AI gagal menjawab. Coba lagi." }, { status: 502 });
+  }
+}

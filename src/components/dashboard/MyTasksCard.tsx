@@ -9,14 +9,16 @@ import { cn } from "@/lib/utils";
  * Hal pertama di Dasbor: pekerjaan bagian pengguna sendiri (sumber yang sama dengan Tugas Saya),
  * plus jumlah tugas bagian lain agar semua tahu apa yang sedang ditunggu.
  */
-export function MyTasksCard({ tasks, mine }: { tasks: Task[]; mine: TaskOwner | null }) {
-  const own = mine ? tasks.filter((t) => t.owner === mine) : tasks;
+export function MyTasksCard({ tasks, mine, myProjectIds }: { tasks: Task[]; mine: TaskOwner | null; myProjectIds?: string[] }) {
+  // PIC yang tertaut ke project: tugas project hanya dari project yang ia pegang
+  const mySet = myProjectIds && myProjectIds.length ? new Set(myProjectIds) : null;
+  const own = (mine ? tasks.filter((t) => t.owner === mine) : tasks).filter((t) => !mySet || !t.projectId || mySet.has(t.projectId));
   const sorted = [...own].sort((a, b) => (a.tone === b.tone ? 0 : a.tone === "bad" ? -1 : 1));
   const urgent = own.filter((t) => t.tone === "bad").length;
   const others = OWNER_ORDER.filter((o) => o !== mine)
     .map((o) => ({ o, n: tasks.filter((t) => t.owner === o).length }))
     .filter((x) => x.n > 0);
-  const title = mine ? `Tugas ${OWNER_LABEL[mine]}` : "Tugas semua bagian";
+  const title = mySet ? "Tugas Anda" : mine ? `Tugas ${OWNER_LABEL[mine]}` : "Tugas semua bagian";
 
   return (
     <Card>
@@ -28,7 +30,7 @@ export function MyTasksCard({ tasks, mine }: { tasks: Task[]; mine: TaskOwner | 
           <div>
             <h2 className="text-[15px] font-semibold text-ink dark:text-slate-100">{title}</h2>
             <p className="text-[12.5px] text-slate-500">
-              {own.length === 0 ? "Tidak ada yang perlu dikerjakan saat ini." : `${own.length} tugas${urgent ? `, ${urgent} mendesak` : ""}. Tugas hilang sendiri setelah datanya diperbarui.`}
+              {own.length === 0 ? "Tidak ada yang perlu dikerjakan saat ini." : `${own.length} tugas${urgent ? `, ${urgent} mendesak` : ""}${mySet ? ` dari ${mySet.size} project yang Anda pegang` : ""}. Tugas hilang sendiri setelah datanya diperbarui.`}
             </p>
           </div>
         </div>

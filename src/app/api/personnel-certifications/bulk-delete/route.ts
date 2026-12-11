@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
     userName: auth.session.name,
     action: "DELETE",
     entityType: "PersonnelCertification",
-    description: `Memindahkan ${result.count} sertifikasi personil ke Sampah sekaligus: ${certifications
+    description: `Memindahkan ${result.count} sertifikasi personil ke Trash sekaligus: ${certifications
       .map((c) => c.certificationName)
       .join(", ")}.`,
   });

@@ -18,7 +18,15 @@ export default async function EquipmentDetailPage(context: { params: Promise<{ i
 
   const equipment = await prisma.equipment.findFirst({
     where: { id: params.id, deletedAt: null },
-    include: { category: true, pic: { include: { department: true } } },
+    include: {
+      category: true,
+      pic: { include: { department: true } },
+      projectUses: {
+        where: { project: { deletedAt: null } },
+        include: { project: { select: { id: true, projectName: true, projectNumber: true, status: true, targetEndDate: true } } },
+        orderBy: { createdAt: "desc" },
+      },
+    },
   });
   if (!equipment) notFound();
 
@@ -88,6 +96,35 @@ export default async function EquipmentDetailPage(context: { params: Promise<{ i
                 <p className="text-sm text-ink font-medium">{f.value}</p>
               </div>
             ))}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Dipakai di project</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {equipment.projectUses.length === 0 ? (
+              <p className="text-sm text-slate-500">Belum tercatat di project mana pun. Alat ditambahkan dari halaman project, tab Risiko, HSE dan tim, bagian Alat.</p>
+            ) : (
+              <ul className="divide-y divide-slate-100 dark:divide-slate-800">
+                {equipment.projectUses.map((u) => {
+                  const until = u.endDate ?? u.project.targetEndDate;
+                  const short = u.project.status === "ONGOING" && equipment.nextCalibrationDate <= until;
+                  return (
+                    <li key={u.id} className="py-2.5">
+                      <Link href={`/projects/${u.project.id}#tim/alat`} className="text-sm font-medium text-ink hover:text-accent dark:text-slate-100">
+                        {u.project.projectName}
+                      </Link>
+                      <p className="text-xs text-slate-500">
+                        {u.project.projectNumber}, {u.project.status === "ONGOING" ? "berjalan" : u.project.status === "COMPLETED" ? "selesai" : "dibatalkan"}, dipakai sampai {formatDate(until)}
+                      </p>
+                      {short && <p className="text-xs font-medium text-signal-soon">Kalibrasi habis sebelum masa pakai di project ini selesai.</p>}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
           </CardContent>
         </Card>
 

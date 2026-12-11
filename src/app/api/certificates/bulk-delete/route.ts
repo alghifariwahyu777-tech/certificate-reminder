@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     userName: auth.session.name,
     action: "DELETE",
     entityType: "Certificate",
-    description: `Memindahkan ${result.count} sertifikat ke Sampah sekaligus: ${certificates
+    description: `Memindahkan ${result.count} sertifikat ke Trash sekaligus: ${certificates
       .map((c) => c.certificateNumber)
       .join(", ")}.`,
   });

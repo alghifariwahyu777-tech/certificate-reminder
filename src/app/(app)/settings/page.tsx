@@ -15,6 +15,8 @@ import { MyBranchSettings } from "@/components/settings/MyBranchSettings";
 import { ClientFeaturesForm } from "@/components/settings/ClientFeaturesForm";
 import { SampleDataPanel } from "@/components/settings/SampleDataPanel";
 import { RabTemplateForm } from "@/components/settings/RabTemplateForm";
+import { AiSettingsForm } from "@/components/settings/AiSettingsForm";
+import { getAiSettings } from "@/lib/ai/config";
 import { getTemplateMeta } from "@/lib/file-templates";
 import { getClientFeaturesEnabled } from "@/lib/features";
 import { SETTINGS_SECTIONS, visibleGroups } from "@/lib/nav";
@@ -31,6 +33,13 @@ export default async function SettingsPage() {
   const thresholds = await getMonitoringThresholds();
   const clientFeatures = await getClientFeaturesEnabled();
   const rabTemplate = await getTemplateMeta("rab");
+  const ai = await getAiSettings();
+  const since30 = new Date(Date.now() - 30 * 86_400_000);
+  const [aiTotal, aiFailed, aiUsers] = await Promise.all([
+    prisma.aiUsageLog.count({ where: { createdAt: { gte: since30 } } }),
+    prisma.aiUsageLog.count({ where: { createdAt: { gte: since30 }, ok: false } }),
+    prisma.aiUsageLog.groupBy({ by: ["userId"], where: { createdAt: { gte: since30 } } }).then((g) => g.length),
+  ]);
   // Pengaturan umum berlaku untuk semua cabang: hanya pengguna pusat yang dapat mengubahnya.
   const me = session ? await prisma.user.findUnique({ where: { id: session.userId }, select: { branch: true } }) : null;
   const myBranch = me?.branch ?? null;
@@ -106,6 +115,7 @@ export default async function SettingsPage() {
               }}
             />
             {isAdmin && <RabTemplateForm initial={rabTemplate} canManage={central} />}
+            {isAdmin && <AiSettingsForm canManage={central} initial={{ ...ai, usage30: { total: aiTotal, failed: aiFailed, users: aiUsers } }} />}
             {isAdmin && <ClientFeaturesForm initial={clientFeatures} canManage={central} />}
             {clientFeatures && <SettingsForm canManage={central} initialWhatsappNumber={settings?.adminWhatsappNumber || ""} />}
             {central && <SampleDataPanel loadedAt={settings?.sampleDataLoadedAt?.toISOString() ?? null} accounts={SAMPLE_ACCOUNTS} counts={SAMPLE_COUNTS} />}

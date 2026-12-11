@@ -93,7 +93,7 @@ export function buildEquipmentSimpleTemplateHtml(
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pengingat Kalibrasi Alat</title>
+    <title>Equipment Calibration Reminder</title>
   </head>
   <body style="margin:0;padding:0;background-color:#F2F4F7;font-family:'Plus Jakarta Sans','Segoe UI',Arial,Helvetica,sans-serif;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#F2F4F7;padding:32px 16px;">
@@ -171,7 +171,7 @@ export const DEFAULT_EQUIPMENT_BODY_HTML = `<!DOCTYPE html>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Pengingat Kalibrasi Alat</title>
+    <title>Equipment Calibration Reminder</title>
   </head>
   <body style="margin:0;padding:0;background-color:#F2F4F7;font-family:'Plus Jakarta Sans','Segoe UI',Arial,Helvetica,sans-serif;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#F2F4F7;padding:32px 16px;">

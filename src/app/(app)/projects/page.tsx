@@ -22,8 +22,8 @@ function formatRupiah(value: number): string {
   );
 }
 
-export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const { q } = await searchParams;
+export default async function ProjectsPage({ searchParams }: { searchParams: Promise<{ q?: string; client?: string; mine?: string }> }) {
+  const { q, client, mine } = await searchParams;
   const session = await getSession();
   const demo = await ensureDemoDataOnce();
   const [projects, categories, portfolio] = await Promise.all([
@@ -68,6 +68,8 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
 
         <ProjectListClient
           initialSearch={q || ""}
+          initialClientId={client || ""}
+          initialMine={mine === "1"}
           canManage={can(session?.role, "project")}
           canDelete={can(session?.role, "system")}
           extraActions={
@@ -82,7 +84,9 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
             projectName: p.projectName,
             categoryName: p.category.name,
             clientName: p.clientName,
+            clientId: p.clientId,
             pic: p.pic,
+            mine: !!session && p.picUserId === session.userId,
             targetEndDate: p.targetEndDate.toISOString(),
             status: p.status as "ONGOING" | "COMPLETED" | "CANCELLED",
             contractValue: p.contractValue?.toString() || null,

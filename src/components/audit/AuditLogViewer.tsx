@@ -87,6 +87,7 @@ const ENTITY_TYPES = [
   "Branch",
   "Settings",
   "FileTemplate",
+  "AI",
 ];
 
 const ENTITY_LABEL: Record<string, string> = {
@@ -97,7 +98,7 @@ const ENTITY_LABEL: Record<string, string> = {
   User: "Pengguna",
   Renewal: "Perpanjangan sertifikat",
   Auth: "Masuk dan keluar",
-  Reminder: "Pengingat email",
+  Reminder: "Reminder",
   Service: "Layanan",
   Application: "Permohonan",
   Employee: "Pegawai",
@@ -110,6 +111,7 @@ const ENTITY_LABEL: Record<string, string> = {
   Branch: "Cabang",
   Settings: "Pengaturan",
   FileTemplate: "Template berkas",
+  AI: "Asisten AI",
 };
 
 const ACTION_LABEL: Record<string, string> = {
@@ -122,9 +124,10 @@ const ACTION_LABEL: Record<string, string> = {
   PERMANENT_DELETE: "Menghapus permanen",
   UPLOAD: "Mengunggah",
   RENEW: "Memperpanjang",
-  SEND_REMINDER: "Mengirim pengingat",
+  SEND_REMINDER: "Mengirim reminder",
   VIEW_PRIVATE: "Membuka data pribadi",
   EXPORT: "Mengekspor",
+  AI_USE: "Memakai Asisten AI",
 };
 const ACTIONS = [
   "LOGIN",
@@ -139,6 +142,7 @@ const ACTIONS = [
   "SEND_REMINDER",
   "VIEW_PRIVATE",
   "EXPORT",
+  "AI_USE",
 ];
 
 export function AuditLogViewer() {

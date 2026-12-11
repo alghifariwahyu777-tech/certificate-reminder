@@ -12,8 +12,12 @@ import { cn } from "@/lib/utils";
 type Key = TaskOwner | "semua";
 
 /** Tasks per department, with the user's own department opened first. */
-export function TaskList({ tasks, mine }: { tasks: Task[]; mine: TaskOwner | null }) {
+export function TaskList({ tasks: allTasks, mine, myProjectIds = [] }: { tasks: Task[]; mine: TaskOwner | null; myProjectIds?: string[] }) {
   const [tab, setTab] = useState<Key>(mine ?? "semua");
+  // PIC yang tertaut ke project dapat membatasi tugas project ke project yang ia pegang
+  const [onlyMine, setOnlyMine] = useState(myProjectIds.length > 0);
+  const mySet = useMemo(() => new Set(myProjectIds), [myProjectIds]);
+  const tasks = useMemo(() => (onlyMine && mySet.size ? allTasks.filter((t) => !t.projectId || mySet.has(t.projectId)) : allTasks), [allTasks, onlyMine, mySet]);
   useEffect(() => {
     const h = window.location.hash.slice(1) as Key;
     if (h === "semua" || OWNER_ORDER.includes(h as TaskOwner)) setTab(h);
@@ -44,6 +48,12 @@ export function TaskList({ tasks, mine }: { tasks: Task[]; mine: TaskOwner | nul
           <p className="text-[13px] text-slate-500">
             {counts(tab)} tugas, {shown.filter((t) => t.tone === "bad").length} mendesak
           </p>
+          {mySet.size > 0 && (
+            <label className="flex cursor-pointer items-center gap-2 text-[13px] text-slate-600 dark:text-slate-300">
+              <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-accent" />
+              Hanya project saya ({mySet.size})
+            </label>
+          )}
         </div>
         {shown.length === 0 ? (
           <EmptyState>Tidak ada tugas untuk bagian ini. Semua sudah ditindaklanjuti.</EmptyState>

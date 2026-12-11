@@ -14,7 +14,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   const body = await request.json().catch(() => ({}));
   const reset = body?.reset === true;
   const done = await lockBaselineIfOpen(g.project.id, g.session.name, reset);
-  if (!done) return NextResponse.json({ message: "Baseline sudah dikunci sebelumnya." }, { status: 400 });
+  if (!done) return NextResponse.json({ message: "Rencana awal sudah dikunci sebelumnya." }, { status: 400 });
   await auditProjectMonitoring(g.session, g.project, "UPDATE", g.project.id, reset ? "Mengatur ulang baseline dari nilai kontrak, RAB, dan target saat ini" : "Mengunci baseline (rencana awal)");
   return NextResponse.json({ ok: true });
 }

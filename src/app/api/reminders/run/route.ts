@@ -34,7 +34,7 @@ async function handleReminderRun(request: NextRequest) {
     }
     if (session.role !== "ADMIN") {
       return NextResponse.json(
-        { message: "Hanya Administrator yang dapat menjalankan pengingat secara manual." },
+        { message: "Hanya Administrator yang dapat menjalankan reminder secara manual." },
         { status: 403 }
       );
     }

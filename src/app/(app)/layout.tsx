@@ -4,6 +4,7 @@ import { getSession } from "@/lib/auth";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { userBranchId } from "@/lib/branches";
 import { getClientFeaturesEnabled } from "@/lib/features";
+import { aiAvailability } from "@/lib/ai/config";
 
 export const metadata: Metadata = {
   title: "SIMPRO | PT Sucofindo (Persero)",
@@ -14,10 +15,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   if (!session) redirect("/login");
   const isBranchUser = !!(await userBranchId(session.userId));
   const clientFeatures = await getClientFeaturesEnabled();
+  const ai = await aiAvailability(session);
 
   return (
     <div className="flex h-screen overflow-hidden bg-paper dark:bg-slate-950">
-      <Sidebar role={session.role} isBranchUser={isBranchUser} clientFeatures={clientFeatures} />
+      <Sidebar role={session.role} isBranchUser={isBranchUser} clientFeatures={clientFeatures} aiChat={ai.CHAT} />
       <div className="flex-1 min-w-0 flex flex-col overflow-y-auto">
         <div className="flex-1">{children}</div>
         <footer className="px-5 md:px-8 py-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500">

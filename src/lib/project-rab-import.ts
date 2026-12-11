@@ -1,3 +1,4 @@
+import { syncProjectLinks } from "@/lib/project-links";
 import { syncProjectFromPackages } from "@/lib/project-packages";
 import ExcelJS from "exceljs";
 import { prisma } from "@/lib/prisma";
@@ -591,6 +592,7 @@ export async function commitRabImport(projectId: string, data: RabData, fileName
     ...(pkg && Object.keys(packageData).length ? [prisma.projectPackage.update({ where: { id: pkg.id }, data: packageData })] : []),
   ]);
   if (pkg) await syncProjectFromPackages(prisma, projectId);
+  if (projectData.clientName) await syncProjectLinks(projectId);
 
   // the first RAB becomes the baseline; an earlier baseline locked without any RAB is replaced
   const baselineEmpty = !p.baselineLockedAt || !p.baselineBudget || Number(p.baselineBudget) === 0;

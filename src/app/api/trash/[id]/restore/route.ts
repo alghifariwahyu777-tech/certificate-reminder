@@ -21,7 +21,7 @@ export async function POST(_request: NextRequest, context: { params: Promise<{ i
       action: "RESTORE",
       entityType: "Certificate",
       entityId: certificate.id,
-      description: `Memulihkan sertifikat "${certificate.certificateName}" (${certificate.certificateNumber}) dari Sampah.`,
+      description: `Memulihkan sertifikat "${certificate.certificateName}" (${certificate.certificateNumber}) dari Trash.`,
     });
 
     return NextResponse.json({ success: true });
@@ -60,7 +60,7 @@ export async function POST(_request: NextRequest, context: { params: Promise<{ i
       action: "RESTORE",
       entityType: "Project",
       entityId: project.id,
-      description: `Memulihkan project "${project.projectName}" (${project.projectNumber}) dari Sampah.`,
+      description: `Memulihkan project "${project.projectName}" (${project.projectNumber}) dari Trash.`,
     });
 
     return NextResponse.json({ success: true });
@@ -79,11 +79,11 @@ export async function POST(_request: NextRequest, context: { params: Promise<{ i
       action: "RESTORE",
       entityType: "Equipment",
       entityId: equipment.id,
-      description: `Memulihkan alat "${equipment.name}" dari Sampah.`,
+      description: `Memulihkan alat "${equipment.name}" dari Trash.`,
     });
 
     return NextResponse.json({ success: true });
   }
 
-  return NextResponse.json({ message: "Data tidak ditemukan di Sampah." }, { status: 404 });
+  return NextResponse.json({ message: "Data tidak ditemukan di Trash." }, { status: 404 });
 }

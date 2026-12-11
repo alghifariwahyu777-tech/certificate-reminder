@@ -339,7 +339,7 @@ function BaselineCard({ data }: { data: ProjectMonitoringDTO }) {
 
   async function lock(reset: boolean) {
     setError(null);
-    const err = await send("POST", `/api/projects/${data.projectId}/baseline`, { reset }, reset ? "Baseline diatur ulang." : "Baseline dikunci.");
+    const err = await send("POST", `/api/projects/${data.projectId}/baseline`, { reset }, reset ? "Rencana awal diatur ulang." : "Rencana awal dikunci.");
     if (err) setError(err);
     else setConfirm(false);
   }
@@ -393,7 +393,7 @@ function BaselineCard({ data }: { data: ProjectMonitoringDTO }) {
         )}
         <FormError message={error} />
       </CardContent>
-      <Modal isOpen={confirm} onClose={() => setConfirm(false)} title="Atur ulang baseline?">
+      <Modal isOpen={confirm} onClose={() => setConfirm(false)} title="Atur ulang rencana awal?">
         <div className="space-y-4 text-sm">
           <p className="text-slate-600 dark:text-slate-300">
             Rencana awal akan diganti dengan nilai kontrak, RAB, dan target selesai <strong>saat ini</strong>. Gunakan hanya untuk memperbaiki rencana awal yang terkunci terlalu dini;

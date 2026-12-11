@@ -1,5 +1,6 @@
 import {
   MapPin,
+  Sparkles,
   Award,
   BookOpen,
   ListChecks,
@@ -79,6 +80,7 @@ export const PAGE_ICON: Record<string, LucideIcon> = {
   "/dashboard": ENTITY_ICON.dashboard,
   "/tasks": ENTITY_ICON.tasks,
   "/guide": ENTITY_ICON.guide,
+  "/ai": Sparkles,
   "/applications": ENTITY_ICON.application,
   "/departments": ENTITY_ICON.department,
   "/branches": ENTITY_ICON.branch,

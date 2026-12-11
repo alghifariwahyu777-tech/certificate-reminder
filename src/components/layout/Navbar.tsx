@@ -7,7 +7,9 @@ import { BranchSwitcher } from "@/components/branch/BranchSwitcher";
 import { getSession } from "@/lib/auth";
 import { getBranchContext } from "@/lib/branches";
 import { getClientFeaturesEnabled } from "@/lib/features";
+import { aiAvailability } from "@/lib/ai/config";
 import Link from "next/link";
+import { GlobalSearch } from "./GlobalSearch";
 
 export async function Navbar({
   title,
@@ -23,6 +25,7 @@ export async function Navbar({
   const session = await getSession();
   const branch = session ? await getBranchContext(session.userId).catch(() => null) : null;
   const clientFeatures = await getClientFeaturesEnabled();
+  const ai = await aiAvailability(session);
   const initials = adminName
     .split(" ")
     .map((w) => w[0])
@@ -33,7 +36,7 @@ export async function Navbar({
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 bg-paper/95 dark:bg-slate-950/95 backdrop-blur px-5 py-4 md:px-8">
       <div className="flex items-center gap-3">
-        <MobileNav role={role} isBranchUser={!!branch && !branch.isCentral} clientFeatures={clientFeatures} />
+        <MobileNav role={role} isBranchUser={!!branch && !branch.isCentral} clientFeatures={clientFeatures} aiChat={ai.CHAT} />
         <PageIcon />
         <div className="min-w-0">
           <h1 className="font-bold text-lg text-ink dark:text-slate-100 leading-tight">{title}</h1>
@@ -41,6 +44,7 @@ export async function Navbar({
         </div>
       </div>
       <div className="flex items-center gap-2.5">
+        <GlobalSearch />
         {branch && <BranchSwitcher isCentral={branch.isCentral} activeId={branch.active?.id || null} branches={branch.branches} />}
         <ThemeToggle />
         <NotificationBell />

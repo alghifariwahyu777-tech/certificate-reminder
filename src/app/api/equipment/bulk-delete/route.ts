@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     userName: auth.session.name,
     action: "DELETE",
     entityType: "Equipment",
-    description: `Memindahkan ${result.count} alat ke Sampah sekaligus: ${items
+    description: `Memindahkan ${result.count} alat ke Trash sekaligus: ${items
       .map((c) => c.name)
       .join(", ")}.`,
   });

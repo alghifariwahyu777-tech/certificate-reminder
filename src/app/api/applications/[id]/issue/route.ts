@@ -58,7 +58,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   }));
   if (duplicate) {
     const message = duplicate.deletedAt
-      ? "Nomor sertifikat ini sudah dipakai oleh sertifikat yang ada di Sampah. Pulihkan atau hapus permanen sertifikat itu dulu."
+      ? "Nomor sertifikat ini sudah dipakai oleh sertifikat yang ada di Trash. Pulihkan atau hapus permanen sertifikat itu dulu."
       : "Nomor sertifikat sudah digunakan.";
     return NextResponse.json({ message }, { status: 409 });
   }

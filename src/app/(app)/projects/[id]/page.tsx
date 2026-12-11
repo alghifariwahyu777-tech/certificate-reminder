@@ -16,6 +16,8 @@ import { summarizeHse, toHseRecord } from "@/lib/project-hse";
 import { HsePanel } from "@/components/project/monitoring/HsePanel";
 import { certWarnings, contractWarning } from "@/lib/personnel-mapping";
 import { TeamPanel } from "@/components/project/monitoring/TeamPanel";
+import { EquipmentPanel } from "@/components/project/monitoring/EquipmentPanel";
+import { AiProjectSummary } from "@/components/ai/AiProjectSummary";
 import { CloseoutPanel } from "@/components/project/monitoring/CloseoutPanel";
 import { MarginPanel } from "@/components/project/monitoring/MarginPanel";
 import { MonitoringTabs } from "@/components/project/monitoring/MonitoringTabs";
@@ -404,6 +406,13 @@ export default async function ProjectDetailPage(context: { params: Promise<{ id:
   );
 
   const simple = monitoring.input.simple === true;
+  // alat project yang kalibrasinya habis sebelum masa pakai selesai
+  const equipmentProblems = (
+    await prisma.projectEquipment.findMany({
+      where: { projectId: project.id, equipment: { deletedAt: null } },
+      select: { endDate: true, equipment: { select: { nextCalibrationDate: true } } },
+    })
+  ).filter((u) => u.equipment.nextCalibrationDate <= (u.endDate ?? project.targetEndDate)).length;
   const startMs = (project.startDate ?? project.createdAt).getTime();
   const endMs = (project.actualEndDate ?? project.targetEndDate).getTime();
   const durationDays = Math.max(1, Math.round((project.targetEndDate.getTime() - startMs) / 86400000));
@@ -501,6 +510,7 @@ export default async function ProjectDetailPage(context: { params: Promise<{ id:
           panels={{
             ringkasan: (
               <div className="space-y-4">
+                <AiProjectSummary projectId={project.id} />
                 {simple && <SimpleProgressCard data={monitoring} />}
                 <PackageOverview data={monitoring} />
                 <SummaryPanel data={monitoring} />
@@ -567,6 +577,7 @@ export default async function ProjectDetailPage(context: { params: Promise<{ id:
               },
               { key: "hse", label: "HSE", badge: monitoring.hse.summary.signal === "bad" ? 1 : undefined, node: <HsePanel data={monitoring} /> },
               { key: "personil", label: "Tim", badge: monitoring.team.filter((m) => m.warnings.some((w) => w.expired)).length || undefined, node: <TeamPanel data={monitoring} /> },
+              { key: "alat", label: "Alat", badge: equipmentProblems || undefined, node: <EquipmentPanel projectId={project.id} /> },
             ],
             dokumen: [
               { key: "kontrak", label: "Kontrak dan addendum", node: kontrak },

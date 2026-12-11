@@ -1,3 +1,4 @@
+import { syncProjectLinks } from "@/lib/project-links";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { withoutBranchScope } from "@/lib/branch-scope";
@@ -83,6 +84,9 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
     include: { category: true },
   });
 
+  // klien baru otomatis masuk Daftar Klien; PIC ditautkan ke akun pengguna lewat email
+  await syncProjectLinks(updated.id);
+
   await logAudit({
     userId: auth.session.userId,
     userName: auth.session.name,
@@ -111,7 +115,7 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
     action: "DELETE",
     entityType: "Project",
     entityId: project.id,
-    description: `Memindahkan project "${project.projectName}" (${project.projectNumber}) ke Sampah.`,
+    description: `Memindahkan project "${project.projectName}" (${project.projectNumber}) ke Trash.`,
   });
 
   return NextResponse.json({ success: true });

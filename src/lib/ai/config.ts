@@ -1,0 +1,85 @@
+/**
+ * Asisten AI (opsional). Mati secara bawaan; dinyalakan Administrator pusat di
+ * Pengaturan, dan hanya bekerja bila kunci API diisi di server (ANTHROPIC_API_KEY).
+ *
+ * Batasan yang dipegang di sini:
+ * - hanya peran yang dipilih Administrator;
+ * - batas permintaan per pengguna per hari;
+ * - setiap fitur dapat dimatikan sendiri-sendiri.
+ */
+import { prisma } from "@/lib/prisma";
+import type { SessionPayload } from "@/lib/auth";
+
+export type AiFeature = "DOC_READ" | "SUMMARY" | "CHAT";
+
+export const AI_FEATURE_LABEL: Record<AiFeature, string> = {
+  DOC_READ: "Membaca kontrak untuk mengisi form project",
+  SUMMARY: "Ringkasan project",
+  CHAT: "Tanya-jawab data",
+};
+
+export type AiSettings = {
+  enabled: boolean;
+  roles: string[];
+  dailyLimit: number;
+  docRead: boolean;
+  summary: boolean;
+  chat: boolean;
+  keyConfigured: boolean;
+  model: string;
+};
+
+export const DEFAULT_AI_MODEL = "claude-sonnet-5-5";
+
+export async function getAiSettings(): Promise<AiSettings> {
+  const s = await prisma.appSettings.findUnique({ where: { id: "default" } });
+  return {
+    enabled: s?.aiEnabled ?? false,
+    roles: (s?.aiRoles ?? "ADMIN,MANAGEMENT,PM").split(",").map((r) => r.trim()).filter(Boolean),
+    dailyLimit: s?.aiDailyLimit ?? 20,
+    docRead: s?.aiDocReadEnabled ?? true,
+    summary: s?.aiSummaryEnabled ?? true,
+    chat: s?.aiChatEnabled ?? true,
+    keyConfigured: !!process.env.ANTHROPIC_API_KEY,
+    model: process.env.ANTHROPIC_MODEL || DEFAULT_AI_MODEL,
+  };
+}
+
+/** Tanggal hari ini (WIB) dalam UTC, untuk menghitung batas harian. */
+function startOfTodayWib(): Date {
+  const now = Date.now() + 7 * 3600_000;
+  const d = new Date(now);
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - 7 * 3600_000);
+}
+
+export type AiAccess = { ok: true; settings: AiSettings; usedToday: number } | { ok: false; status: number; message: string };
+
+/** Fitur AI apa saja yang dapat dipakai pengguna ini (untuk menampilkan tombol). */
+export async function aiAvailability(session: SessionPayload | null): Promise<Record<AiFeature, boolean>> {
+  const none = { DOC_READ: false, SUMMARY: false, CHAT: false };
+  if (!session) return none;
+  const s = await getAiSettings();
+  if (!s.enabled || !s.keyConfigured || !s.roles.includes(session.role)) return none;
+  return { DOC_READ: s.docRead, SUMMARY: s.summary, CHAT: s.chat };
+}
+
+export async function checkAiAccess(session: SessionPayload | null, feature: AiFeature): Promise<AiAccess> {
+  if (!session) return { ok: false, status: 401, message: "Unauthorized" };
+  const settings = await getAiSettings();
+  if (!settings.enabled) return { ok: false, status: 403, message: "Asisten AI belum diaktifkan oleh Administrator." };
+  if (!settings.keyConfigured) return { ok: false, status: 503, message: "Asisten AI belum dapat dipakai: kunci API belum dipasang di server." };
+  if (!settings.roles.includes(session.role)) return { ok: false, status: 403, message: "Peran Anda tidak diberi akses Asisten AI." };
+  const featureOn = feature === "DOC_READ" ? settings.docRead : feature === "SUMMARY" ? settings.summary : settings.chat;
+  if (!featureOn) return { ok: false, status: 403, message: `Fitur "${AI_FEATURE_LABEL[feature]}" dimatikan oleh Administrator.` };
+  const usedToday = await prisma.aiUsageLog.count({ where: { userId: session.userId, createdAt: { gte: startOfTodayWib() } } });
+  if (usedToday >= settings.dailyLimit)
+    return { ok: false, status: 429, message: `Batas ${settings.dailyLimit} permintaan AI per hari sudah tercapai. Coba lagi besok.` };
+  return { ok: true, settings, usedToday };
+}
+
+/** Catat pemakaian: hanya metadata (fitur, ukuran, berhasil/gagal), tanpa isi pertanyaan atau dokumen. */
+export async function logAiUsage(userId: string, feature: AiFeature, info: { ok: boolean; inputChars?: number; outputChars?: number; note?: string }) {
+  await prisma.aiUsageLog
+    .create({ data: { userId, feature, ok: info.ok, inputChars: info.inputChars ?? 0, outputChars: info.outputChars ?? 0, note: info.note?.slice(0, 200) } })
+    .catch(() => {});
+}
