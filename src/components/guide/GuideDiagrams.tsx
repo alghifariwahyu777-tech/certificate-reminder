@@ -113,7 +113,7 @@ export function SCurveDiagram() {
   const plan = "M40 190 C 150 190, 170 40, 480 30";
   const actual = "M40 190 C 130 189, 170 120, 300 112";
   return (
-    <Figure caption="Kurva S membandingkan progres kumulatif rencana (abu-abu putus-putus) dan realisasi (biru). Selisih tegak pada hari ini adalah deviasi.">
+    <Figure caption="Kurva S membandingkan progres kumulatif rencana (abu-abu putus-putus) dan realisasi (biru). Jarak tegak keduanya pada hari ini adalah selisih dari rencana (deviasi).">
       <svg viewBox="0 0 520 230" className="h-auto w-full max-w-[560px]" role="img" aria-label="Contoh kurva S">
         {[0, 25, 50, 75, 100].map((v) => {
           const y = 190 - v * 1.6;
@@ -137,7 +137,7 @@ export function SCurveDiagram() {
         <line x1={306} x2={318} y1={68} y2={68} stroke={C.bad} strokeWidth={2} />
         <line x1={306} x2={318} y1={110} y2={110} stroke={C.bad} strokeWidth={2} />
         <text x={324} y={88} fontSize={12} fontWeight={700} fill={C.bad}>
-          Deviasi −29 poin
+          Selisih −29%
         </text>
         <text x={324} y={103} fontSize={11} className={svgText}>
           rencana 78%, realisasi 49%
@@ -213,7 +213,7 @@ export function GanttDiagram() {
     { name: "C. Pelaporan", plan: [400, 500], fill: 0, color: C.actual, note: "belum mulai, rencana 0%" },
   ];
   return (
-    <Figure caption="Batang abu-abu adalah rencana, isinya adalah realisasi. Rencana dibagi rata per hari, jadi pada garis hari ini rencana kegiatan B sudah 40%. Isi batang B baru 12%, tertinggal 28 poin.">
+    <Figure caption="Batang abu-abu adalah rencana, isinya adalah realisasi. Rencana dibagi rata per hari, jadi pada garis hari ini rencana kegiatan B sudah 40%. Isi batang B baru 12%, tertinggal 28%.">
       <svg viewBox="0 0 520 170" className="h-auto w-full max-w-[560px]" role="img" aria-label="Contoh Gantt chart">
         {rows.map((r, i) => {
           const y = 20 + i * 45;

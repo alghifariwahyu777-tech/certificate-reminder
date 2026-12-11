@@ -68,7 +68,7 @@ export function SummaryPanel({ data }: { data: ProjectMonitoringDTO }) {
   }
   if (ongoing && s.unbilledEarned > 0 && s.contractValue > 0) alerts.push({ tone: "info", text: `Nilai pekerjaan selesai yang belum ditagih sekitar ${formatRupiah(s.unbilledEarned, true)}.`, href: "#keuangan/termin", action: "Lihat termin" });
   if (!simple && s.milestoneTotal > 0 && Math.abs(s.milestoneWeightTotal - 100) > 0.05)
-    alerts.push({ tone: "info", text: `Total bobot milestone ${s.milestoneWeightTotal}% (idealnya 100%); progres tetap dinormalisasi ke 100%.`, href: "#jadwal/milestone", action: "Lihat milestone" });
+    alerts.push({ tone: "info", text: `Total bobot milestone ${s.milestoneWeightTotal}% (seharusnya 100%). Sistem tetap menghitung progres seolah totalnya 100%.`, href: "#jadwal/milestone", action: "Lihat milestone" });
 
   const timeTone: Tone = m.signals.time;
   const costTone: Tone = m.signals.cost;
@@ -105,7 +105,7 @@ export function SummaryPanel({ data }: { data: ProjectMonitoringDTO }) {
             <>
               {simple ? "Progres pekerjaan." : "Progres realisasi / rencana."}{" "}
               {ongoing ? (s.daysRemaining >= 0 ? `Sisa ${s.daysRemaining} hari` : `Terlambat ${Math.abs(s.daysRemaining)} hari`) : `Target ${shortDate(new Date(data.targetEndDate).getTime())}`}
-              {data.trend ? `, ${data.trend > 0 ? "membaik" : "memburuk"} ${Math.abs(data.trend).toLocaleString("id-ID")} poin dari minggu lalu` : ""}
+              {data.trend ? `, ${data.trend > 0 ? "membaik" : "makin tertinggal"} ${Math.abs(data.trend).toLocaleString("id-ID")}% dibanding minggu lalu` : ""}
             </>
           }
         />
@@ -200,10 +200,10 @@ export function SummaryPanel({ data }: { data: ProjectMonitoringDTO }) {
                 <dd className="text-[15px] font-bold text-ink dark:text-slate-100">{formatPercent(s.plannedPercent)}</dd>
               </div>
               <div>
-                <dt className="text-slate-500">Deviasi</dt>
+                <dt className="text-slate-500">Selisih dari rencana</dt>
                 <dd className={cn("text-[15px] font-bold", s.deviation < -0.05 ? "text-signal-expired" : "text-signal-active")}>
                   {s.deviation > 0 ? "+" : ""}
-                  {s.deviation.toLocaleString("id-ID", { maximumFractionDigits: 1 })} poin
+                  {s.deviation.toLocaleString("id-ID", { maximumFractionDigits: 1 })}%
                 </dd>
               </div>
               <div>

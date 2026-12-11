@@ -97,7 +97,7 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
     action: "DELETE",
     entityType: "Equipment",
     entityId: equipment.id,
-    description: `Memindahkan alat "${equipment.name}" ke Trash.`,
+    description: `Memindahkan alat "${equipment.name}" ke Sampah.`,
   });
 
   return NextResponse.json({ success: true });

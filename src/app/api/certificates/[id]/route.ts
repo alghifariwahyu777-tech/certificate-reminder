@@ -47,7 +47,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
   }));
   if (duplicate) {
     const message = duplicate.deletedAt
-      ? "Nomor sertifikat ini sudah dipakai oleh sertifikat yang ada di Trash. Pulihkan atau hapus permanen sertifikat itu dulu."
+      ? "Nomor sertifikat ini sudah dipakai oleh sertifikat yang ada di Sampah. Pulihkan atau hapus permanen sertifikat itu dulu."
       : "Nomor sertifikat sudah digunakan.";
     return NextResponse.json({ message }, { status: 409 });
   }
@@ -95,7 +95,7 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
     action: "DELETE",
     entityType: "Certificate",
     entityId: certificate.id,
-    description: `Memindahkan sertifikat "${certificate.certificateName}" (${certificate.certificateNumber}) ke Trash.`,
+    description: `Memindahkan sertifikat "${certificate.certificateName}" (${certificate.certificateNumber}) ke Sampah.`,
   });
 
   return NextResponse.json({ success: true });

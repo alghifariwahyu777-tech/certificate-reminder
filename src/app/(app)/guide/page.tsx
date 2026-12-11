@@ -179,7 +179,7 @@ export default async function GuidePage() {
             <Steps
               items={[
                 ["PM", "membuat project: nomor, klien, nilai kontrak, tanggal mulai, target selesai, PIC, portofolio, lokasi. Paling cepat dengan mengunggah file RAB, data terisi otomatis", "Daftar Project, Tambah project"],
-                ["PM atau Keuangan", "mengunggah RAB. RAB pertama dikunci sebagai baseline (rencana awal) untuk pembanding biaya dan margin", "project, Keuangan, RAB dan biaya"],
+                ["PM atau Keuangan", "mengunggah RAB. RAB pertama dikunci sebagai rencana awal untuk pembanding biaya dan margin", "project, Keuangan, RAB dan biaya"],
                 ["PM", "mengisi kegiatan beserta tanggal mulai, tanggal selesai, dan bobot. Ini membentuk Gantt chart dan garis rencana kurva S", "project, Jadwal dan progres, Gantt dan kegiatan"],
                 ["PM", "bila punya jadwal resmi dari kontrak, mengisi rencana kurva S (persen kumulatif per tanggal)", "project, Jadwal dan progres, Progres, Atur rencana"],
                 ["Human Capital", "menugaskan personil ke project; sistem memeriksa sertifikasi setiap personil sampai akhir masa tugas", "project, Risiko HSE dan tim, Tim"],
@@ -223,7 +223,7 @@ export default async function GuidePage() {
           lead: (
             <ul className="list-disc space-y-1.5 pl-5">
               <li>
-                <strong>Setiap ada kemajuan</strong>: PM memperbarui realisasi setiap kegiatan. Progres dianggap basi bila tidak diperbarui {th.progressStaleDays} hari.
+                <strong>Setiap ada kemajuan</strong>: PM memperbarui realisasi setiap kegiatan. Progres dianggap terlambat diperbarui bila tidak diperbarui {th.progressStaleDays} hari.
               </li>
               <li>
                 <strong>Setiap ada biaya</strong>: PM atau Keuangan mencatat biaya beserta penyebabnya.
@@ -248,11 +248,11 @@ export default async function GuidePage() {
         {
           id: "progres",
           tags: "progres kurva s deviasi rencana realisasi",
-          title: "Progres dan deviasi",
+          title: "Progres dan selisih dari rencana",
           lead: (
             <p>
               <strong>Progres realisasi</strong> adalah pekerjaan yang sudah selesai. <strong>Progres rencana</strong> adalah pekerjaan yang seharusnya sudah selesai hari ini.
-              Selisih keduanya disebut <strong>deviasi</strong>. Deviasi negatif berarti terlambat.
+              Selisih keduanya disebut <strong>selisih dari rencana</strong> (sering juga disebut deviasi). Angka negatif berarti terlambat.
             </p>
           ),
           figure: <SCurvePlay warn={th.deviationWarning} crit={th.deviationCritical} />,
@@ -263,12 +263,12 @@ export default async function GuidePage() {
               <p>Kedua angka dihitung dari jadwal kegiatan:</p>
               <Formula>Rencana project = jumlah (rencana kegiatan × bobot kegiatan)</Formula>
               <Formula>Realisasi project = jumlah (realisasi kegiatan × bobot kegiatan)</Formula>
-              <Example>kegiatan A bobot 60% direncanakan 15% dan terealisasi 6%; kegiatan B bobot 40% belum mulai. Rencana project = 60% × 15% = 9%, realisasi = 60% × 6% = 3,6%, deviasi −5,4 poin.</Example>
+              <Example>kegiatan A bobot 60% direncanakan 15% dan terealisasi 6%; kegiatan B bobot 40% belum mulai. Rencana project = 60% × 15% = 9%, realisasi = 60% × 6% = 3,6%, selisih −5,4%, artinya tertinggal 5,4% dari target saat ini.</Example>
               <p>
                 Bila bobot tidak diisi, setiap kegiatan dihitung sama besar. Bila kontrak memiliki kurva S resmi, isi di tab Kurva S dan realisasi; garis rencana lalu mengikuti
                 kurva resmi itu. Project tanpa kegiatan memakai kurva S standar dan progres diisi langsung sebagai persentase project.
               </p>
-              <Formula>Deviasi = progres realisasi − progres rencana (dalam poin persen)</Formula>
+              <Formula>Selisih dari rencana = progres realisasi − progres rencana (dalam %)</Formula>
             </>
           ),
         },
@@ -279,13 +279,13 @@ export default async function GuidePage() {
           lead: (
             <ul className="space-y-1.5">
               <li>
-                <strong className="text-signal-active">Sesuai rencana</strong>: tertinggal kurang dari {th.deviationWarning} poin, atau mendahului rencana.
+                <strong className="text-signal-active">Sesuai rencana</strong>: tertinggal kurang dari {th.deviationWarning}%, atau mendahului rencana.
               </li>
               <li>
-                <strong className="text-signal-soon">Waspada</strong>: tertinggal {th.deviationWarning} sampai kurang dari {th.deviationCritical} poin.
+                <strong className="text-signal-soon">Waspada</strong>: tertinggal {th.deviationWarning} sampai kurang dari {th.deviationCritical}%.
               </li>
               <li>
-                <strong className="text-signal-expired">Kritis</strong>: tertinggal {th.deviationCritical} poin atau lebih, atau sudah melewati target selesai.
+                <strong className="text-signal-expired">Kritis</strong>: tertinggal {th.deviationCritical}% atau lebih, atau sudah melewati target selesai.
               </li>
               <li className="text-slate-500">Batas ini dapat diubah Administrator di menu Pengaturan.</li>
             </ul>
@@ -374,7 +374,7 @@ export default async function GuidePage() {
           moreLabel: "Lihat cara menghitung",
           more: (
             <>
-              <Formula>Margin rencana = nilai kontrak awal − total RAB awal (baseline)</Formula>
+              <Formula>Margin rencana = nilai kontrak awal − total RAB awal</Formula>
               <Formula>Margin realisasi = (progres × nilai kontrak) − biaya yang sudah keluar</Formula>
               <p>Pada awal project margin realisasi mudah naik turun karena biaya mobilisasi belum diimbangi progres.</p>
               <Formula>Proyeksi biaya akhir = biaya yang sudah keluar + sisa RAB untuk pekerjaan yang belum dikerjakan</Formula>
@@ -385,7 +385,7 @@ export default async function GuidePage() {
               </Example>
               <p>
                 <strong>Target margin</strong> diambil dari RAB project (kolom target margin), atau margin rencana bila tidak ada. Project di bawah target bila proyeksinya lebih
-                rendah lebih dari 1 poin. Proyeksi tidak pernah menganggap sisa pekerjaan lebih murah dari RAB.
+                rendah lebih dari 1%. Proyeksi tidak pernah menganggap sisa pekerjaan lebih murah dari RAB.
               </p>
             </>
           ),
@@ -424,7 +424,7 @@ export default async function GuidePage() {
         {
           id: "pareto",
           tags: "pareto penyebab biaya pembengkakan kendala bobot kategori",
-          title: "Pareto penyebab masalah",
+          title: "Penyebab masalah terbesar (Pareto)",
           lead: (
             <p>
               Pareto mengurutkan penyebab dari yang terbesar. Perbaiki penyebab paling kiri lebih dulu, karena biasanya sedikit penyebab menyumbang sebagian besar masalah. Klik
@@ -663,7 +663,7 @@ export default async function GuidePage() {
             <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[10rem_1fr]">
               {[
                 ["RAB", "Rencana anggaran biaya: rincian biaya yang direncanakan untuk menyelesaikan project."],
-                ["Baseline", "RAB, nilai kontrak, dan target selesai yang dikunci saat RAB pertama diunggah; pembanding untuk semua perubahan."],
+                ["Rencana awal (baseline)", "RAB, nilai kontrak, dan target selesai yang dikunci saat RAB pertama diunggah; pembanding untuk semua perubahan."],
                 ["Addendum", "Perubahan kontrak: nilai, lingkup, atau target selesai."],
                 ["Termin", "Bagian nilai kontrak yang ditagih pada tahap tertentu."],
                 ["BAPP", "Berita acara penyelesaian pekerjaan."],

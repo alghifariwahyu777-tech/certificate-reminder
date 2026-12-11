@@ -11,6 +11,7 @@ import { runProjectMonitoringAlerts } from "@/lib/project-alerts";
 import { takeWeeklySnapshots } from "@/lib/project-snapshots";
 import { runWeeklyReport } from "@/lib/weekly-report-send";
 import { applyDueTerminations, runHrReminders } from "@/lib/hr";
+import { LEVEL_LABEL } from "@/lib/hr-shared";
 
 /** Reminder milestones per spec: days remaining before expiry (0 = expiry day itself). */
 export const REMINDER_MILESTONES = [90, 60, 30, 14, 7, 3, 1, 0] as const;
@@ -70,7 +71,7 @@ export async function runReminderCheck(): Promise<ReminderRunSummary> {
       if (r.status === "SENT") summary.sent += 1;
       else if (r.status === "FAILED") summary.failed += 1;
       else summary.skipped += 1;
-      summary.details.push({ certificateNumber: i.kind === "KONTRAK" ? "Kontrak" : "Asesmen", certificateName: `${i.name}: ${i.title}`, milestoneDays: Math.max(0, i.days), label: i.level, status: r.status === "NONE" ? "SKIPPED" : r.status, errorMessage: r.error });
+      summary.details.push({ certificateNumber: i.kind === "KONTRAK" ? "Kontrak" : "Asesmen", certificateName: `${i.name}: ${i.title}`, milestoneDays: Math.max(0, i.days), label: LEVEL_LABEL[i.level as keyof typeof LEVEL_LABEL] ?? i.level, status: r.status === "NONE" ? "SKIPPED" : r.status, errorMessage: r.error });
     }
   });
 

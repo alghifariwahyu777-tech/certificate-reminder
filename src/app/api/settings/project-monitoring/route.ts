@@ -35,7 +35,7 @@ export async function PUT(request: NextRequest) {
     userName: auth.session.name,
     action: "UPDATE",
     entityType: "ProjectMonitoring",
-    description: `Mengubah ambang monitoring project: waspada ${parsed.data.projectDeviationWarning} poin, kritis ${parsed.data.projectDeviationCritical} poin, progres basi ${parsed.data.projectProgressStaleDays} hari, invoice telat ${parsed.data.projectInvoiceOverdueDays} hari, margin tergerus ${parsed.data.projectMarginDropAlert} poin.`,
+    description: `Mengubah pengaturan monitoring project: waspada ${parsed.data.projectDeviationWarning}%, kritis ${parsed.data.projectDeviationCritical}%, progres tidak diperbarui ${parsed.data.projectProgressStaleDays} hari, invoice telat ${parsed.data.projectInvoiceOverdueDays} hari, penurunan margin ${parsed.data.projectMarginDropAlert}%.`,
   });
 
   return NextResponse.json({ thresholds: await getMonitoringThresholds() });

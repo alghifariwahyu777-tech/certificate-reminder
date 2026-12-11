@@ -31,7 +31,7 @@ export async function PUT(request: NextRequest) {
     userName: auth.session.name,
     action: "UPDATE",
     entityType: "ProjectMonitoring",
-    description: `Mengubah pengaturan laporan mingguan (${v.weeklyReportEnabled ? "aktif" : "nonaktif"}, ${recipients.length} penerima) dan permintaan update PIC (${v.picUpdateRequestEnabled ? "aktif" : "nonaktif"}).`,
+    description: `Mengubah pengaturan laporan mingguan (${v.weeklyReportEnabled ? "aktif" : "nonaktif"}, ${recipients.length} penerima) dan permintaan pembaruan progres ke PIC (${v.picUpdateRequestEnabled ? "aktif" : "nonaktif"}).`,
   });
   return NextResponse.json({ ok: true, recipients });
 }

@@ -115,5 +115,5 @@ export async function DELETE(_request: NextRequest, context: { params: Promise<{
     return NextResponse.json({ success: true });
   }
 
-  return NextResponse.json({ message: "Data tidak ditemukan di Trash." }, { status: 404 });
+  return NextResponse.json({ message: "Data tidak ditemukan di Sampah." }, { status: 404 });
 }

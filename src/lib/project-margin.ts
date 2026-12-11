@@ -151,7 +151,7 @@ export function analyzeMargin(input: MonitoringInput, summary: MonitoringSummary
 
   // margin bridge: planned → forecast, every step sums exactly
   const otherOverrun = eac - budget - delayCost - extraScopeCost - reworkCost;
-  const bridge: BridgeStep[] = [{ key: "planned", label: "Margin awal (baseline)", amount: plannedMargin, kind: "start" }];
+  const bridge: BridgeStep[] = [{ key: "planned", label: "Margin awal", amount: plannedMargin, kind: "start" }];
   if (Math.round(scopeValueChange)) bridge.push({ key: "addendum", label: "Perubahan nilai kontrak (addendum)", amount: scopeValueChange, kind: "delta" });
   if (Math.round(budget - baselineBudget)) bridge.push({ key: "rab", label: budget > baselineBudget ? "Revisi RAB (naik)" : "Revisi RAB (turun)", amount: -(budget - baselineBudget), kind: "delta" });
   if (Math.round(delayCost)) bridge.push({ key: "delay", label: "Biaya akibat keterlambatan", amount: -delayCost, kind: "delta" });

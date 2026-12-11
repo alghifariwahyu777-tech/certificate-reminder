@@ -32,8 +32,8 @@ export function ScheduleCurveCard({ data }: { data: ProjectMonitoringDTO }) {
         description={`${SOURCE[s.planSource] ?? ""} Hari ini rencana ${formatPercent(s.plannedPercent)}, realisasi ${formatPercent(s.actualPercent)}.`}
         action={
           <span className={cn("rounded-full px-2.5 py-1 text-[12px] font-bold", s.deviation < -0.05 ? "bg-[#FBEDEC] text-signal-expired" : "bg-[#EAF5EE] text-signal-active")}>
-            Deviasi {s.deviation > 0 ? "+" : s.deviation < 0 ? "−" : ""}
-            {Math.abs(s.deviation).toLocaleString("id-ID", { maximumFractionDigits: 1 })} poin
+            Selisih {s.deviation > 0 ? "+" : s.deviation < 0 ? "−" : ""}
+            {Math.abs(s.deviation).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%
           </span>
         }
       />

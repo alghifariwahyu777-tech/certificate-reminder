@@ -152,7 +152,7 @@ function MiniSCurveCard({ row, points, today }: { row: PortfolioRow; points: Min
         </span>
         <span className={cn("font-semibold tabular-nums", devColor)}>
           {dev > 0 ? "+" : ""}
-          {dev.toLocaleString("id-ID", { maximumFractionDigits: 1 })} poin
+          {dev.toLocaleString("id-ID", { maximumFractionDigits: 1 })}%
         </span>
       </div>
       <div className="mt-2 h-20">

@@ -204,7 +204,7 @@ export async function importCertificatesFromExcel(buffer: Buffer): Promise<Impor
   for (const p of pending) {
     const ex = existing.get(p.certificateNumber);
     if (ex) {
-      results.push({ row: p.row, certificateNumber: p.certificateNumber, status: "SKIPPED", message: ex.deletedAt ? "Nomor sertifikat sudah dipakai oleh sertifikat di Trash." : "Nomor sertifikat sudah ada, dilewati." });
+      results.push({ row: p.row, certificateNumber: p.certificateNumber, status: "SKIPPED", message: ex.deletedAt ? "Nomor sertifikat sudah dipakai oleh sertifikat di Sampah." : "Nomor sertifikat sudah ada, dilewati." });
     } else if (seen.has(p.certificateNumber)) {
       results.push({ row: p.row, certificateNumber: p.certificateNumber, status: "SKIPPED", message: "Nomor sertifikat muncul lebih dari sekali di file, baris ini dilewati." });
     } else {

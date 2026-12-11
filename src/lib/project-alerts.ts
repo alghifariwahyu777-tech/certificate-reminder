@@ -47,7 +47,7 @@ export async function runProjectMonitoringAlerts(summary: ReminderRunSummary, su
       candidates.push({
         type: "DEVIATION_CRITICAL",
         refKey: `dev:${s.lastProgressUpdate ?? "none"}`,
-        text: `Progres realisasi ${formatPercent(s.actualPercent)} dibandingkan rencana ${formatPercent(s.plannedPercent)}, tertinggal ${(s.plannedPercent - s.actualPercent).toLocaleString("id-ID", { maximumFractionDigits: 1 })} poin.`,
+        text: `Progres realisasi ${formatPercent(s.actualPercent)} dibandingkan rencana ${formatPercent(s.plannedPercent)}, tertinggal ${(s.plannedPercent - s.actualPercent).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%.`,
       });
     }
     if (s.isStale) {

@@ -167,7 +167,7 @@ export function ContractBoard({ data, canManage, showCompensation = true }: { da
                       <td className="min-w-[10rem] px-3 py-3 text-[12.5px]">
                         {!r.isActive && <p className="text-slate-500">Pegawai nonaktif</p>}
                         {r.pendingTermination && <p className="text-signal-soon">{r.pendingTermination.type} efektif {fmtDate(r.pendingTermination.date)}</p>}
-                        {r.assessment && r.assessment.level !== "Aktif" && <p className="text-signal-soon">Asesmen psikologi: {r.assessment.level === "Belum Ada" ? "belum ada" : r.assessment.level}</p>}
+                        {r.assessment && r.assessment.level !== "Aktif" && <p className="text-signal-soon">Asesmen psikologi: {r.assessment.level === "Belum Ada" ? "belum ada" : r.assessment.level === "Expired" ? "sudah habis masa berlakunya" : `habis dalam ${r.assessment.level.slice(2)} hari`}</p>}
                       </td>
                       <td className="py-3 pl-3 pr-5 text-right">
                         <Link href={`/employees/${r.id}`}>

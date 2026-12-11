@@ -43,7 +43,7 @@ export function WeeklyReportSettingsForm({ canManage, initial, embedded = false 
     <Card>
       <CardHeader>
         <CardTitle>Laporan mingguan dan permintaan pembaruan ke PIC</CardTitle>
-        <p className="text-xs text-slate-500 mt-1">Dikirim otomatis oleh job harian (sekitar pukul 08.00 WIB) pada hari yang dipilih.</p>
+        <p className="text-xs text-slate-500 mt-1">Dikirim otomatis oleh sistem setiap hari (sekitar pukul 08.00 WIB) pada hari yang dipilih.</p>
       </CardHeader>
       <CardContent className="space-y-6">
         <div className="space-y-3">

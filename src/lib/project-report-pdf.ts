@@ -79,7 +79,7 @@ export async function generateProjectReportPdf(projectId: string): Promise<{ pdf
           "Waktu",
           [{ text: SIG_WORD[m.signals.time], bold: true, color: SIG_COLOR[m.signals.time] }],
           input.simple ? cell(formatPercent(s.actualPercent), "progres pekerjaan", PDF_COLOR.INK) : cell(`${formatPercent(s.actualPercent)} / ${formatPercent(s.plannedPercent)}`, "realisasi / rencana", PDF_COLOR.INK),
-          input.simple ? `Project sederhana, dipantau dari progres dan target selesai ${shortDate(input.targetEndDate)}.` : `Deviasi ${s.deviation > 0 ? "+" : ""}${s.deviation.toLocaleString("id-ID")} poin. ${s.forecastEndDate ? `Proyeksi selesai ${shortDate(s.forecastEndDate)}.` : ""} ${s.lastProgressUpdate ? `Laporan progres terakhir ${shortDate(s.lastProgressUpdate)}.` : "Belum ada laporan progres."}`,
+          input.simple ? `Project sederhana, dipantau dari progres dan target selesai ${shortDate(input.targetEndDate)}.` : `Selisih dari rencana ${s.deviation > 0 ? "+" : ""}${s.deviation.toLocaleString("id-ID")}%. ${s.forecastEndDate ? `Proyeksi selesai ${shortDate(s.forecastEndDate)}.` : ""} ${s.lastProgressUpdate ? `Laporan progres terakhir ${shortDate(s.lastProgressUpdate)}.` : "Belum ada laporan progres."}`,
         ],
       },
       {
@@ -292,7 +292,7 @@ export async function generateProjectReportPdf(projectId: string): Promise<{ pdf
   if (!m.hasBudget || !m.hasContract) r.paragraph("Margin belum dapat dihitung karena nilai kontrak atau RAB belum tersedia.", { color: MUTED });
   else {
     r.figures([
-      { label: "Target margin", value: formatPercent(m.targetMarginPct), sub: m.targetSource === "project" ? "Dari RAB project" : "Dari baseline" },
+      { label: "Target margin", value: formatPercent(m.targetMarginPct), sub: m.targetSource === "project" ? "Dari RAB project" : "Dari rencana awal" },
       { label: "Proyeksi margin akhir", value: formatPercent(m.forecastMarginPct), sub: formatRupiah(m.forecastMargin, true), color: SIG_COLOR[m.signals.margin] },
       { label: "Margin realisasi", value: formatPercent(m.actualMarginPct), sub: m.actualMargin !== null ? formatRupiah(m.actualMargin, true) : undefined },
     ]);
@@ -303,7 +303,7 @@ export async function generateProjectReportPdf(projectId: string): Promise<{ pdf
     doc.moveDown(0.4);
     r.table(
       [
-        { header: "Jembatan margin (dari rencana awal ke proyeksi)", width: 330 },
+        { header: "Perubahan margin (dari rencana awal ke proyeksi)", width: 330 },
         { header: "Nilai", width: 120, align: "right" },
       ],
       m.bridge.map((b) => ({

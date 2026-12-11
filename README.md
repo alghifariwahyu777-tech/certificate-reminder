@@ -473,6 +473,7 @@ migration tetap lengkap.
 - **Impor Excel lanjutan** di Daftar Project → **Impor Excel**: Biaya dan RAB (sudah ada), **Termin dan invoice**, dan **Kegiatan (Gantt)**. Di Realisasi Biaya ada **Impor Excel dokumen biaya** (PR, UMK, PJ UMK, SPPD, PTT). Semua impor memakai alur yang sama: unduh template, periksa dulu, simpan; baris bermasalah dijelaskan dan tidak disimpan. Aturan biaya (akun RAB, duplikat, batas UMK) tetap berlaku.
 - **Dasbor per peran**: kartu **Tugas** di bagian atas menampilkan tugas bagian pengguna (PM, Keuangan, Human Capital, QHSE, Manajemen) beserta jumlah tugas bagian lain. Tab Project memakai status kesehatan yang sama dengan Monitoring Project (Sesuai rencana, Waspada, Kritis), bukan sekadar tanggal.
 - Perbaikan tampilan ponsel (angka statistik tidak terpotong, subjudul ringkas) dan istilah "Expired" diganti "Berakhir".
+- **Pilihan kata lebih mudah dipahami**: "poin" diganti "%" (contoh: "Progres 61%, tertinggal 9% dari target saat ini (70%)"), "deviasi" menjadi "selisih dari rencana", "baseline" menjadi "rencana awal", "ambang" menjadi "batas", "Trash" menjadi "Sampah", "reminder" menjadi "pengingat", dan log audit memakai label bahasa Indonesia.
 
 ## Struktur Folder
 

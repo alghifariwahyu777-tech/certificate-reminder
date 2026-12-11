@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     userName: auth.session.name,
     action: "UPDATE",
     entityType: "Project",
-    description: `Mereset template email reminder project (mode ${mode === "SIMPLE" ? "Sederhana" : "Lanjutan"}) ke default.`,
+    description: `Mengembalikan template email pengingat project (mode ${mode === "SIMPLE" ? "Sederhana" : "Lanjutan"}) ke bawaan.`,
   });
 
   return NextResponse.json({ template });

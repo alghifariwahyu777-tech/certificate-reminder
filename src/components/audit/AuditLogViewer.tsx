@@ -85,7 +85,47 @@ const ENTITY_TYPES = [
   "Equipment",
   "Supervisor",
   "Branch",
+  "Settings",
+  "FileTemplate",
 ];
+
+const ENTITY_LABEL: Record<string, string> = {
+  Certificate: "Sertifikat klien",
+  Category: "Kategori",
+  Department: "Divisi",
+  Client: "Klien",
+  User: "Pengguna",
+  Renewal: "Perpanjangan sertifikat",
+  Auth: "Masuk dan keluar",
+  Reminder: "Pengingat email",
+  Service: "Layanan",
+  Application: "Permohonan",
+  Employee: "Pegawai",
+  PersonnelCertification: "Sertifikasi personil",
+  Project: "Project",
+  ProjectAddendum: "Addendum project",
+  ProjectMonitoring: "Monitoring project",
+  Equipment: "Alat",
+  Supervisor: "Atasan",
+  Branch: "Cabang",
+  Settings: "Pengaturan",
+  FileTemplate: "Template berkas",
+};
+
+const ACTION_LABEL: Record<string, string> = {
+  LOGIN: "Masuk",
+  LOGOUT: "Keluar",
+  CREATE: "Menambah",
+  UPDATE: "Mengubah",
+  DELETE: "Menghapus",
+  RESTORE: "Memulihkan",
+  PERMANENT_DELETE: "Menghapus permanen",
+  UPLOAD: "Mengunggah",
+  RENEW: "Memperpanjang",
+  SEND_REMINDER: "Mengirim pengingat",
+  VIEW_PRIVATE: "Membuka data pribadi",
+  EXPORT: "Mengekspor",
+};
 const ACTIONS = [
   "LOGIN",
   "LOGOUT",
@@ -165,15 +205,15 @@ export function AuditLogViewer() {
           <option value="">Semua aksi</option>
           {ACTIONS.map((a) => (
             <option key={a} value={a}>
-              {a}
+              {ACTION_LABEL[a] ?? a}
             </option>
           ))}
         </Select>
         <Select value={entityType} onChange={(e) => setEntityType(e.target.value)}>
-          <option value="">Semua entitas</option>
+          <option value="">Semua jenis data</option>
           {ENTITY_TYPES.map((e) => (
             <option key={e} value={e}>
-              {e}
+              {ENTITY_LABEL[e] ?? e}
             </option>
           ))}
         </Select>
@@ -200,7 +240,7 @@ export function AuditLogViewer() {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm text-ink">{log.description}</p>
                     <p className="text-xs text-slate-400 mt-0.5 font-mono">
-                      {log.userName}, {log.entityType},{" "}
+                      {log.userName}, {ENTITY_LABEL[log.entityType] ?? log.entityType},{" "}
                       {new Date(log.createdAt).toLocaleString("id-ID", {
                         day: "2-digit",
                         month: "short",

@@ -69,7 +69,7 @@ export async function GET(request: NextRequest) {
     { header: "Sisa Hari", width: 10 },
     { header: "Progres Rencana", width: 11, fmt: PCT },
     { header: "Progres Realisasi", width: 11, fmt: PCT },
-    { header: "Deviasi (poin)", width: 10, fmt: "0.0" },
+    { header: "Selisih dari Rencana (%)", width: 10, fmt: "0.0" },
     { header: "Tren vs Minggu Lalu", width: 10, fmt: "+0.0;-0.0;0" },
     { header: "SPI", width: 8, fmt: "0.00" },
     { header: "Update Progres Terakhir", width: 13, fmt: "dd/mm/yyyy" },

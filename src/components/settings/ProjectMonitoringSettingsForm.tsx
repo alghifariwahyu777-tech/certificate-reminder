@@ -31,7 +31,7 @@ export function ProjectMonitoringSettingsForm({ canManage, initial }: { canManag
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) return setError(body.message || "Gagal menyimpan.");
-      showToast("Ambang monitoring project disimpan.");
+      showToast("Pengaturan monitoring project disimpan.");
     } finally {
       setSaving(false);
     }
@@ -52,15 +52,15 @@ export function ProjectMonitoringSettingsForm({ canManage, initial }: { canManag
     <Card>
       <CardHeader>
         <CardTitle>Monitoring project</CardTitle>
-        <p className="text-xs text-slate-500 mt-1">Ambang untuk status kesehatan project dan pengingat realisasi harian.</p>
+        <p className="text-xs text-slate-500 mt-1">Batas untuk status project dan pengingat realisasi harian.</p>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid sm:grid-cols-2 gap-4">
-          {field("projectDeviationWarning", "Ambang waspada", "Project berstatus waspada bila terlambat dari rencana sebesar ini.", "poin %")}
-          {field("projectDeviationCritical", "Ambang kritis", "Project berstatus kritis dan PIC menerima email bila terlambat sebesar ini.", "poin %")}
+          {field("projectDeviationWarning", "Batas waspada", "Project berstatus Waspada bila progres tertinggal dari target sebesar ini.", "%")}
+          {field("projectDeviationCritical", "Batas kritis", "Project berstatus Kritis dan PIC menerima email bila progres tertinggal sebesar ini.", "%")}
           {field("projectProgressStaleDays", "Progres tidak diperbarui", "Kirim pengingat pembaruan progres setelah sekian hari.", "hari")}
           {field("projectInvoiceOverdueDays", "Invoice tanpa jatuh tempo", "Dianggap telat setelah sekian hari sejak tgl invoice.", "hari")}
-          {field("projectMarginDropAlert", "Margin tergerus", "Masuk laporan sebagai hal yang perlu keputusan bila proyeksi margin turun sebesar ini dari rencana.", "poin %")}
+          {field("projectMarginDropAlert", "Batas penurunan margin", "Masuk laporan sebagai hal yang perlu keputusan bila proyeksi margin turun sebesar ini dari rencana.", "%")}
         </div>
         {error && <p className="text-sm text-signal-expired">{error}</p>}
         {canManage && (

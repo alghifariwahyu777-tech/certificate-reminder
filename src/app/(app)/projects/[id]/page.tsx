@@ -527,8 +527,8 @@ export default async function ProjectDetailPage(context: { params: Promise<{ id:
                     <ProgressPanel data={monitoring} />
                     <Card>
                       <CardHeader>
-                        <CardTitle>Deviasi progres sejak project dimulai</CardTitle>
-                        <p className="mt-0.5 text-[12.5px] text-slate-500">Realisasi dikurangi rencana pada setiap periode. Hijau: sesuai atau mendahului rencana, kuning: tertinggal, merah: tertinggal lebih dari 5 poin.</p>
+                        <CardTitle>Selisih progres dari rencana sejak project dimulai</CardTitle>
+                        <p className="mt-0.5 text-[12.5px] text-slate-500">Realisasi dikurangi rencana pada setiap periode. Hijau: sesuai atau mendahului rencana, kuning: tertinggal, merah: tertinggal lebih dari 5%.</p>
                       </CardHeader>
                       <CardContent>
                         <DeviationChart input={monitoring.input} today={monitoring.today} />

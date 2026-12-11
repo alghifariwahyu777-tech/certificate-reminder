@@ -170,7 +170,7 @@ export function PackageOverview({ data }: { data: ProjectMonitoringDTO }) {
                 <th className="px-3 py-2.5 text-right">Nilai</th>
                 <th className="px-3 py-2.5">Periode</th>
                 <th className="px-3 py-2.5 text-right">Progres</th>
-                <th className="px-3 py-2.5 text-right">Deviasi</th>
+                <th className="px-3 py-2.5 text-right">Selisih</th>
                 <th className="px-3 py-2.5 text-right">Proyeksi margin</th>
                 <th className="px-3 py-2.5 text-right">PAD</th>
                 <th className="px-3 py-2.5">Kondisi</th>

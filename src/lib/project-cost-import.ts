@@ -431,7 +431,7 @@ export async function buildCostTemplate(projects: { projectNumber: string; proje
     "PETUNJUK IMPORT BIAYA & RAB PROJECT",
     "",
     "Sheet \"Biaya\", realisasi biaya. Satu baris = satu transaksi. Baris yang sudah pernah diimpor otomatis dilewati, jadi file yang sama/bertambah boleh diunggah ulang.",
-    "Sheet \"RAB\", anggaran per kategori. Mengimpor RAB akan MENGGANTI RAB project tersebut. RAB pertama yang diimpor menjadi baseline (rencana awal).",
+    "Sheet \"RAB\", anggaran per kategori. Mengimpor RAB akan MENGGANTI RAB project tersebut. RAB pertama yang diimpor menjadi rencana awal.",
     "Kolom \"Akun\" (opsional): kode akun sesuai RAB Sucofindo (mis. 4421). Bila Kategori dikosongkan, kategori diisi otomatis dari akun pada RAB project.",
     "Kolom \"Penyebab\" (opsional): Normal / Keterlambatan / Pekerjaan tambahan. Diisi bila biaya timbul karena project terlambat atau karena pekerjaan di luar kontrak awal.",
     "No. Project harus sama persis dengan nomor project di sistem. Daftar nomor project ada di bawah.",

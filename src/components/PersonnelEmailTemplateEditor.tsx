@@ -101,7 +101,7 @@ export function PersonnelEmailTemplateEditor({
       });
       const body = await res.json();
       if (!res.ok) {
-        showToast(body.message || "Gagal mereset template.", "error");
+        showToast(body.message || "Gagal mengembalikan template.", "error");
         return;
       }
       setSubject(body.template.subject);
@@ -117,7 +117,7 @@ export function PersonnelEmailTemplateEditor({
       } else {
         setBodyHtml(body.template.bodyHtml);
       }
-      showToast("Template dikembalikan ke default.");
+      showToast("Template dikembalikan ke bawaan.");
       setResetOpen(false);
     } finally {
       setResetting(false);
@@ -239,7 +239,7 @@ export function PersonnelEmailTemplateEditor({
             <div className="flex justify-between items-center pt-1">
               <Button variant="outline" onClick={() => setResetOpen(true)}>
                 <RotateCcw className="h-4 w-4" />
-                Reset ke default
+                Kembalikan ke bawaan
               </Button>
               <Button onClick={handleSave} isLoading={saving}>
                 <Save className="h-4 w-4" />
@@ -291,7 +291,7 @@ export function PersonnelEmailTemplateEditor({
         </Card>
       </div>
 
-      <Modal isOpen={resetOpen} onClose={() => setResetOpen(false)} title="Reset template">
+      <Modal isOpen={resetOpen} onClose={() => setResetOpen(false)} title="Kembalikan template ke bawaan">
         <p className="text-sm text-slate-600 dark:text-slate-300">
           Semua perubahan pada mode{" "}
           <strong>{mode === "SIMPLE" ? "Sederhana" : "Lanjutan (HTML)"}</strong> akan hilang dan
@@ -302,7 +302,7 @@ export function PersonnelEmailTemplateEditor({
             Batal
           </Button>
           <Button variant="danger" isLoading={resetting} onClick={handleReset}>
-            Reset ke default
+            Kembalikan ke bawaan
           </Button>
         </div>
       </Modal>

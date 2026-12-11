@@ -352,7 +352,7 @@ export default async function DashboardPage() {
               href="/employees/contracts"
             />
             <StatCard icon={ENTITY_ICON.costDoc} label="UMK terbuka" tone={sdm.lateUmk ? "bad" : "default"} value={`${sdm.openUmk.length} UMK`} sub={sdm.lateUmk ? `${sdm.lateUmk} belum diperjab lebih dari 7 hari` : "Tidak ada yang terlambat"} href="/projects/costs" />
-            <StatCard icon={ENTITY_ICON.equipment} label="Pengajuan kalibrasi" tone={sdm.calStale ? "warn" : "default"} value={`${sdm.calRequests.length} berjalan`} sub={sdm.calStale ? `${sdm.calStale} tidak bergerak lebih dari 7 hari` : "Semua bergerak"} href="/equipment?tab=pengajuan" />
+            <StatCard icon={ENTITY_ICON.equipment} label="Pengajuan kalibrasi" tone={sdm.calStale ? "warn" : "default"} value={`${sdm.calRequests.length} berjalan`} sub={sdm.calStale ? `${sdm.calStale} tanpa perkembangan lebih dari 7 hari` : "Semua bergerak"} href="/equipment?tab=pengajuan" />
           </StatGrid>
         </section>
 

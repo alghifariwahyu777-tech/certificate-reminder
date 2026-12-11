@@ -152,7 +152,7 @@ export function RabCard({ data }: { data: ProjectMonitoringDTO }) {
                   </td>
                   <td className="py-2.5 pr-3 text-right">{formatPercent(r.marginPct)}</td>
                   <td className="py-2.5 text-slate-600 dark:text-slate-300">
-                    {r.reason || (r.version === 0 ? "RAB awal (baseline)" : "-")}
+                    {r.reason || (r.version === 0 ? "RAB awal" : "-")}
                     {r.fileName && <span className="block text-[12px] text-slate-400">{r.fileName}</span>}
                   </td>
                 </tr>
@@ -352,7 +352,7 @@ export function RabUploadDialog({ data }: { data: ProjectMonitoringDTO }) {
       if (!res.ok) return setError(body.message || "Gagal memproses file RAB.");
       if (commit) {
         const v = body.result.version as number;
-        showToast(v === 0 ? "RAB tersimpan dan menjadi baseline project." : `Revisi RAB ke-${v} tersimpan.`);
+        showToast(v === 0 ? "RAB tersimpan dan menjadi rencana awal project." : `Revisi RAB ke-${v} tersimpan.`);
         setOpen(false);
         reset();
         router.refresh();
@@ -401,7 +401,7 @@ export function RabUploadDialog({ data }: { data: ProjectMonitoringDTO }) {
             <>
               <p className="text-slate-600 dark:text-slate-300">
                 Pilih file RAB Excel (template Sucofindo, .xlsx atau .xlsm). Sistem membaca data proyek, total RAB, laba operasi, target margin, rincian anggaran per akun, lingkup kerja, dan tim pelaksana.
-                {isRevision && " RAB awal tetap tersimpan sebagai pembanding (baseline)."}
+                {isRevision && " RAB awal tetap tersimpan sebagai pembanding."}
               </p>
               <RabTemplateLink />
               <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-slate-300 px-4 py-6 hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800">
@@ -541,9 +541,9 @@ export function RabUploadDialog({ data }: { data: ProjectMonitoringDTO }) {
               <p className="text-[12.5px] text-slate-500">
                 {preview.nextVersion === 0
                   ? preview.currentBudgetTotal > 0
-                    ? `Anggaran yang ada saat ini (${formatRupiah(preview.currentBudgetTotal, true)}) akan diganti dengan rincian RAB ini. RAB ini menjadi baseline dan target margin project.`
-                    : "RAB ini menjadi baseline (rencana awal) dan target margin project."
-                  : "Rincian anggaran project diganti dengan revisi ini. Baseline (RAB awal) tidak berubah, sehingga selisihnya tampil pada analisis margin."}
+                    ? `Anggaran yang ada saat ini (${formatRupiah(preview.currentBudgetTotal, true)}) akan diganti dengan rincian RAB ini. RAB ini menjadi rencana awal dan target margin project.`
+                    : "RAB ini menjadi rencana awal dan target margin project."
+                  : "Rincian anggaran project diganti dengan revisi ini. RAB awal tidak berubah, sehingga selisihnya tampil pada analisis margin."}
               </p>
 
               <FormError message={error} />
@@ -615,7 +615,7 @@ function PnlTable({ data }: { data: ProjectMonitoringDTO }) {
         <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink dark:text-slate-100">
           Pendapatan, biaya, dan laba
           <InfoTip label="Keterangan pendapatan dan biaya" guide="proyeksi-margin">
-            <strong>RAB</strong> = rencana awal (baseline). <strong>Realisasi</strong> = s.d. hari ini; pendapatan diakui sesuai progres pekerjaan (progress basis), sedangkan
+            <strong>RAB</strong> = rencana awal. <strong>Realisasi</strong> = s.d. hari ini; pendapatan diakui sesuai progres pekerjaan, sedangkan
             ditagih dan diterima mengikuti termin. <strong>Proyeksi akhir</strong> = bila sisa pekerjaan berjalan sesuai RAB. Laba operasi belum dikurangi overhead
             {data.rab.latest?.overhead ? ` (${formatRupiah(data.rab.latest.overhead, true)})` : ""}.
           </InfoTip>

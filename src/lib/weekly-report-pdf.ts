@@ -221,7 +221,7 @@ export function generateWeeklyReportPdf(r: WeeklyReportData): Promise<Buffer> {
 
     // ------------------------------------------------------------ 2. decisions
     section("Hal yang memerlukan keputusan / tindakan");
-    doc.font(REG).fontSize(7.5).fillColor(MUTED).text("Diurutkan dari yang paling mendesak. Setiap butir disertai usulan tindak lanjut.", left, doc.y, { width });
+    doc.font(REG).fontSize(7.5).fillColor(MUTED).text("Diurutkan dari yang paling mendesak. Setiap hal disertai usulan tindak lanjut.", left, doc.y, { width });
     doc.y += 4;
     if (r.allActions.length === 0) {
       paragraph("Tidak terdapat hal yang memerlukan keputusan pada minggu ini.", { color: HEALTH_COLOR.ON_TRACK });
@@ -319,7 +319,7 @@ export function generateWeeklyReportPdf(r: WeeklyReportData): Promise<Buffer> {
           { cells: ["Asesmen psikologi", String(d.assessmentIssues), String(d.assessmentIssues), "Belum ada, akan habis, atau sudah habis"], color: (i) => (i === 2 && d.assessmentIssues ? HEALTH_COLOR.WASPADA : undefined) },
           { cells: ["Kompensasi PTT", String(d.compensationPending), String(d.compensationPending), "Belum dibayar"] },
           { cells: ["UMK terbuka", String(d.openUmk.length), String(d.lateUmk), "Belum diperjab lebih dari 7 hari"], color: (i) => (i === 2 && d.lateUmk ? HEALTH_COLOR.KRITIS : undefined) },
-          { cells: ["Pengajuan kalibrasi", String(d.calRequests.length), String(d.calStale), "Tidak bergerak lebih dari 7 hari"], color: (i) => (i === 2 && d.calStale ? HEALTH_COLOR.WASPADA : undefined) },
+          { cells: ["Pengajuan kalibrasi", String(d.calRequests.length), String(d.calStale), "Tanpa perkembangan lebih dari 7 hari"], color: (i) => (i === 2 && d.calStale ? HEALTH_COLOR.WASPADA : undefined) },
         ],
         { fontSize: 8.5 }
       );
@@ -338,7 +338,7 @@ export function generateWeeklyReportPdf(r: WeeklyReportData): Promise<Buffer> {
           { header: "Project / Klien / PIC", width: 126 },
           { header: "Nilai kontrak", width: 56, align: "right" },
           { header: "Realisasi / rencana", width: 56, align: "right" },
-          { header: "Deviasi", width: 38, align: "right" },
+          { header: "Selisih", width: 38, align: "right" },
           { header: "Tren", width: 32, align: "right" },
           { header: "Target selesai", width: 60 },
           { header: "Status", width: 44 },
@@ -366,7 +366,7 @@ export function generateWeeklyReportPdf(r: WeeklyReportData): Promise<Buffer> {
         }))
       );
       doc.font(REG).fontSize(7).fillColor(MUTED).text(
-        "Kolom realisasi/rencana: angka biru tebal = progres realisasi, angka abu-abu = rencana; keterangan oranye = data progres belum diperbarui melewati batas waktu. Target selesai mengacu pada addendum terakhir. Deviasi = progres realisasi dikurangi rencana (poin %). Tren = perubahan deviasi dibandingkan minggu lalu (nilai positif berarti membaik). Project diurutkan dari kondisi paling kritis.",
+        "Kolom realisasi/rencana: angka biru tebal = progres realisasi, angka abu-abu = rencana; keterangan oranye = data progres belum diperbarui melewati batas waktu. Target selesai mengacu pada addendum terakhir. Selisih = progres realisasi dikurangi rencana (%). Tren = perubahan selisih dibandingkan minggu lalu (nilai positif berarti membaik). Project diurutkan dari kondisi paling kritis.",
         left,
         doc.y,
         { width }

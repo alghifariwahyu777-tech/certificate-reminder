@@ -159,8 +159,8 @@ export function ParetoCard({ cost, issues }: { cost: ParetoItem[]; issues: Paret
       <div className="flex flex-wrap items-start justify-between gap-3 px-5 pt-4">
         <div>
           <CardTitle className="flex items-center gap-1.5">
-            Pareto penyebab masalah
-            <InfoTip label="Keterangan pareto" guide="pareto">
+            Penyebab masalah terbesar
+            <InfoTip label="Keterangan penyebab masalah" guide="pareto">
               Penyebab diurutkan dari yang terbesar (batang), dengan persentase kumulatif (garis). Sebagian kecil penyebab biasanya menimbulkan sebagian besar masalah
               (prinsip 80/20), jadi perbaikan dimulai dari kiri. <strong>Biaya</strong>: rupiah dari baris biaya yang diberi penyebab &quot;Akibat keterlambatan&quot; atau
               &quot;Pekerjaan tambahan&quot; saat dicatat, ditambah biaya rutin per bagian RAB yang melebihi porsi RAB untuk progres yang sudah dicapai. <strong>Kendala</strong>:

@@ -269,7 +269,7 @@ export function SupervisorManager({
         <p className="text-sm text-slate-600 dark:text-slate-300">
           Apakah Anda yakin ingin menghapus atasan{" "}
           <strong className="text-ink dark:text-slate-100">{deleteTarget?.name}</strong>? Atasan ini akan
-          berhenti di-CC pada reminder berikutnya.
+          tidak lagi menerima tembusan pada email pengingat berikutnya.
         </p>
         <div className="flex justify-end gap-2 mt-5">
           <Button variant="outline" onClick={() => setDeleteTarget(null)}>

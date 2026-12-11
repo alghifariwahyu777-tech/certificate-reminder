@@ -340,7 +340,7 @@ export async function buildWeeklyReport(): Promise<WeeklyReportData> {
   if (expiredOnDuty.length)
     actions.push({ tone: "bad", text: `Terdapat ${expiredOnDuty.length} personil yang masih bertugas dengan sertifikasi yang telah habis masa berlakunya (${expiredOnDuty.slice(0, 3).map((c) => c.employee).join(", ")}${expiredOnDuty.length > 3 ? ", …" : ""}).`, suggestion: "Personil perlu diganti atau sertifikasinya segera diperpanjang sebelum pekerjaan dilanjutkan." });
   for (const r of ongoing.filter((x) => x.trend !== null && x.trend <= -5 && x.summary.health !== "KRITIS"))
-    actions.push({ tone: "warn", project: r.projectName, projectId: r.id, text: `deviasi memburuk ${Math.abs(r.trend as number)} poin dalam satu minggu terakhir.`, suggestion: "Penyebabnya perlu dikonfirmasi kepada PIC sebelum project menjadi kritis." });
+    actions.push({ tone: "warn", project: r.projectName, projectId: r.id, text: `progres makin tertinggal ${Math.abs(r.trend as number)}% dalam satu minggu terakhir.`, suggestion: "Penyebabnya perlu dikonfirmasi kepada PIC sebelum project menjadi kritis." });
   for (const r of ranked.filter((r) => r.lv.label === "Ekstrem" && r.late).slice(0, 3))
     actions.push({ tone: "bad", project: r.x.projectName, projectId: r.x.projectId, text: `${r.x.type === "ISSUE" ? "kendala" : "risiko"} tingkat ekstrem "${r.x.title}" telah melewati target tindak lanjut.`, suggestion: `Penanggung jawab${r.x.owner ? ` (${r.x.owner})` : ""} perlu menyampaikan langkah penyelesaian; eskalasi kepada manajemen bila memerlukan keputusan.` });
   if (hse.missing.length)
@@ -471,7 +471,7 @@ ${kpiCell("PAD", formatRupiah(k.pad, true), `project berjalan ${formatRupiah(k.p
           (a, i) =>
             `<tr><td valign="top" width="24" style="padding:5px 0;font-weight:bold;color:${a.tone === "bad" ? "#C2362F" : "#B7791F"};">${i + 1}.</td><td valign="top" style="padding:5px 0;color:#15202E;">${a.project ? `<strong>${esc(a.project)}</strong>: ` : ""}${esc(a.text)}<br/><span style="font-size:12px;color:#475569;">Usulan: ${esc(a.suggestion)}</span></td></tr>`
         )
-        .join("")}</table>${r.moreActions ? `<p style="font-size:12px;color:#64748B;margin:4px 0 0;">Terdapat ${r.moreActions} butir lainnya pada lampiran PDF.</p>` : ""}`
+        .join("")}</table>${r.moreActions ? `<p style="font-size:12px;color:#64748B;margin:4px 0 0;">Terdapat ${r.moreActions} hal lainnya pada lampiran PDF.</p>` : ""}`
     : `<p style="margin:6px 0 0;color:#15803D;">Tidak terdapat hal yang memerlukan keputusan pada minggu ini.</p>`;
 
   const certExpired = r.urgentCerts.filter((c) => c.days < 0).length;
@@ -503,7 +503,7 @@ ${urgentList(
 ${kpiCell("Pegawai aktif", String(d.activeEmployees), `${d.ptt} PTT, ${d.pttNoContract} PTT tanpa kontrak`)}
 ${kpiCell("Kontrak PTT", `${d.contractsSoon.length} segera berakhir`, `${d.contractsExpired} sudah berakhir, ${d.compensationPending} kompensasi belum dibayar`, d.contractsExpired ? "#B91C1C" : d.contractsSoon.length ? "#B45309" : "#15803D")}
 ${kpiCell("UMK terbuka", String(d.openUmk.length), `${d.lateUmk} belum diperjab lebih dari 7 hari`, d.lateUmk ? "#B91C1C" : "#0F172A")}
-${kpiCell("Pengajuan kalibrasi", String(d.calRequests.length), `${d.calStale} tidak bergerak lebih dari 7 hari`, d.calStale ? "#B45309" : "#0F172A")}
+${kpiCell("Pengajuan kalibrasi", String(d.calRequests.length), `${d.calStale} tanpa perkembangan lebih dari 7 hari`, d.calStale ? "#B45309" : "#0F172A")}
 </tr></table>
 ${urgentList(d.contractsSoon.slice(0, 5).map((c) => `<li>${esc(c.name)}: <span style="color:${c.days <= 30 ? "#B91C1C" : "#B45309"};">kontrak berakhir dalam ${c.days} hari</span> <span style="color:#64748B;">(${esc(c.detail)})</span></li>`))}`
       : "";

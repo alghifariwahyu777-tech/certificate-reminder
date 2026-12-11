@@ -221,14 +221,14 @@ export function MarginPanel({ data }: { data: ProjectMonitoringDTO }) {
             <CardTitle className="flex items-center gap-1.5">
               Penyebab perubahan margin
               <InfoTip label="Keterangan penyebab perubahan margin" guide="proyeksi-margin">
-                Dimulai dari margin awal (baseline, batang biru tua), lalu setiap faktor yang mengurangi (merah) atau menambah (hijau) margin, sampai proyeksi margin akhir.
+                Dimulai dari margin awal (batang biru tua), lalu setiap faktor yang mengurangi (merah) atau menambah (hijau) margin, sampai proyeksi margin akhir.
               </InfoTip>
             </CardTitle>
             <CardDescription>Dari margin awal ke proyeksi margin akhir, dalam Rp juta</CardDescription>
           </CardHeader>
           <CardContent>
             {!m.hasBudget || !m.hasContract ? (
-              <p className="text-sm text-slate-400 py-10 text-center">Isi nilai kontrak dan RAB untuk menampilkan jembatan margin.</p>
+              <p className="text-sm text-slate-400 py-10 text-center">Isi nilai kontrak dan RAB untuk menampilkan perubahan margin.</p>
             ) : (
               <div className="h-72">
                 <ResponsiveContainer width="100%" height="100%">
@@ -324,7 +324,7 @@ export function MarginPanel({ data }: { data: ProjectMonitoringDTO }) {
                           fill="#C2362F"
                           stroke="#fff"
                           strokeWidth={2}
-                          label={{ value: `Turun ${Math.abs(top.delta).toLocaleString("id-ID", { maximumFractionDigits: 1 })} poin`, position: "bottom", fontSize: 11, fontWeight: 700, fill: "#C2362F" }}
+                          label={{ value: `Turun ${Math.abs(top.delta).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`, position: "bottom", fontSize: 11, fontWeight: 700, fill: "#C2362F" }}
                         />
                       )}
                       <Line type="linear" dataKey="forecastMarginPct" name="Proyeksi margin akhir" stroke="#1671B8" strokeWidth={2.5} dot={false} isAnimationActive={false} />
@@ -369,7 +369,7 @@ export function MarginPanel({ data }: { data: ProjectMonitoringDTO }) {
                           {i + 1}. {shortDate(d.from)} sampai {shortDate(d.to)}
                         </span>
                         <span className="font-bold tabular-nums text-signal-expired">
-                          {formatPercent(d.before)} menjadi {formatPercent(d.after)} (turun {Math.abs(d.delta).toLocaleString("id-ID", { maximumFractionDigits: 1 })} poin)
+                          {formatPercent(d.before)} menjadi {formatPercent(d.after)} (turun {Math.abs(d.delta).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%)
                         </span>
                       </div>
                       <p className="mt-1 text-slate-600 dark:text-slate-300">

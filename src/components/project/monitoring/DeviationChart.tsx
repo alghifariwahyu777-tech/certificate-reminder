@@ -31,7 +31,7 @@ export function DeviationChart({ input, today }: { input: MonitoringInput; today
           <YAxis tickFormatter={(v: number) => `${v}`} tick={{ fontSize: 11, fill: "#64748B" }} axisLine={false} tickLine={false} />
           <Tooltip
             labelFormatter={(t) => shortDate(Number(t))}
-            formatter={(v) => [`${Number(v) > 0 ? "+" : ""}${Number(v).toLocaleString("id-ID")} poin`, "Deviasi"]}
+            formatter={(v) => [`${Number(v) > 0 ? "+" : ""}${Number(v).toLocaleString("id-ID")}%`, "Selisih dari rencana"]}
             contentStyle={{ borderRadius: 8, border: "1px solid #E6EBF1", fontSize: 12, fontFamily: "var(--font-body)" }}
             cursor={{ fill: "#F1F5F9" }}
           />

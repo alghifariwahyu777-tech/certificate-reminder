@@ -147,7 +147,7 @@ export function CostImportDialog({
                       <li key={b.projectNumber} className="text-slate-600 dark:text-slate-300">
                         {b.projectName} ({b.projectNumber}): {formatRupiah(b.total)}
                         {b.replaces ? `, menggantikan ${b.replaces} baris RAB lama` : ""}
-                        {b.locksBaseline && <span className="ml-1 text-accent">(dijadikan baseline atau rencana awal)</span>}
+                        {b.locksBaseline && <span className="ml-1 text-accent">(dijadikan rencana awal)</span>}
                       </li>
                     ))}
                   </ul>

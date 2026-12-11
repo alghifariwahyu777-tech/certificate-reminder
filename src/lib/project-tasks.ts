@@ -57,7 +57,7 @@ export function buildAttention(rows: PortfolioRow[], today: number = Date.now())
       if (s.openHighIssues) out.push({ ...base, tone: "bad", owner: "PM", text: `${s.openHighIssues} kendala berdampak tinggi belum terselesaikan.`, at: "tim/kendala" });
       if (r.hse.lostTimeInjury + r.hse.fatality > 0)
         out.push({ ...base, tone: "bad", owner: "QHSE", text: `Tercatat ${r.hse.lostTimeInjury + r.hse.fatality} kecelakaan kerja dengan hilang hari kerja.`, at: "tim/hse" });
-      if (!r.simple && r.trend !== null && r.trend <= -5) out.push({ ...base, tone: "warn", owner: "PM", text: `Deviasi memburuk ${Math.abs(r.trend).toLocaleString("id-ID", { maximumFractionDigits: 1 })} poin dibanding minggu lalu.`, at: "jadwal/progres" });
+      if (!r.simple && r.trend !== null && r.trend <= -5) out.push({ ...base, tone: "warn", owner: "PM", text: `Progres makin tertinggal ${Math.abs(r.trend).toLocaleString("id-ID", { maximumFractionDigits: 1 })}% dibanding minggu lalu.`, at: "jadwal/progres" });
       if (s.isStale) out.push({ ...base, tone: "warn", owner: "PM", text: `Progres belum diperbarui selama ${s.daysSinceUpdate} hari.`, at: "jadwal/progres" });
       if (s.dueUnbilledCount) out.push({ ...base, tone: "warn", owner: "FINANCE", text: `${s.dueUnbilledCount} termin sudah masuk jadwal penagihan, belum ditagih.`, at: "keuangan/termin" });
       if (!r.margin.hasBudget && !r.simple) out.push({ ...base, tone: "warn", owner: "FINANCE", text: "RAB belum diunggah, sehingga biaya dan margin belum dapat dipantau.", at: "keuangan/biaya" });

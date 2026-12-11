@@ -542,13 +542,13 @@ export function computeMonitoring(
     healthReason = daysRemaining === 0 ? "Target selesai hari ini." : `Project sederhana, target selesai ${daysRemaining} hari lagi.`;
   } else if (behind >= thresholds.deviationCritical) {
     health = "KRITIS";
-    healthReason = `Progres tertinggal ${fmt1(behind)} poin dari rencana.`;
+    healthReason = `Progres ${fmt1(actualPercent)}%, tertinggal ${fmt1(behind)}% dari target saat ini (${fmt1(plannedPercent)}%).`;
   } else if (behind >= thresholds.deviationWarning) {
     health = "WASPADA";
-    healthReason = `Progres tertinggal ${fmt1(behind)} poin dari rencana.`;
+    healthReason = `Progres ${fmt1(actualPercent)}%, tertinggal ${fmt1(behind)}% dari target saat ini (${fmt1(plannedPercent)}%).`;
   } else {
     health = "ON_TRACK";
-    healthReason = behind > 0 ? `Progres tertinggal ${fmt1(behind)} poin, masih dalam batas toleransi.` : "Progres sesuai atau melampaui rencana.";
+    healthReason = behind > 0 ? `Progres tertinggal ${fmt1(behind)}% dari target saat ini, masih dalam batas wajar.` : "Progres sesuai atau mendahului target.";
   }
 
   // keuangan

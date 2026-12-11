@@ -27,7 +27,7 @@ export function CostPanel({ data }: { data: ProjectMonitoringDTO }) {
       <ExpenseCard data={data} />
       <details className="group rounded-lg border border-line bg-white dark:border-slate-700 dark:bg-slate-900">
         <summary className="cursor-pointer select-none px-5 py-3.5 text-[13.5px] font-semibold text-slate-600 hover:text-ink dark:text-slate-300">
-          Pengaturan lanjutan: baseline dan anggaran manual
+          Pengaturan lanjutan: rencana awal dan anggaran manual
         </summary>
         <div className="space-y-4 border-t border-line px-4 py-4 dark:border-slate-800">
           <BaselineCard data={data} />
@@ -303,7 +303,7 @@ function ExpenseCard({ data }: { data: ProjectMonitoringDTO }) {
                 <option value="EXTRA_SCOPE">Pekerjaan tambahan (di luar kontrak awal)</option>
                 <option value="REWORK">Pekerjaan ulang atau perbaikan hasil</option>
               </Select>
-              <p className="mt-1 text-xs text-slate-500">Menentukan kelompok biaya ini pada Pareto penyebab dan penjelasan margin.</p>
+              <p className="mt-1 text-xs text-slate-500">Menentukan kelompok biaya ini pada grafik penyebab masalah dan penjelasan margin.</p>
             </div>
             <div>
               <Label htmlFor="ex-desc">Keterangan</Label>
@@ -349,14 +349,14 @@ function BaselineCard({ data }: { data: ProjectMonitoringDTO }) {
       <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div>
           <CardTitle className="flex items-center gap-1.5">
-            Baseline (rencana awal)
-            <InfoTip label="Keterangan baseline (rencana awal)" guide="istilah">Nilai kontrak, RAB, dan target selesai awal yang dikunci sebagai pembanding margin dan triple constraint.</InfoTip>
+            Rencana awal
+            <InfoTip label="Keterangan rencana awal" guide="istilah">Nilai kontrak, RAB, dan target selesai awal yang dikunci sebagai pembanding perubahan margin, biaya, dan jadwal.</InfoTip>
           </CardTitle>
         </div>
         {data.rights.projectCost && (
           <Button size="sm" variant="outline" onClick={() => (b ? setConfirm(true) : lock(false))} isLoading={busy && !confirm}>
             <Lock className="h-4 w-4" />
-            {b ? "Atur ulang" : "Kunci baseline"}
+            {b ? "Atur ulang" : "Kunci rencana awal"}
           </Button>
         )}
       </CardHeader>
@@ -388,7 +388,7 @@ function BaselineCard({ data }: { data: ProjectMonitoringDTO }) {
           </div>
         ) : (
           <p className="text-sm text-signal-soon">
-            Baseline belum dikunci; perbandingan memakai nilai kontrak dan RAB saat ini. Baseline terkunci otomatis saat RAB pertama kali diunggah.
+            Rencana awal belum dikunci; perbandingan memakai nilai kontrak dan RAB saat ini. Rencana awal terkunci otomatis saat RAB pertama kali diunggah.
           </p>
         )}
         <FormError message={error} />
@@ -396,7 +396,7 @@ function BaselineCard({ data }: { data: ProjectMonitoringDTO }) {
       <Modal isOpen={confirm} onClose={() => setConfirm(false)} title="Atur ulang baseline?">
         <div className="space-y-4 text-sm">
           <p className="text-slate-600 dark:text-slate-300">
-            Baseline akan diganti dengan nilai kontrak, RAB, dan target selesai <strong>saat ini</strong>. Gunakan hanya untuk memperbaiki baseline yang terkunci terlalu dini;
+            Rencana awal akan diganti dengan nilai kontrak, RAB, dan target selesai <strong>saat ini</strong>. Gunakan hanya untuk memperbaiki rencana awal yang terkunci terlalu dini;
             perubahan dari addendum seharusnya tetap dibandingkan dengan rencana awal. Tindakan ini tercatat di Audit Log.
           </p>
           <div className="flex justify-end gap-2">

@@ -301,7 +301,7 @@ function Headlines({ rows, onPick }: { rows: PortfolioRow[]; onPick: (health: st
         label="Progres portofolio"
         value={formatPercent(k.actual)}
         tone="accent"
-        sub={`Rencana ${formatPercent(k.planned)}, deviasi ${dev > 0 ? "+" : ""}${dev.toLocaleString("id-ID", { maximumFractionDigits: 1 })} poin`}
+        sub={`Rencana ${formatPercent(k.planned)}, selisih ${dev > 0 ? "+" : ""}${dev.toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`}
         hint="Rata-rata tertimbang nilai kontrak project berjalan"
       />
       <StatCard

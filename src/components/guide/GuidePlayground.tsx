@@ -237,7 +237,7 @@ export function SCurvePlay({ warn, crit }: { warn: number; crit: number }) {
       .join(" ");
   const left = x > 0.62;
   return (
-    <Play hint="Geser hari ini dan lihat deviasinya.">
+    <Play hint="Geser hari ini dan lihat selisihnya dari rencana.">
       <svg viewBox="0 0 520 225" className="h-auto w-full max-w-[600px]" role="img" aria-label="Kurva S interaktif">
         {[0, 25, 50, 75, 100].map((v) => (
           <g key={v}>
@@ -254,8 +254,8 @@ export function SCurvePlay({ warn, crit }: { warn: number; crit: number }) {
         <circle cx={X(x)} cy={Y(actual)} r={4.5} fill="#1671B8" />
         {Math.abs(dev) > 1 && <line x1={X(x) + (left ? -8 : 8)} x2={X(x) + (left ? -8 : 8)} y1={Y(plan)} y2={Y(actual)} stroke={tone === "good" ? "#2F855A" : tone === "warn" ? "#D69E2E" : "#C2362F"} strokeWidth={3} />}
         <text x={X(x) + (left ? -16 : 16)} y={(Y(plan) + Y(actual)) / 2 + 4} textAnchor={left ? "end" : "start"} fontSize={12.5} fontWeight={700} fill={tone === "good" ? "#2F855A" : tone === "warn" ? "#B7791F" : "#C2362F"}>
-          Deviasi {dev < 0 ? "−" : "+"}
-          {nf(Math.abs(dev), 1)} poin
+          Selisih {dev < 0 ? "−" : "+"}
+          {nf(Math.abs(dev), 1)}%
         </text>
         <text x={X(x)} y={212} textAnchor="middle" fontSize={11} fill="#1671B8">
           Hari ini
@@ -274,7 +274,7 @@ export function SCurvePlay({ warn, crit }: { warn: number; crit: number }) {
       <div className="mt-3 grid grid-cols-3 gap-2">
         <Result label="Rencana" value={`${nf(plan, 1)}%`} />
         <Result label="Realisasi" value={`${nf(actual, 1)}%`} />
-        <Result label="Deviasi" value={`${dev < 0 ? "−" : "+"}${nf(Math.abs(dev), 1)}`} tone={tone} note="poin" />
+        <Result label="Selisih dari rencana" value={`${dev < 0 ? "−" : "+"}${nf(Math.abs(dev), 1)}%`} tone={tone} />
       </div>
     </Play>
   );
@@ -307,9 +307,9 @@ export function ConditionScale({ warn, crit }: { warn: number; crit: number }) {
         <span className="absolute -translate-x-1/2" style={{ left: `${100 - pct(warn)}%` }}>
           −{warn}
         </span>
-        <span className="absolute right-0">0 poin</span>
+        <span className="absolute right-0">0%</span>
       </div>
-      <p className="mt-1 text-[12px] text-slate-500">Deviasi progres: makin ke kiri makin tertinggal dari rencana.</p>
+      <p className="mt-1 text-[12px] text-slate-500">Selisih progres dari rencana: makin ke kiri makin tertinggal dari rencana.</p>
     </div>
   );
 }
@@ -518,7 +518,7 @@ export function MarginPlay() {
           ? "Project diperkirakan rugi. Biaya yang sudah keluar ditambah sisa RAB melebihi nilai kontrak."
           : projTone === "good"
             ? "Proyeksi margin masih sesuai rencana."
-            : `Proyeksi margin turun ${nf(m.planPct - m.projPct, 1)} poin dari rencana karena biaya sudah melebihi porsi RAB untuk progres saat ini.`}
+            : `Proyeksi margin turun ${nf(m.planPct - m.projPct, 1)}% dari rencana karena biaya sudah melebihi porsi RAB untuk progres saat ini.`}
       </Verdict>
     </Play>
   );
