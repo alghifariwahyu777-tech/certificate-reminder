@@ -12,6 +12,7 @@ import { OWNER_LABEL } from "@/lib/project-tasks";
 import { RUNNING_CERT_WHERE } from "@/lib/brevet-shared";
 import { getJakartaToday } from "@/lib/status";
 import type { AiTool } from "@/lib/ai/client";
+import { searchFaq } from "@/lib/faq";
 
 const DAY = 86_400_000;
 const HEALTH: Record<string, string> = { ON_TRACK: "Sesuai rencana", WASPADA: "Waspada", KRITIS: "Kritis" };
@@ -22,6 +23,11 @@ const rp = (n: number) =>
 const date = (t: number | string | Date | null) => (t ? new Date(t).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta" }) : "-");
 
 export const AI_TOOLS: AiTool[] = [
+  {
+    name: "cari_faq",
+    description: "Cari jawaban di FAQ SIMPRO untuk pertanyaan cara memakai sistem (menu, langkah, istilah, hak akses).",
+    input_schema: { type: "object", properties: { kata_kunci: { type: "string", description: "Inti pertanyaan, mis. 'cara catat termin'" } }, required: ["kata_kunci"] },
+  },
   {
     name: "cari_project",
     description: "Daftar project (maks. 25) beserta status kesehatan, progres, target, klien, dan PIC. Bisa disaring kata kunci, status, dan kesehatan.",
@@ -84,6 +90,11 @@ async function findProject(rows: PortfolioRow[], key: string) {
 export async function runTool(name: string, input: Record<string, unknown>): Promise<string> {
   const today = getJakartaToday().getTime();
   switch (name) {
+    case "cari_faq": {
+      const hits = searchFaq(String(input.kata_kunci ?? ""), 3);
+      if (!hits.length) return "Tidak ada FAQ yang cocok. Sarankan pengguna membuka menu Panduan.";
+      return hits.map((f) => `T: ${f.q}\nJ: ${f.a}`).join("\n\n");
+    }
     case "cari_project": {
       const { rows } = await getProjectPortfolio();
       const kw = String(input.kata_kunci ?? "").toLowerCase().trim();

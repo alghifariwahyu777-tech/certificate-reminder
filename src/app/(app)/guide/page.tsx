@@ -16,6 +16,9 @@ import { ALL_AREAS, AREA_LABEL, ASSIGNABLE_ROLES, ROLE_DUTY, ROLE_LABEL, rolesFo
  */
 
 /** lead: one or two plain sentences everyone reads; figure: the picture; more: the details, folded. */
+import { FAQ } from "@/lib/faq";
+import { FaqList } from "@/components/help/FaqList";
+
 type Section = { id: string; title: string; tags: string; lead: React.ReactNode; figure?: React.ReactNode; more?: React.ReactNode; moreLabel?: string; interactive?: boolean };
 
 function More({ label, children }: { label: string; children: React.ReactNode }) {
@@ -740,6 +743,22 @@ export default async function GuidePage() {
                 </div>
               ))}
             </dl>
+          ),
+        },
+      ],
+    },
+    {
+      title: "Pertanyaan umum",
+      sections: [
+        {
+          id: "faq",
+          tags: "faq pertanyaan umum bantuan tanya jawab " + FAQ.map((f) => `${f.q} ${f.tags ?? ""}`).join(" "),
+          title: "Pertanyaan yang sering diajukan (FAQ)",
+          lead: (
+            <div className="space-y-3">
+              <p>Jawaban singkat untuk pertanyaan yang paling sering muncul. FAQ juga dapat dibuka dari tombol bulat di pojok kanan bawah setiap halaman.</p>
+              <FaqList />
+            </div>
           ),
         },
       ],

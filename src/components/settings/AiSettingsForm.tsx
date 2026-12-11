@@ -37,6 +37,17 @@ export function AiSettingsForm({ initial, canManage }: { initial: AiSettingsInit
   const [v, setV] = useState(initial);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [testing, setTesting] = useState(false);
+  const [test, setTest] = useState<{ ok: boolean; message: string } | null>(null);
+
+  async function runTest() {
+    setTesting(true);
+    setTest(null);
+    const res = await fetch("/api/settings/ai/test", { method: "POST" });
+    const body = await res.json().catch(() => ({ ok: false, message: "Tes gagal dijalankan." }));
+    setTesting(false);
+    setTest({ ok: !!body.ok, message: body.message || (res.ok ? "" : "Tes gagal dijalankan.") });
+  }
 
   async function save(next = v) {
     setSaving(true);
@@ -166,8 +177,14 @@ export function AiSettingsForm({ initial, canManage }: { initial: AiSettingsInit
         </p>
 
         {error && <Notice tone="danger">{error}</Notice>}
+        {test && <Notice tone={test.ok ? "success" : "danger"}>{test.message}</Notice>}
         {canManage && (
           <div className="flex flex-wrap justify-end gap-2">
+            {v.provider !== "none" && (
+              <Button variant="ghost" isLoading={testing} onClick={runTest}>
+                Tes koneksi
+              </Button>
+            )}
             {v.enabled && (
               <Button variant="outline" isLoading={saving} onClick={() => save({ ...v, enabled: false })}>
                 Nonaktifkan Asisten AI

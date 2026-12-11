@@ -465,6 +465,15 @@ migration tetap lengkap.
 - **Impor alat kalibrasi** (Kalibrasi Alat → Impor Excel) dan **impor daftar klien** (Daftar Klien → Impor Excel): unduh template, periksa dulu, lalu simpan. Alat dicocokkan dengan Kode Aset lalu Nomor Seri; klien dicocokkan dengan nama di cabang aktif. Sel kosong tidak menghapus data lama. Pengguna pusat wajib memilih satu cabang sebelum mengimpor.
 - Migrasi baru: `20261209140000_file_templates`.
 
+## Tombol Bantuan, FAQ, riwayat chat AI, dan pesan galat AI yang jelas (v91)
+
+- **Tombol Bantuan** bulat di pojok kanan bawah setiap halaman: tab **FAQ** (untuk semua pengguna, tanpa AI) dan tab **Tanya AI** (bila Asisten AI aktif untuk peran itu). Tidak perlu berpindah halaman; tombol perluas membuka halaman penuh.
+- **FAQ** berisi 26 pertanyaan umum (`src/lib/faq.ts`), dapat dicari, juga tampil di Panduan → Pertanyaan umum. Asisten AI memakai FAQ untuk menjawab pertanyaan cara pakai (alat `cari_faq`); mode uji juga.
+- **Riwayat chat AI tersimpan di browser** masing-masing pengguna (terpisah per akun, maksimal 60 pesan, 30 hari), dipakai bersama oleh panel Bantuan dan halaman Asisten AI, dengan tombol **Hapus riwayat**. Tidak disimpan di server.
+- **Pesan galat AI menyebut penyebabnya**: kunci API tidak valid, API belum aktif, model tidak ditemukan, kuota habis, wilayah tidak didukung, atau galat jaringan. Pengaturan → Asisten AI punya tombol **Tes koneksi** (tidak memakai data SIMPRO dan tidak dihitung kuota).
+- Gemini diberi ruang token lebih besar agar jawaban tidak kosong (model 2.5 memakai sebagian token untuk berpikir).
+- Tidak ada migrasi database baru.
+
 ## Tampilan ponsel dan perbaikan kecil (v89)
 
 - Tabel daftar (project, alat, sertifikasi, karyawan, kontrak, dokumen biaya, termin, milestone, pengguna, dan lainnya) tampil sebagai kartu di layar ponsel: judul di atas, kolom lain berlabel di bawahnya. Caranya: tabel diberi class `m-cards`; label kolom diisi otomatis oleh `MobileTableLabels` dari judul tabel. Tabel lain dengan banyak kolom digulir ke samping di ponsel, tidak lagi diperas per kata.

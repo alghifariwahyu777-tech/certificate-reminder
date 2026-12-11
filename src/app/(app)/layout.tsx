@@ -5,7 +5,8 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { MobileTableLabels } from "@/components/layout/MobileTableLabels";
 import { userBranchId } from "@/lib/branches";
 import { getClientFeaturesEnabled } from "@/lib/features";
-import { aiAvailability } from "@/lib/ai/config";
+import { aiAvailability, getAiSettings } from "@/lib/ai/config";
+import { AiFloatingChat } from "@/components/ai/AiFloatingChat";
 
 export const metadata: Metadata = {
   title: "SIMPRO | PT Sucofindo (Persero)",
@@ -24,7 +25,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="flex-1 min-w-0 flex flex-col overflow-y-auto">
         <div className="flex-1">{children}</div>
         <MobileTableLabels />
-        <footer className="px-5 md:px-8 py-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500">
+        <AiFloatingChat userId={session.userId} dailyLimit={(await getAiSettings()).dailyLimit} aiEnabled={ai.CHAT} />
+        <footer className="px-5 md:px-8 pt-3 pb-24 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500">
           PT Sucofindo (Persero), SIMPRO. Untuk penggunaan internal.
         </footer>
       </div>

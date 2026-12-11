@@ -15,7 +15,7 @@ export default async function AiPage() {
     <>
       <Navbar title="Asisten AI" subtitle="Tanya data project, tugas, sertifikasi, dan kalibrasi alat" adminName={session.name} role={session.role} />
       <PageBody width="form">
-        <AiChat dailyLimit={settings.dailyLimit} />
+        <AiChat userId={session.userId} dailyLimit={settings.dailyLimit} />
       </PageBody>
     </>
   );

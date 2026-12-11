@@ -55,6 +55,8 @@ function chooseTool(q: string): { name: string; input: Record<string, unknown> }
   const num = q.match(/\b([A-Z]{2,5}-[A-Z]{2,5}-\d{4}-\d{2,4})\b/)?.[1];
   if (num) return { name: "detail_project", input: { nomor_atau_nama: num } };
   if (/ringkas|portofolio|keseluruhan|semua project|piutang|nilai kontrak/.test(t)) return { name: "ringkasan_portofolio", input: {} };
+  // pertanyaan cara pakai: cari di FAQ
+  if (/bagaimana|cara|apa itu|apa arti|apa beda|di mana|dimana|kenapa|mengapa|bisa(kah)?|lupa|ganti|impor|import/.test(t)) return { name: "cari_faq", input: { kata_kunci: q } };
   return null;
 }
 

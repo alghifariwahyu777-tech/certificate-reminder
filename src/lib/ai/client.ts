@@ -37,6 +37,39 @@ export async function callAi(opts: AiCall): Promise<AiResponse> {
   return callClaude(opts);
 }
 
+
+/** Ubah balasan galat penyedia AI menjadi pesan yang menyebut penyebabnya (tanpa membocorkan kunci). */
+export function explainHttpError(status: number, body: string): string {
+  let msg = "";
+  try {
+    const j = JSON.parse(body);
+    const e = Array.isArray(j) ? j[0]?.error : j?.error;
+    msg = String(e?.message || j?.message || "");
+  } catch {
+    msg = body;
+  }
+  msg = msg.replace(/AIza[0-9A-Za-z_-]{10,}|sk-ant-[0-9A-Za-z_-]+/g, "[kunci]").replace(/\s+/g, " ").trim().slice(0, 180);
+  const m = msg.toLowerCase();
+  if (/api key not valid|api_key_invalid|invalid api key|invalid x-api-key|authentication/.test(m) || status === 401)
+    return "Kunci API AI tidak valid. Periksa nilai kunci di Vercel (tanpa spasi atau tanda kutip), lalu Redeploy.";
+  if (/has not been used|is disabled|service_disabled|api has not been enabled/.test(m))
+    return "Generative Language API belum aktif di project Google Cloud kunci ini. Buat kunci baru dari Google AI Studio atau aktifkan API tersebut.";
+  if (/location is not supported|user location/.test(m)) return "Layanan AI tidak tersedia dari wilayah server. Coba ganti Function Region Vercel (mis. Singapura).";
+  if (status === 404 || /not found|is not supported for|unknown model|model .* does not exist/.test(m))
+    return "Model AI tidak ditemukan. Kosongkan variabel AI_MODEL di Vercel agar memakai model bawaan, lalu Redeploy.";
+  if (status === 403) return `Akses ditolak oleh penyedia AI. Periksa pembatasan kunci API.${msg ? ` (${msg})` : ""}`;
+  if (status === 429) return "Kuota layanan AI sedang habis atau sibuk. Coba lagi beberapa saat lagi.";
+  if (status >= 500) return "Layanan AI sedang bermasalah di sisi penyedia. Coba lagi beberapa saat lagi.";
+  return `Permintaan ditolak layanan AI (kode ${status}${msg ? `: ${msg}` : ""}).`;
+}
+
+function explainNetworkError(e: unknown): string {
+  const err = e as Error & { cause?: { code?: string } };
+  const code = err.cause?.code || "";
+  if (/ENOTFOUND|EAI_AGAIN/.test(code)) return "Alamat layanan AI tidak ditemukan dari server. Periksa variabel AI_BASE_URL (sebaiknya dikosongkan).";
+  return `Layanan AI tidak dapat dihubungi dari server${code ? ` (${code})` : ""}. Coba lagi nanti.`;
+}
+
 async function postJson(url: string, headers: Record<string, string>, body: unknown): Promise<unknown> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 55_000);
@@ -45,16 +78,14 @@ async function postJson(url: string, headers: Record<string, string>, body: unkn
     if (!r.ok) {
       const detail = await r.text().catch(() => "");
       console.error("[ai] HTTP", r.status, detail.slice(0, 300));
-      if (r.status === 429) throw new AiError("Kuota layanan AI sedang habis atau sibuk. Coba lagi beberapa saat lagi.");
-      if (r.status === 401 || r.status === 403) throw new AiError("Kunci API AI tidak valid. Hubungi Administrator.");
-      throw new AiError("Layanan AI tidak dapat dihubungi. Coba lagi nanti.");
+      throw new AiError(explainHttpError(r.status, detail));
     }
     return await r.json();
   } catch (e) {
     if (e instanceof AiError) throw e;
     if ((e as Error).name === "AbortError") throw new AiError("Layanan AI terlalu lama merespons. Coba lagi.");
-    console.error("[ai] fetch", (e as Error).message);
-    throw new AiError("Layanan AI tidak dapat dihubungi. Coba lagi nanti.");
+    console.error("[ai] fetch", (e as Error).message, (e as { cause?: unknown }).cause);
+    throw new AiError(explainNetworkError(e));
   } finally {
     clearTimeout(timer);
   }
@@ -94,7 +125,8 @@ async function callOpenAiCompatible(opts: AiCall): Promise<AiResponse> {
     { authorization: `Bearer ${key}` },
     {
       model,
-      max_tokens: opts.maxTokens ?? 1500,
+      // model Gemini 2.5 memakai sebagian token untuk "berpikir"; beri ruang agar jawaban tidak kosong
+      max_tokens: Math.max(opts.maxTokens ?? 1500, 8192),
       temperature: 0.2,
       messages,
       ...(tools?.length ? { tools } : {}),
@@ -141,16 +173,14 @@ async function callClaude(opts: AiCall): Promise<AiResponse> {
     if (!r.ok) {
       const detail = await r.text().catch(() => "");
       console.error("[ai] HTTP", r.status, detail.slice(0, 300));
-      if (r.status === 429) throw new AiError("Layanan AI sedang sibuk. Coba lagi beberapa saat lagi.");
-      if (r.status === 401 || r.status === 403) throw new AiError("Kunci API AI tidak valid. Hubungi Administrator.");
-      throw new AiError("Layanan AI tidak dapat dihubungi. Coba lagi nanti.");
+      throw new AiError(explainHttpError(r.status, detail));
     }
     return (await r.json()) as AiResponse;
   } catch (e) {
     if (e instanceof AiError) throw e;
     if ((e as Error).name === "AbortError") throw new AiError("Layanan AI terlalu lama merespons. Coba lagi.");
-    console.error("[ai] fetch", (e as Error).message);
-    throw new AiError("Layanan AI tidak dapat dihubungi. Coba lagi nanti.");
+    console.error("[ai] fetch", (e as Error).message, (e as { cause?: unknown }).cause);
+    throw new AiError(explainNetworkError(e));
   } finally {
     clearTimeout(timer);
   }

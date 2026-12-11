@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Send, Sparkles, ShieldCheck, RotateCcw } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Send, Sparkles, ShieldCheck, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
 
-type Msg = { role: "user" | "assistant"; content: string; error?: boolean };
+type Msg = { role: "user" | "assistant"; content: string; error?: boolean; at?: number };
 
 const EXAMPLES = [
   "Project mana saja yang kritis, dan apa penyebabnya?",
@@ -16,22 +16,82 @@ const EXAMPLES = [
   "Tugas Keuangan yang mendesak",
 ];
 
-/** Tanya-jawab data. Riwayat hanya ada di halaman ini; tertutup saat halaman ditinggalkan. */
-export function AiChat({ dailyLimit }: { dailyLimit: number }) {
+/*
+ * Riwayat percakapan disimpan di browser pengguna (localStorage), terpisah per akun,
+ * maksimal 60 pesan dan 30 hari. Tidak disimpan di server. Halaman Asisten AI dan
+ * tombol AI melayang memakai riwayat yang sama.
+ */
+const MAX_MSGS = 60;
+const MAX_AGE = 30 * 86_400_000;
+const EVENT = "simpro-ai-history";
+const storeKey = (userId: string) => `simpro-ai-chat:${userId}`;
+
+function load(userId: string): Msg[] {
+  try {
+    const raw = localStorage.getItem(storeKey(userId));
+    const list = raw ? (JSON.parse(raw) as Msg[]) : [];
+    const cutoff = Date.now() - MAX_AGE;
+    return Array.isArray(list) ? list.filter((m) => m && typeof m.content === "string" && (m.at ?? Date.now()) >= cutoff).slice(-MAX_MSGS) : [];
+  } catch {
+    return [];
+  }
+}
+
+function save(userId: string, msgs: Msg[]) {
+  try {
+    if (msgs.length) localStorage.setItem(storeKey(userId), JSON.stringify(msgs.slice(-MAX_MSGS)));
+    else localStorage.removeItem(storeKey(userId));
+  } catch {
+    /* penyimpanan browser tidak tersedia: riwayat hanya selama halaman terbuka */
+  }
+  window.dispatchEvent(new CustomEvent(EVENT, { detail: userId }));
+}
+
+/** Riwayat bersama untuk semua tampilan chat di tab ini dan tab lain. */
+function useHistory(userId: string) {
   const [msgs, setMsgs] = useState<Msg[]>([]);
+  useEffect(() => {
+    setMsgs(load(userId));
+    const sync = () => setMsgs(load(userId));
+    const onStorage = (e: StorageEvent) => e.key === storeKey(userId) && sync();
+    window.addEventListener(EVENT, sync);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(EVENT, sync);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [userId]);
+  const update = useCallback(
+    (next: Msg[]) => {
+      setMsgs(next);
+      save(userId, next);
+    },
+    [userId]
+  );
+  return [msgs, update] as const;
+}
+
+/** Tanya-jawab data. `compact` dipakai di panel melayang. */
+export function AiChat({ userId, dailyLimit, compact = false }: { userId: string; dailyLimit: number; compact?: boolean }) {
+  const [msgs, setMsgs] = useHistory(userId);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const [remaining, setRemaining] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [msgs, busy]);
 
+  useEffect(() => {
+    if (compact) inputRef.current?.focus();
+  }, [compact]);
+
   async function ask(text: string) {
     const question = text.trim();
     if (!question || busy) return;
-    const next: Msg[] = [...msgs, { role: "user", content: question }];
+    const next: Msg[] = [...msgs, { role: "user", content: question, at: Date.now() }];
     setMsgs(next);
     setQ("");
     setBusy(true);
@@ -42,17 +102,107 @@ export function AiChat({ dailyLimit }: { dailyLimit: number }) {
         body: JSON.stringify({ messages: next.filter((m) => !m.error).map(({ role, content }) => ({ role, content })) }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) setMsgs([...next, { role: "assistant", content: d.message || "Asisten AI gagal menjawab.", error: true }]);
+      if (!r.ok) setMsgs([...next, { role: "assistant", content: d.message || "Asisten AI gagal menjawab.", error: true, at: Date.now() }]);
       else {
-        setMsgs([...next, { role: "assistant", content: d.answer }]);
+        setMsgs([...next, { role: "assistant", content: d.answer, at: Date.now() }]);
         if (typeof d.remaining === "number") setRemaining(d.remaining);
       }
     } catch {
-      setMsgs([...next, { role: "assistant", content: "Tidak dapat terhubung ke server.", error: true }]);
+      setMsgs([...next, { role: "assistant", content: "Tidak dapat terhubung ke server.", error: true, at: Date.now() }]);
     } finally {
       setBusy(false);
     }
   }
+
+  const limitText = dailyLimit > 0 ? `Batas ${dailyLimit} pertanyaan per hari${remaining !== null ? `, sisa ${Math.max(0, remaining)} hari ini` : ""}.` : "Tanpa batas harian.";
+
+  const body = (
+    <>
+      <div className={cn("flex-1 space-y-4 overflow-y-auto", compact ? "p-4" : "p-5")}>
+        {msgs.length === 0 && (
+          <div className={cn("text-center", compact ? "py-3" : "py-6")}>
+            <Sparkles className="mx-auto h-8 w-8 text-accent" />
+            <p className="mt-2 text-sm font-medium text-ink dark:text-slate-100">Tanyakan sesuatu tentang data SIMPRO</p>
+            <div className="mt-4 flex flex-wrap justify-center gap-2">
+              {EXAMPLES.map((e) => (
+                <button key={e} type="button" onClick={() => ask(e)} className="rounded-full border border-line px-3 py-1.5 text-[13px] text-slate-600 hover:border-accent hover:text-accent dark:border-slate-700 dark:text-slate-300">
+                  {e}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {msgs.map((m, i) => (
+          <div key={i} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
+            <div
+              className={cn(
+                "max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
+                m.role === "user"
+                  ? "bg-brand-blueDark text-white"
+                  : m.error
+                    ? "border border-signal-expiredBorder bg-signal-expiredBg text-signal-expired"
+                    : "border border-line bg-slate-50 text-ink dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              )}
+            >
+              {m.content}
+            </div>
+          </div>
+        ))}
+        {busy && <p className="text-sm text-slate-500">Asisten sedang membaca data...</p>}
+        <div ref={endRef} />
+      </div>
+      <form
+        className="flex items-end gap-2 border-t border-line p-3 dark:border-slate-700"
+        onSubmit={(e) => {
+          e.preventDefault();
+          ask(q);
+        }}
+      >
+        <textarea
+          ref={inputRef}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              ask(q);
+            }
+          }}
+          rows={2}
+          maxLength={2000}
+          placeholder={compact ? "Tulis pertanyaan..." : "Tulis pertanyaan. Enter untuk kirim, Shift+Enter untuk baris baru."}
+          className="min-h-[44px] flex-1 resize-none rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-accent dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+        />
+        <Button type="submit" disabled={busy || !q.trim()} aria-label="Kirim">
+          <Send className="h-4 w-4" />
+          {!compact && "Kirim"}
+        </Button>
+      </form>
+    </>
+  );
+
+  const clearBtn = msgs.length > 0 && (
+    <button
+      type="button"
+      onClick={() => setMsgs([])}
+      className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-slate-500 hover:bg-slate-100 hover:text-signal-expired dark:hover:bg-slate-800"
+      title="Hapus riwayat percakapan di browser ini"
+    >
+      <Trash2 className="h-3.5 w-3.5" />
+      Hapus riwayat
+    </button>
+  );
+
+  if (compact)
+    return (
+      <div className="flex h-full min-h-0 flex-col">
+        <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2 text-[11.5px] text-slate-500 dark:border-slate-700">
+          <span className="min-w-0">Hanya membaca data. {limitText}</span>
+          {clearBtn}
+        </div>
+        {body}
+      </div>
+    );
 
   return (
     <div className="space-y-4">
@@ -60,81 +210,14 @@ export function AiChat({ dailyLimit }: { dailyLimit: number }) {
         <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
         <p>
           Asisten hanya <strong>membaca</strong> data yang boleh Anda lihat (sesuai peran dan cabang) dan tidak dapat mengubah apa pun. Gaji, NPWP, NIK, rekening, telepon,
-          dan email tidak dikirim ke AI. Jawaban AI bisa keliru, jadi periksa kembali angka penting di halaman terkait. {dailyLimit > 0 ? (
-            <>
-              Batas {dailyLimit} pertanyaan per hari{remaining !== null ? `, sisa ${Math.max(0, remaining)} hari ini` : ""}.
-            </>
-          ) : (
-            "Tanpa batas harian."
-          )}
+          dan email tidak dikirim ke AI. Jawaban AI bisa keliru, jadi periksa kembali angka penting di halaman terkait. {limitText} Riwayat percakapan disimpan di browser
+          ini saja (bukan di server), paling lama 30 hari.
         </p>
       </div>
 
       <Card className="flex min-h-[420px] flex-col">
-        <div className="flex-1 space-y-4 overflow-y-auto p-5">
-          {msgs.length === 0 && (
-            <div className="py-6 text-center">
-              <Sparkles className="mx-auto h-8 w-8 text-accent" />
-              <p className="mt-2 text-sm font-medium text-ink dark:text-slate-100">Tanyakan sesuatu tentang data SIMPRO</p>
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
-                {EXAMPLES.map((e) => (
-                  <button key={e} type="button" onClick={() => ask(e)} className="rounded-full border border-line px-3 py-1.5 text-[13px] text-slate-600 hover:border-accent hover:text-accent dark:border-slate-700 dark:text-slate-300">
-                    {e}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          {msgs.map((m, i) => (
-            <div key={i} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
-              <div
-                className={cn(
-                  "max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
-                  m.role === "user"
-                    ? "bg-brand-blueDark text-white"
-                    : m.error
-                      ? "border border-signal-expiredBorder bg-signal-expiredBg text-signal-expired"
-                      : "border border-line bg-slate-50 text-ink dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                )}
-              >
-                {m.content}
-              </div>
-            </div>
-          ))}
-          {busy && <p className="text-sm text-slate-500">Asisten sedang membaca data...</p>}
-          <div ref={endRef} />
-        </div>
-        <form
-          className="flex items-end gap-2 border-t border-line p-3 dark:border-slate-700"
-          onSubmit={(e) => {
-            e.preventDefault();
-            ask(q);
-          }}
-        >
-          <textarea
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                ask(q);
-              }
-            }}
-            rows={2}
-            maxLength={2000}
-            placeholder="Tulis pertanyaan. Enter untuk kirim, Shift+Enter untuk baris baru."
-            className="min-h-[44px] flex-1 resize-none rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-accent dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-          />
-          {msgs.length > 0 && (
-            <Button type="button" variant="ghost" onClick={() => setMsgs([])} title="Mulai percakapan baru" aria-label="Mulai percakapan baru">
-              <RotateCcw className="h-4 w-4" />
-            </Button>
-          )}
-          <Button type="submit" disabled={busy || !q.trim()}>
-            <Send className="h-4 w-4" />
-            Kirim
-          </Button>
-        </form>
+        {msgs.length > 0 && <div className="flex justify-end border-b border-line px-3 py-1.5 dark:border-slate-700">{clearBtn}</div>}
+        {body}
       </Card>
     </div>
   );
