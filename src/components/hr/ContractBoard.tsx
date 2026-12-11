@@ -239,7 +239,7 @@ export function ContractBoard({ data, canManage, showCompensation = true }: { da
                 <li key={l.id} className="flex flex-wrap items-start justify-between gap-3 px-5 py-3 text-[13px]">
                   <div className="min-w-0">
                     <p className="text-ink dark:text-slate-100">
-                      <b>{l.level}</b> {l.subject}
+                      <b>{l.level === "Expired" ? "Berakhir" : l.level}</b> {l.subject}
                     </p>
                     <p className="text-[12px] text-slate-500">
                       {new Date(l.sentAt).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" })}, ke {l.recipient}

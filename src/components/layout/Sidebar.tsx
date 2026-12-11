@@ -74,12 +74,12 @@ export function Sidebar({ role, isBranchUser = false, clientFeatures = false }: 
         {!collapsed && (
           <div className="min-w-0">
             <p className="font-display font-semibold text-white text-sm leading-tight">
-              Reminder System
+              SIMPRO
             </p>
             <p className="text-[11px] text-sky-200/80 leading-snug mt-0.5">
-              Ensuring Quality,
+              Sistem Monitoring
               <br />
-              Protecting Trust
+              Project Terintegrasi
             </p>
           </div>
         )}

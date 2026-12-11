@@ -46,7 +46,8 @@ export function useMappedProjects(rows: PortfolioRow[]) {
       .map((r) => ({ row: r, spi: clamp(r.summary.spi as number), cpi: clamp(r.margin.cpi as number), rawSpi: r.summary.spi as number, rawCpi: r.margin.cpi as number, value: Math.max(1, r.summary.contractValue) }))
       .sort((a, b) => a.rawSpi * a.rawCpi - b.rawSpi * b.rawCpi)
       .map((x, i) => ({ ...x, no: i + 1, id: x.row.id, health: x.row.summary.health }));
-    const unmapped = ongoing.filter((r) => r.summary.spi === null || r.margin.cpi === null);
+    // project sederhana tidak dipetakan (tanpa SPI), dan tidak perlu didaftar sebagai data kurang
+    const unmapped = ongoing.filter((r) => !r.simple && (r.summary.spi === null || r.margin.cpi === null));
     return { ongoing, mapped, unmapped };
   }, [rows]);
 }

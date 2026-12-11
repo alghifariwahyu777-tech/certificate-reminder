@@ -110,6 +110,7 @@ export function toMonitoringInput(p: ProjectWithMonitoring): MonitoringInput {
         }
       : null,
     targetMarginPct: p.targetMarginPct ?? null,
+    simple: p.simpleTracking && !p.usePackages,
   };
 }
 
@@ -178,6 +179,8 @@ export type PortfolioRow = {
   /** For COMPLETED projects: whether BAPP, BAST and final report are all recorded. */
   closeoutComplete: boolean | null;
   teamSize: number;
+  /** project sederhana: tanpa Gantt/Kurva S, RAB, dokumen penutupan, dan laporan HSE bulanan */
+  simple: boolean;
   margin: MarginAnalysis;
   hse: HseSummary;
   location: { lat: number; lon: number; exact: boolean; province: string | null } | null;
@@ -214,7 +217,8 @@ export type PortfolioCurvePoint = { t: number; planned: number; actual: number |
 
 /** Portfolio S-curve of the running projects, each weighted by its contract value (equal weights when values are missing). */
 export function portfolioSCurve(inputs: MonitoringInput[], today: number): PortfolioCurvePoint[] {
-  const list = inputs.filter((i) => i.status === "ONGOING");
+  // project sederhana tidak punya kurva, jadi tidak ikut kurva S gabungan
+  const list = inputs.filter((i) => i.status === "ONGOING" && !i.simple);
   if (!list.length) return [];
   const starts = list.map((i) => projectStart(i));
   const from = Math.min(...starts);
@@ -327,6 +331,7 @@ export async function getProjectPortfolio(): Promise<{
     padSchedule: padSchedule(input, today, thresholds),
     closeoutComplete: p.status === "COMPLETED" ? isCloseoutComplete(p.closeout) : null,
     teamSize: p.assignments.length,
+    simple: Boolean(input.simple),
     hse: summarizeHse(p.hseReports.map(toHseRecord)),
     location: (() => {
       const pt = projectPoint({ latitude: p.latitude, longitude: p.longitude, province: p.province });
@@ -337,7 +342,7 @@ export async function getProjectPortfolio(): Promise<{
   });
   const curves: Record<string, MiniCurvePoint[]> = {};
   projects.forEach((p, i) => {
-    if (p.status === "ONGOING") curves[p.id] = miniSCurve(inputs[i], today);
+    if (p.status === "ONGOING" && !inputs[i].simple) curves[p.id] = miniSCurve(inputs[i], today);
   });
   // condition of the running projects per week: recorded weekly snapshots, with this week from today's figures
   const thisWeek = isoWeekKey(new Date(today));

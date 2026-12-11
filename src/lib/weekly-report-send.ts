@@ -50,7 +50,7 @@ async function runOne(summary: ReminderRunSummary | null, opts: { force?: boolea
   const pdf = await generateWeeklyReportPdf(data);
   const result = await sendHtmlMail({
     to: recipients.join(", "),
-    subject: `[Reminder System] Laporan Mingguan${branch ? ` ${branch.name}` : ""}, Minggu ke-${wk.week}/${wk.year} (${data.kpi.kritis} kritis, ${data.kpi.waspada} waspada)`,
+    subject: `[SIMPRO] Laporan Mingguan${branch ? ` ${branch.name}` : ""}, Minggu ke-${wk.week}/${wk.year} (${data.kpi.kritis} kritis, ${data.kpi.waspada} waspada)`,
     html: renderWeeklyReportEmail(data),
     attachments: [{ filename: `laporan-mingguan-project-${data.weekKey}.pdf`, content: pdf, contentType: "application/pdf" }],
   });

@@ -25,7 +25,8 @@ const isSections = (p: Panel): p is MonitoringSection[] => Array.isArray(p) && p
  * so a refresh or a link from an email lands on the same place. Old single-word
  * hashes from earlier versions (#termin, #biaya, #margin, …) still resolve.
  */
-export function MonitoringTabs({ panels }: { panels: Record<MonitoringTabKey, Panel> }) {
+/** A panel set to null is hidden (project sederhana has no "Jadwal dan progres" tab). */
+export function MonitoringTabs({ panels }: { panels: Record<MonitoringTabKey, Panel | null> }) {
   const [tab, setTab] = useState<MonitoringTabKey>("ringkasan");
   const [section, setSection] = useState<Partial<Record<MonitoringTabKey, string>>>({});
 
@@ -33,7 +34,7 @@ export function MonitoringTabs({ panels }: { panels: Record<MonitoringTabKey, Pa
     const read = () => {
       const [a, b] = window.location.hash.slice(1).split("/");
       if (!a) return;
-      if (TABS.some((t) => t.key === a)) {
+      if (TABS.some((t) => t.key === a && panels[t.key] !== null)) {
         setTab(a as MonitoringTabKey);
         if (b) setSection((s) => ({ ...s, [a]: b }));
         return;
@@ -41,7 +42,7 @@ export function MonitoringTabs({ panels }: { panels: Record<MonitoringTabKey, Pa
       // legacy / direct section links: find the tab that owns the section
       for (const t of TABS) {
         const p = panels[t.key];
-        if (isSections(p) && p.some((x) => x.key === a)) {
+        if (p && isSections(p) && p.some((x) => x.key === a)) {
           setTab(t.key);
           setSection((s) => ({ ...s, [t.key]: a }));
           return;
@@ -61,13 +62,14 @@ export function MonitoringTabs({ panels }: { panels: Record<MonitoringTabKey, Pa
     history.replaceState(null, "", `#${key}${sub ? `/${sub}` : ""}`);
   }
 
-  const badgeOf = (p: Panel) => (isSections(p) ? p.reduce((a, x) => a + (x.badge || 0), 0) : 0);
-  const current = panels[tab];
+  const badgeOf = (p: Panel | null) => (p && isSections(p) ? p.reduce((a, x) => a + (x.badge || 0), 0) : 0);
+  const visible = TABS.filter((t) => panels[t.key] !== null);
+  const current = panels[tab] ?? panels.ringkasan;
 
   return (
     <div className="space-y-5">
-      <TabNav label="Bagian detail project" tabs={TABS.map((t) => ({ ...t, badge: badgeOf(panels[t.key]) }))} value={tab} onChange={(k) => go(k)} />
-      {isSections(current) ? (
+      <TabNav label="Bagian detail project" tabs={visible.map((t) => ({ ...t, badge: badgeOf(panels[t.key]) }))} value={panels[tab] ? tab : "ringkasan"} onChange={(k) => go(k)} />
+      {current && isSections(current) ? (
         <SectionedPanel sections={current} value={section[tab] && current.some((x) => x.key === section[tab]) ? (section[tab] as string) : current[0].key} onChange={(k) => go(tab, k)} />
       ) : (
         <div>{current}</div>

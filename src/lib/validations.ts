@@ -470,6 +470,8 @@ export const projectSchema = z.object({
   targetEndDate: z.string().min(1, "Target selesai wajib diisi"),
   actualEndDate: z.string().optional().or(z.literal("")),
   status: z.enum(["ONGOING", "COMPLETED", "CANCELLED"]).default("ONGOING"),
+  /** project sederhana: tanpa Gantt dan Kurva S (jasa singkat/ritel) */
+  simpleTracking: z.boolean().optional(),
   description: z.string().optional(),
   notes: z.string().optional(),
   province: z.string().max(60).optional().or(z.literal("")),

@@ -6,7 +6,7 @@ import { userBranchId } from "@/lib/branches";
 import { getClientFeaturesEnabled } from "@/lib/features";
 
 export const metadata: Metadata = {
-  title: "Reminder System | PT Sucofindo (Persero)",
+  title: "SIMPRO | PT Sucofindo (Persero)",
 };
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -21,7 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <div className="flex-1 min-w-0 flex flex-col overflow-y-auto">
         <div className="flex-1">{children}</div>
         <footer className="px-5 md:px-8 py-3 border-t border-slate-200 dark:border-slate-800 text-[11px] text-slate-500">
-          PT Sucofindo (Persero), Reminder System. Untuk penggunaan internal.
+          PT Sucofindo (Persero), SIMPRO. Untuk penggunaan internal.
         </footer>
       </div>
     </div>

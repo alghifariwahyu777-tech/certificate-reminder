@@ -16,6 +16,7 @@ export function ExcelImportDialog({ title, intro, endpoint, templateHref, noun, 
   const [error, setError] = useState<string | null>(null);
   const [summary, setSummary] = useState<SimpleImportSummary | null>(null);
   const [branch, setBranch] = useState<string | null>(null);
+  const [savedWithErrors, setSavedWithErrors] = useState(false);
 
   async function run(save: boolean) {
     if (!file) return;
@@ -32,6 +33,8 @@ export function ExcelImportDialog({ title, intro, endpoint, templateHref, noun, 
     setBranch(b.branch ?? null);
     if (save) {
       showToast(`${b.summary.created} ${noun} baru, ${b.summary.updated} diperbarui.`);
+      // sebagian baris gagal: tampilkan dulu alasannya; muat ulang saat pengguna menekan Selesai
+      if (b.summary.errors) return setSavedWithErrors(true);
       // daftar di halaman memegang data awal di state, jadi muat ulang penuh agar hasil impor tampil
       window.location.reload();
     }
@@ -66,8 +69,9 @@ export function ExcelImportDialog({ title, intro, endpoint, templateHref, noun, 
         {summary && (
           <div className="space-y-3">
             <Notice tone={summary.errors ? "warning" : "success"}>
-              {summary.totalRows} baris dibaca: {summary.created} {noun} baru, {summary.updated} diperbarui
-              {summary.errors ? `, ${summary.errors} baris galat dan akan dilewati` : ""}.{branch ? ` Data masuk ke ${branch}.` : ""}
+              {savedWithErrors ? "Tersimpan: " : `${summary.totalRows} baris dibaca: `}
+              {summary.created} {noun} baru, {summary.updated} diperbarui
+              {summary.errors ? (savedWithErrors ? `, ${summary.errors} gagal (lihat alasannya di bawah)` : `, ${summary.errors} galat dan akan dilewati`) : ""}.{branch ? ` Data masuk ke ${branch}.` : ""}
             </Notice>
             <div className="max-h-72 overflow-y-auto rounded-lg border border-line dark:border-slate-800">
               <table className="w-full text-[13px]">
@@ -87,7 +91,10 @@ export function ExcelImportDialog({ title, intro, endpoint, templateHref, noun, 
                         {r.action === "GALAT" ? (
                           <span className="text-signal-expired">{r.message}</span>
                         ) : (
-                          <span className={r.action === "BARU" ? "font-medium text-signal-active" : "font-medium text-accent"}>{r.action === "BARU" ? "Baru" : "Diperbarui"}</span>
+                          <span className={r.action === "BARU" ? "font-medium text-signal-active" : "font-medium text-accent"}>
+                            {r.action === "BARU" ? "Baru" : "Diperbarui"}
+                            {r.message && <span className="ml-1 font-normal text-slate-500">({r.message})</span>}
+                          </span>
                         )}
                       </td>
                     </tr>
@@ -99,6 +106,10 @@ export function ExcelImportDialog({ title, intro, endpoint, templateHref, noun, 
         )}
 
         <div className="flex justify-end gap-2">
+          {savedWithErrors ? (
+            <Button onClick={() => window.location.reload()}>Selesai</Button>
+          ) : (
+          <>
           <Button variant="outline" onClick={onClose}>
             Batal
           </Button>
@@ -110,6 +121,8 @@ export function ExcelImportDialog({ title, intro, endpoint, templateHref, noun, 
             <Button disabled={!ok} isLoading={busy} onClick={() => run(true)}>
               Simpan {ok} {noun}
             </Button>
+          )}
+          </>
           )}
         </div>
       </div>

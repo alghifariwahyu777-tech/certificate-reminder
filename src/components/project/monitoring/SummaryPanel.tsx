@@ -23,7 +23,7 @@ function verdict(data: ProjectMonitoringDTO): string {
         ? `proyeksi margin akhir ${formatPercent(m.forecastMarginPct)}, di bawah target project ${formatPercent(m.targetMarginPct)}`
         : `proyeksi margin akhir ${formatPercent(m.forecastMarginPct)}, sesuai target project ${formatPercent(m.targetMarginPct)}`
     );
-  } else if (!m.hasBudget) parts.push("RAB belum diunggah sehingga margin belum dapat dipantau");
+  } else if (!m.hasBudget && !data.input.simple) parts.push("RAB belum diunggah sehingga margin belum dapat dipantau");
   else if (!m.hasCost) parts.push("realisasi biaya belum dicatat");
   let text = parts.join("; ") + ".";
   if (m.belowTarget && m.cause) text += ` ${m.cause}`;
@@ -34,15 +34,17 @@ export function SummaryPanel({ data }: { data: ProjectMonitoringDTO }) {
   const s = data.summary;
   const m = data.margin;
   const ongoing = data.status === "ONGOING";
+  const simple = data.input.simple === true;
+  const progressHref = simple ? "#ringkasan" : "#jadwal/progres";
 
   const alerts: { tone: "bad" | "warn" | "info"; text: string; href?: string; action?: string }[] = [];
-  if (ongoing && s.isOverdue) alerts.push({ tone: "bad", text: `Project melewati target selesai ${Math.abs(s.daysRemaining)} hari.`, href: "#jadwal/progres", action: "Lihat progres" });
+  if (ongoing && s.isOverdue) alerts.push({ tone: "bad", text: `Project melewati target selesai ${Math.abs(s.daysRemaining)} hari.`, href: progressHref, action: "Lihat progres" });
   if (s.overdueInvoiceCount > 0) alerts.push({ tone: "bad", text: `${s.overdueInvoiceCount} invoice lewat jatuh tempo (${formatRupiah(s.overdueInvoiceAmount, true)}).`, href: "#keuangan/termin", action: "Lihat termin" });
   if (s.openHighIssues > 0) alerts.push({ tone: "bad", text: `${s.openHighIssues} kendala atau risiko berdampak tinggi masih terbuka.`, href: "#tim/kendala", action: "Lihat kendala" });
   const hse = data.hse.summary;
   if (hse.fatality + hse.lostTimeInjury > 0)
     alerts.push({ tone: "bad", text: `Tercatat ${hse.fatality + hse.lostTimeInjury} kecelakaan kerja dengan hilang hari kerja/fatal (LTIFR ${hse.ltifr?.toLocaleString("id-ID")}).`, href: "#tim/hse", action: "Lihat HSE" });
-  if (ongoing && data.input.startDate !== null && data.today - (data.input.startDate ?? data.today) > 45 * 86400000) {
+  if (!simple && ongoing && data.input.startDate !== null && data.today - (data.input.startDate ?? data.today) > 45 * 86400000) {
     const lastMonthEnd = Date.UTC(new Date(data.today).getUTCFullYear(), new Date(data.today).getUTCMonth(), 0);
     if (!hse.lastPeriod || hse.lastPeriod < lastMonthEnd)
       alerts.push({ tone: "warn", text: "Laporan HSE bulan lalu belum diisi.", href: data.canManage ? "#tim/hse/baru" : "#tim/hse", action: data.canManage ? "Isi laporan" : "Lihat HSE" });
@@ -59,13 +61,13 @@ export function SummaryPanel({ data }: { data: ProjectMonitoringDTO }) {
       action: data.canManage ? "Perbarui progres" : "Lihat progres",
     });
   if (s.dueUnbilledCount > 0) alerts.push({ tone: "warn", text: `${s.dueUnbilledCount} termin melewati rencana tagih tetapi belum ditagih.`, href: "#keuangan/termin", action: "Lihat termin" });
-  if (data.status === "COMPLETED") {
+  if (data.status === "COMPLETED" && !simple) {
     const c = data.closeout;
     const missing = [!c?.bappDate && "BAPP", !c?.bastDate && "BAST", !c?.finalReportDate && "laporan final"].filter(Boolean);
     if (missing.length) alerts.push({ tone: "warn", text: `Penutupan belum lengkap: ${missing.join(", ")} belum dicatat.`, href: "#dokumen/penutupan", action: "Lengkapi" });
   }
   if (ongoing && s.unbilledEarned > 0 && s.contractValue > 0) alerts.push({ tone: "info", text: `Nilai pekerjaan selesai yang belum ditagih sekitar ${formatRupiah(s.unbilledEarned, true)}.`, href: "#keuangan/termin", action: "Lihat termin" });
-  if (s.milestoneTotal > 0 && Math.abs(s.milestoneWeightTotal - 100) > 0.05)
+  if (!simple && s.milestoneTotal > 0 && Math.abs(s.milestoneWeightTotal - 100) > 0.05)
     alerts.push({ tone: "info", text: `Total bobot milestone ${s.milestoneWeightTotal}% (idealnya 100%); progres tetap dinormalisasi ke 100%.`, href: "#jadwal/milestone", action: "Lihat milestone" });
 
   const timeTone: Tone = m.signals.time;
@@ -85,19 +87,23 @@ export function SummaryPanel({ data }: { data: ProjectMonitoringDTO }) {
         <p className="max-w-[75ch] text-[15px] leading-relaxed text-ink dark:text-slate-100">{verdict(data)}</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className={cn("grid grid-cols-2 gap-3", simple ? "xl:grid-cols-3" : "xl:grid-cols-4")}>
         <ConstraintTile
-          href="#jadwal/progres"
+          href={progressHref}
           label="Waktu"
           tone={timeTone}
           value={
-            <>
-              {formatPercent(s.actualPercent)} <span className="text-sm font-medium text-slate-500">/ {formatPercent(s.plannedPercent)}</span>
-            </>
+            simple ? (
+              formatPercent(s.actualPercent)
+            ) : (
+              <>
+                {formatPercent(s.actualPercent)} <span className="text-sm font-medium text-slate-500">/ {formatPercent(s.plannedPercent)}</span>
+              </>
+            )
           }
           sub={
             <>
-              Progres realisasi / rencana.{" "}
+              {simple ? "Progres pekerjaan." : "Progres realisasi / rencana."}{" "}
               {ongoing ? (s.daysRemaining >= 0 ? `Sisa ${s.daysRemaining} hari` : `Terlambat ${Math.abs(s.daysRemaining)} hari`) : `Target ${shortDate(new Date(data.targetEndDate).getTime())}`}
               {data.trend ? `, ${data.trend > 0 ? "membaik" : "memburuk"} ${Math.abs(data.trend).toLocaleString("id-ID")} poin dari minggu lalu` : ""}
             </>
@@ -114,6 +120,7 @@ export function SummaryPanel({ data }: { data: ProjectMonitoringDTO }) {
               : `Terpakai ${formatPercent(s.budgetUsedPercent ?? 0)} dari RAB ${formatRupiah(m.budget, true)}, sementara pekerjaan selesai ${formatPercent(s.actualPercent)}.`
           }
         />
+        {!simple && (
         <ConstraintTile
           href="#jadwal/milestone"
           label="Lingkup"
@@ -127,6 +134,7 @@ export function SummaryPanel({ data }: { data: ProjectMonitoringDTO }) {
             </>
           }
         />
+        )}
         <ConstraintTile
           href="#keuangan/margin"
           label="Margin"
@@ -144,7 +152,8 @@ export function SummaryPanel({ data }: { data: ProjectMonitoringDTO }) {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.6fr_1fr]">
+      <div className={cn("grid grid-cols-1 gap-4", !simple && "lg:grid-cols-[1.6fr_1fr]")}>
+        {!simple && (
         <Card>
           <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 px-5 pt-4">
             <div>
@@ -204,6 +213,7 @@ export function SummaryPanel({ data }: { data: ProjectMonitoringDTO }) {
             </dl>
           </CardContent>
         </Card>
+        )}
         <Card>
           <div className="px-5 pt-4">
             <CardTitle>Perlu tindakan</CardTitle>
@@ -255,13 +265,16 @@ export function SummaryPanel({ data }: { data: ProjectMonitoringDTO }) {
 
 /** First-run guide: what is still missing for this project to be monitored properly, each with a button straight to the place to fill it in. */
 function SetupChecklist({ data }: { data: ProjectMonitoringDTO }) {
-  const steps = [
+  const simple = data.input.simple === true;
+  const all = [
     { done: data.rab.revisions.length > 0 || data.budgetItems.length > 0, label: "RAB", hint: "Dasar perhitungan biaya dan target margin.", href: "#keuangan/biaya/baru", action: "Unggah RAB" },
     { done: data.summary.planSource !== "STANDARD", label: "Jadwal rencana (kurva S)", hint: "Saat ini dipakai kurva S standar. Isi jadwal rencana atau milestone bertanggal agar lebih akurat.", href: "#jadwal/progres/rencana", action: "Atur rencana" },
     { done: data.terms.length > 0, label: "Termin pembayaran", hint: "Dasar penagihan dan PAD.", href: "#keuangan/termin/baru", action: "Isi termin" },
     { done: data.team.length > 0, label: "Tim project", hint: "Dasar penugasan personil dan pemantauan sertifikasi.", href: "#tim/personil/baru", action: "Tugaskan tim" },
     { done: data.reports.length > 0, label: "Laporan progres", hint: "Progres realisasi terbaru dari PIC.", href: "#jadwal/progres/baru", action: "Perbarui progres" },
   ];
+  // project sederhana: cukup termin dan tim; progres diisi di kartu Progres project
+  const steps = simple ? all.filter((x) => x.label === "Termin pembayaran" || x.label === "Tim project") : all;
   const left = steps.filter((x) => !x.done);
   if (!left.length) return null;
   return (

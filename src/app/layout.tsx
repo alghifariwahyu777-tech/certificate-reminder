@@ -5,9 +5,9 @@ import { TopLoadingBar } from "@/components/TopLoadingBar";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Reminder System | PT Sucofindo (Persero)",
+  title: "SIMPRO | PT Sucofindo (Persero)",
   description:
-    "Ensuring Quality, Protecting Trust, sistem internal untuk mengelola dan memantau masa berlaku sertifikat klien PT Sucofindo (Persero).",
+    "SIMPRO (Sistem Monitoring Project Terintegrasi), sistem internal PT Sucofindo (Persero) untuk memantau project, biaya, personil, dan kalibrasi alat.",
   icons: { icon: "/brand/logo-sucofindo-icon.png" },
 };
 

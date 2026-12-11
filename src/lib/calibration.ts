@@ -18,7 +18,7 @@ export async function notifyCalibrationManagers(requestId: string) {
 <tr><td style="padding:3px 12px 3px 0;color:#64748B">Diajukan oleh</td><td>${esc(r.requestedBy)}</td></tr>
 <tr><td style="padding:3px 12px 3px 0;color:#64748B">Alasan</td><td>${esc(r.reason)}</td></tr></table>
 <p style="margin-top:16px">${button(appUrl("/equipment?tab=pengajuan"), "Tindak lanjuti pengajuan")}</p>`;
-  await sendHtmlMail({ to: users.map((u) => u.email).join(", "), subject: `[Reminder System] Pengajuan kalibrasi: ${r.equipment.name}`, html: brandedEmail({ kicker: "Pengajuan Kalibrasi Alat", body }) });
+  await sendHtmlMail({ to: users.map((u) => u.email).join(", "), subject: `[SIMPRO] Pengajuan kalibrasi: ${r.equipment.name}`, html: brandedEmail({ kicker: "Pengajuan Kalibrasi Alat", body }) });
 }
 
 /** Kabari pengaju setiap kali status berubah (sumber: Inventra pumaSendTrackedNotice). */
@@ -30,7 +30,7 @@ export async function notifyRequester(requestId: string) {
   const body = `<p>Pengajuan kalibrasi Anda untuk <b>${esc(r.equipment.name)}</b> diperbarui menjadi <b>${esc(CAL_LABEL[r.status as CalStatus])}</b>.</p>
 ${last?.note ? `<p style="color:#475569">Catatan: ${esc(last.note)}</p>` : ""}
 <p style="margin-top:16px">${button(appUrl("/equipment?tab=pengajuan"), "Lihat pengajuan")}</p>`;
-  await sendHtmlMail({ to: r.requesterEmail, subject: `[Reminder System] Kalibrasi ${r.equipment.name}: ${CAL_LABEL[r.status as CalStatus]}`, html: brandedEmail({ kicker: "Pengajuan Kalibrasi Alat", body }) });
+  await sendHtmlMail({ to: r.requesterEmail, subject: `[SIMPRO] Kalibrasi ${r.equipment.name}: ${CAL_LABEL[r.status as CalStatus]}`, html: brandedEmail({ kicker: "Pengajuan Kalibrasi Alat", body }) });
 }
 
 /**

@@ -75,7 +75,7 @@ export function StatCard({
           </span>
         )}
       </div>
-      <p className={cn(Icon ? "-mt-1" : "mt-1", "truncate text-[22px] font-bold leading-tight tabular-nums sm:text-[26px]", TONE[tone])}>{value}</p>
+      <p className={cn(Icon ? "-mt-1" : "mt-1", "break-words text-[19px] font-bold leading-tight tabular-nums sm:truncate sm:text-[26px]", TONE[tone])}>{value}</p>
       {children}
       {sub !== undefined && sub !== null && sub !== "" && (
         <p className={cn("text-[12px] leading-snug text-slate-500 dark:text-slate-400", children ? "mt-0.5" : "mt-1.5")}>{sub}</p>

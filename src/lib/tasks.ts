@@ -43,7 +43,8 @@ export function ownerOfRole(role: Role | string | undefined): TaskOwner | null {
   }
 }
 
-export async function getTasks(): Promise<Task[]> {
+/** `portfolio`: data monitoring yang sudah dimuat halaman (mis. Dasbor), agar tidak dihitung dua kali. */
+export async function getTasks(opts: { portfolio?: Awaited<ReturnType<typeof getProjectPortfolio>> } = {}): Promise<Task[]> {
   const today = getJakartaToday();
   const t = today.getTime();
   const in30 = new Date(t + 30 * DAY_MS);
@@ -69,7 +70,7 @@ export async function getTasks(): Promise<Task[]> {
     prisma.employee.count({ where: { isActive: true, employeeType: { in: ["PTT Reguler", "PTT Proyek"] }, contracts: { none: {} } } }),
   ]);
   const [portfolio, mapping, persExpired, persSoon, eqExpired, eqSoon, certExpired, certSoon, appsWaiting, latePackages] = await Promise.all([
-    getProjectPortfolio(),
+    opts.portfolio ?? getProjectPortfolio(),
     getPersonnelMapping(false),
     prisma.personnelCertification.count({ where: { ...RUNNING_CERT_WHERE, expiryDate: { lt: today } } }),
     prisma.personnelCertification.count({ where: { ...RUNNING_CERT_WHERE, expiryDate: { gte: today, lte: in30 } } }),

@@ -199,7 +199,7 @@ async function sendSummary(fresh: HrReminderItem[], to: string[], cc: string[], 
           items
             .map(
               (i) =>
-                `<tr><td style="border:1px solid #E2E8F0;padding:7px 9px;width:84px;white-space:nowrap"><b style="color:${LEVEL_COLOR[i.level] || "#334155"}">${esc(i.level)}</b></td><td style="border:1px solid #E2E8F0;padding:7px 9px"><b>${esc(i.name)}</b>, ${esc(i.title)}<br><span style="color:#64748B">${esc(i.detail)}</span></td></tr>`
+                `<tr><td style="border:1px solid #E2E8F0;padding:7px 9px;width:84px;white-space:nowrap"><b style="color:${LEVEL_COLOR[i.level] || "#334155"}">${esc(i.level === "Expired" ? "Berakhir" : i.level)}</b></td><td style="border:1px solid #E2E8F0;padding:7px 9px"><b>${esc(i.name)}</b>, ${esc(i.title)}<br><span style="color:#64748B">${esc(i.detail)}</span></td></tr>`
             )
             .join("") +
           `</table>`
@@ -209,7 +209,7 @@ async function sendSummary(fresh: HrReminderItem[], to: string[], cc: string[], 
     `<p style="margin:18px 0 0">${button(appUrl("/employees/contracts"), "Buka Kontrak Pegawai")}</p>`;
   const html = brandedEmail({ kicker: "Pengingat Kontrak dan Asesmen Pegawai", body });
   if (!to.length) return { status: "SKIPPED", error: "Belum ada penerima: isi penerima pengingat SDM di Pengaturan, Cabang atau Pengaturan, atau buat pengguna HC." };
-  const r = await sendHtmlMail({ to: to.join(", "), cc: cc.length ? cc.join(", ") : undefined, subject: `[Reminder System] Pengingat SDM${branchName ? ` ${branchName}` : ""}: ${fresh.length} hal`, html });
+  const r = await sendHtmlMail({ to: to.join(", "), cc: cc.length ? cc.join(", ") : undefined, subject: `[SIMPRO] Pengingat SDM${branchName ? ` ${branchName}` : ""}: ${fresh.length} hal`, html });
   return { status: r.status, error: r.errorMessage };
 }
 

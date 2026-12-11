@@ -33,11 +33,11 @@ export function MobileNav({ role, isBranchUser = false, clientFeatures = false }
                   <SucofindoMark size={20} />
                 </div>
                 <div>
-                  <p className="font-display font-semibold text-white text-sm leading-tight">Reminder System</p>
+                  <p className="font-display font-semibold text-white text-sm leading-tight">SIMPRO</p>
                   <p className="text-[11px] text-sky-200/80 leading-snug mt-0.5">
-                    Ensuring Quality,
+                    Sistem Monitoring
                     <br />
-                    Protecting Trust
+                    Project Terintegrasi
                   </p>
                 </div>
               </div>

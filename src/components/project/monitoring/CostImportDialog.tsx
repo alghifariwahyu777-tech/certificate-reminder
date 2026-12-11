@@ -11,10 +11,28 @@ import type { ImportPreview } from "@/lib/project-cost-import";
 import { FormError, fmtDate } from "./shared";
 
 /** Upload → preview (what will be added / skipped / is wrong) → confirm. */
-export function CostImportDialog({ projectId, packageId, label = "Impor Excel biaya dan RAB", size = "sm" }: { projectId?: string; packageId?: string | null; label?: string; size?: "sm" | "md" }) {
+export function CostImportDialog({
+  projectId,
+  packageId,
+  label = "Impor Excel biaya dan RAB",
+  size = "sm",
+  openExternal,
+  onCloseExternal,
+}: {
+  projectId?: string;
+  packageId?: string | null;
+  label?: string;
+  size?: "sm" | "md";
+  /** dibuka dari luar (menu Impor Excel); tombol pemicu sendiri tidak ditampilkan */
+  openExternal?: boolean;
+  onCloseExternal?: () => void;
+}) {
   const router = useRouter();
   const { showToast } = useToast();
-  const [open, setOpen] = useState(false);
+  const [openSelf, setOpenSelf] = useState(false);
+  const controlled = openExternal !== undefined;
+  const open = controlled ? openExternal : openSelf;
+  const setOpen = (v: boolean) => (controlled ? !v && onCloseExternal?.() : setOpenSelf(v));
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<ImportPreview | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -57,10 +75,12 @@ export function CostImportDialog({ projectId, packageId, label = "Impor Excel bi
 
   return (
     <>
-      <Button size={size} variant="outline" className="w-full" onClick={() => setOpen(true)}>
-        <FileSpreadsheet className="h-4 w-4" />
-        {label}
-      </Button>
+      {!controlled && (
+        <Button size={size} variant="outline" className="w-full" onClick={() => setOpen(true)}>
+          <FileSpreadsheet className="h-4 w-4" />
+          {label}
+        </Button>
+      )}
       <Modal
         isOpen={open}
         onClose={() => {

@@ -39,6 +39,7 @@ export default async function EditProjectPage(context: { params: Promise<{ id: s
             targetEndDate: project.targetEndDate.toISOString(),
             actualEndDate: project.actualEndDate?.toISOString() || "",
             status: project.status as "ONGOING" | "COMPLETED" | "CANCELLED",
+            simpleTracking: project.simpleTracking,
             description: project.description || "",
             notes: project.notes || "",
             province: project.province || "",

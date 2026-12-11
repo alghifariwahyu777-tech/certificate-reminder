@@ -50,6 +50,7 @@ export async function POST(request: NextRequest) {
       targetEndDate: new Date(parsed.data.targetEndDate),
       actualEndDate: parsed.data.actualEndDate ? new Date(parsed.data.actualEndDate) : null,
       status: parsed.data.status,
+      simpleTracking: parsed.data.simpleTracking ?? false,
       description: parsed.data.description || null,
       notes: parsed.data.notes || null,
       province: parsed.data.province || null,

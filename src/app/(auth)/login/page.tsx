@@ -18,9 +18,9 @@ export default function LoginPage() {
             <SucofindoMark size={26} />
           </div>
           <div>
-            <span className="font-display font-semibold text-lg block leading-tight">Reminder System</span>
+            <span className="font-display font-semibold text-lg block leading-tight">SIMPRO</span>
             <span className="font-mono text-[11px] text-brand-teal">
-              Ensuring Quality, Protecting Trust
+              Sistem Monitoring Project Terintegrasi
             </span>
           </div>
         </div>
@@ -30,10 +30,10 @@ export default function LoginPage() {
             PT Sucofindo (Persero)
           </p>
           <h2 className="font-display text-3xl font-semibold leading-tight max-w-md">
-            Pantau masa berlaku. Tindak lanjuti tepat waktu.
+            Pantau project. Tindak lanjuti tepat waktu.
           </h2>
           <p className="text-slate-300 mt-4 max-w-sm text-sm">
-            Satu sistem untuk memantau sertifikat klien, sertifikasi personil, project, dan kalibrasi alat.
+            Satu sistem untuk memantau project, realisasi biaya, personil, dan kalibrasi alat di setiap cabang.
           </p>
         </div>
 

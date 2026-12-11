@@ -93,9 +93,10 @@ export function ProjectTable({ rows, allCount, health, onHealth }: { rows: Portf
                   <div className="mt-2.5 flex items-center gap-3">
                     <p className="w-28 shrink-0 text-[13px]">
                       <span className="font-bold text-accent">{formatPercent(s.actualPercent)}</span>
-                      {ongoing && <span className="text-slate-500"> / {formatPercent(s.plannedPercent)}</span>}
+                      {ongoing && !r.simple && <span className="text-slate-500"> / {formatPercent(s.plannedPercent)}</span>}
+                        {r.simple && <span className="ml-1 rounded bg-accent/10 px-1.5 py-0.5 text-[11px] font-semibold text-accent">Sederhana</span>}
                     </p>
-                    <ProgressBar value={s.actualPercent} marker={ongoing ? s.plannedPercent : undefined} tone={ongoing ? HEALTH_TONE[s.health] : "default"} className="flex-1" />
+                    <ProgressBar value={s.actualPercent} marker={ongoing && !r.simple ? s.plannedPercent : undefined} tone={ongoing ? HEALTH_TONE[s.health] : "default"} className="flex-1" />
                   </div>
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-slate-500">
                     <ConditionRibbon signals={m.signals} showLetters={false} />
@@ -178,9 +179,10 @@ export function ProjectTable({ rows, allCount, health, onHealth }: { rows: Portf
                     <td className="min-w-[10rem] px-4 py-3.5">
                       <p className="text-[13px]">
                         <span className="font-bold text-accent">{formatPercent(s.actualPercent)}</span>
-                        {ongoing && <span className="text-slate-500"> / {formatPercent(s.plannedPercent)}</span>}
+                        {ongoing && !r.simple && <span className="text-slate-500"> / {formatPercent(s.plannedPercent)}</span>}
+                        {r.simple && <span className="ml-1 rounded bg-accent/10 px-1.5 py-0.5 text-[11px] font-semibold text-accent">Sederhana</span>}
                       </p>
-                      <ProgressBar value={s.actualPercent} marker={ongoing ? s.plannedPercent : undefined} tone={ongoing ? HEALTH_TONE[s.health] : "default"} className="mt-1.5 max-w-[160px]" />
+                      <ProgressBar value={s.actualPercent} marker={ongoing && !r.simple ? s.plannedPercent : undefined} tone={ongoing ? HEALTH_TONE[s.health] : "default"} className="mt-1.5 max-w-[160px]" />
                       {ongoing && s.isStale && <p className="mt-1 text-[11.5px] font-medium text-signal-soon">Diperbarui terakhir {s.daysSinceUpdate} hari lalu</p>}
                     </td>
                     <td className="px-4 py-3.5">

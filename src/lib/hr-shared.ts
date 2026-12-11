@@ -79,9 +79,12 @@ export const LEVEL_TONE: Record<ExpiryLevel, "good" | "warn" | "bad" | "muted"> 
   "Belum Ada": "muted",
 };
 
+/** Label tampilan tingkat masa berlaku (nilai "Expired" tetap dipakai di data dan log). */
+export const LEVEL_LABEL: Record<ExpiryLevel, string> = { Aktif: "Aktif", "H-60": "H-60", "H-30": "H-30", Expired: "Berakhir", "Belum Ada": "Belum ada" };
+
 export function levelText(level: ExpiryLevel, days: number | null): string {
   if (level === "Belum Ada") return "Belum ada";
-  if (days === null) return level;
+  if (days === null) return LEVEL_LABEL[level];
   if (days < 0) return `Berakhir ${-days} hari lalu`;
   if (days === 0) return "Berakhir hari ini";
   return `${days} hari lagi`;

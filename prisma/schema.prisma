@@ -742,6 +742,7 @@ model Project {
   targetEndDate         DateTime // reminder milestones are computed from this date
   actualEndDate         DateTime? // set when the project is actually finished — distinct from the target
   status                String                  @default("ONGOING") // "ONGOING" | "COMPLETED" | "CANCELLED" — reminders only fire while ONGOING
+  simpleTracking        Boolean                 @default(false) // true = project sederhana (jasa singkat/ritel): tanpa Gantt dan Kurva S, progres diisi langsung
   usePackages           Boolean                 @default(false) // true = kontrak induk dengan beberapa paket pekerjaan; nilai dan periode dihitung dari paket
   // --- Baseline (triple constraint): the original plan, locked once so later changes are measured against it ---
   baselineLockedAt      DateTime?

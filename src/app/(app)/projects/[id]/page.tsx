@@ -34,6 +34,7 @@ import { ContractDocumentCard } from "@/components/project/ContractDocumentCard"
 import { ScheduleCurveCard } from "@/components/project/monitoring/ScheduleCurveCard";
 import { ProjectCashflowCard, ProjectCostCauseCard } from "@/components/project/monitoring/ProjectInsights";
 import { RiskHeatmapCard } from "@/components/project/monitoring/PortfolioRiskHse";
+import { SimpleProgressCard } from "@/components/project/monitoring/SimpleProgressCard";
 import { cashflowForecast, costOverrunPareto } from "@/lib/portfolio-insights";
 import { projectRights } from "@/lib/permissions";
 
@@ -402,6 +403,7 @@ export default async function ProjectDetailPage(context: { params: Promise<{ id:
     </div>
   );
 
+  const simple = monitoring.input.simple === true;
   const startMs = (project.startDate ?? project.createdAt).getTime();
   const endMs = (project.actualEndDate ?? project.targetEndDate).getTime();
   const durationDays = Math.max(1, Math.round((project.targetEndDate.getTime() - startMs) / 86400000));
@@ -438,6 +440,11 @@ export default async function ProjectDetailPage(context: { params: Promise<{ id:
                 <span>
                   {project.projectNumber}, {project.category.name}
                 </span>
+                {simple && (
+                  <span className="rounded-full bg-accent/10 px-2.5 py-0.5 text-[12px] font-semibold text-accent" title="Tanpa Gantt dan Kurva S; progres diisi langsung di Ringkasan">
+                    Project sederhana
+                  </span>
+                )}
               </div>
             </div>
             <div className="flex shrink-0 flex-wrap gap-2">
@@ -456,7 +463,7 @@ export default async function ProjectDetailPage(context: { params: Promise<{ id:
                     </Button>
                   </Link>
                   {project.status === "ONGOING" && (
-                    <a href="#jadwal/progres/baru">
+                    <a href={simple ? "#ringkasan" : "#jadwal/progres/baru"}>
                       <Button size="sm">
                         <TrendingUp className="h-4 w-4" />
                         Perbarui progres
@@ -494,11 +501,12 @@ export default async function ProjectDetailPage(context: { params: Promise<{ id:
           panels={{
             ringkasan: (
               <div className="space-y-4">
+                {simple && <SimpleProgressCard data={monitoring} />}
                 <PackageOverview data={monitoring} />
                 <SummaryPanel data={monitoring} />
               </div>
             ),
-            jadwal: [
+            jadwal: simple ? null : [
               {
                 key: "milestone",
                 label: "Gantt dan kegiatan",
@@ -562,7 +570,7 @@ export default async function ProjectDetailPage(context: { params: Promise<{ id:
             ],
             dokumen: [
               { key: "kontrak", label: "Kontrak dan addendum", node: kontrak },
-              { key: "paket", label: "Paket pekerjaan", node: <PackageManager data={monitoring} /> },
+              ...(simple ? [] : [{ key: "paket", label: "Paket pekerjaan", node: <PackageManager data={monitoring} /> }]),
               { key: "penutupan", label: "Penutupan", node: <CloseoutPanel data={monitoring} /> },
             ],
           }}

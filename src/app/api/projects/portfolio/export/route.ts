@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
   );
 
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Reminder System";
+  wb.creator = "SIMPRO";
   wb.created = new Date();
 
   // --- Sheet 1: one row per project -----------------------------------------

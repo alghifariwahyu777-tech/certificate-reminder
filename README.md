@@ -1,4 +1,4 @@
-# Reminder System — PT Sucofindo (Persero)
+# SIMPRO (Sistem Monitoring Project Terintegrasi) — PT Sucofindo (Persero)
 
 Sistem internal untuk mengelola sertifikat klien yang menggunakan jasa sertifikasi, inspeksi,
 dan kalibrasi PT Sucofindo (Persero) — lengkap dengan pemantauan masa berlaku, riwayat
@@ -465,6 +465,15 @@ migration tetap lengkap.
 - **Impor alat kalibrasi** (Kalibrasi Alat → Impor Excel) dan **impor daftar klien** (Daftar Klien → Impor Excel): unduh template, periksa dulu, lalu simpan. Alat dicocokkan dengan Kode Aset lalu Nomor Seri; klien dicocokkan dengan nama di cabang aktif. Sel kosong tidak menghapus data lama. Pengguna pusat wajib memilih satu cabang sebelum mengimpor.
 - Migrasi baru: `20261209140000_file_templates`.
 
+## SIMPRO, project sederhana, impor lanjutan, dan dasbor per peran (v86)
+
+- **Nama aplikasi menjadi SIMPRO** (Sistem Monitoring Project Terintegrasi) di menu, halaman masuk, judul tab, email, PDF, dan Excel. Migrasi `20261211090000_rename_simpro` mengganti teks "Reminder System" di template email yang tersimpan. Bila variabel `EMAIL_FROM_NAME` di Vercel masih "Reminder System", ganti menjadi `SIMPRO - PT Sucofindo (Persero)`.
+- **Petunjuk akun demo dihapus dari halaman masuk.**
+- **Mode pemantauan Sederhana** untuk jasa ritel atau singkat (1 sampai beberapa hari). Dipilih di form project ("Lengkap" atau "Sederhana"); bila durasi 7 hari atau kurang, form menyarankan mode Sederhana. Project sederhana tidak memakai Gantt dan Kurva S: tab Jadwal disembunyikan, progres diisi langsung di Ringkasan (0 sampai 100% plus catatan), dan tombol **Tandai selesai** menutup project. Statusnya hanya Kritis bila lewat target. Project sederhana tidak ikut Kurva S portofolio, tetapi tetap tampil di daftar, laporan, keuangan, termin, biaya, dan tim. Migrasi `20261211091000_project_simple_tracking` (kolom `simpleTracking`, bawaan `false`, sehingga project lama tidak berubah).
+- **Impor Excel lanjutan** di Daftar Project → **Impor Excel**: Biaya dan RAB (sudah ada), **Termin dan invoice**, dan **Kegiatan (Gantt)**. Di Realisasi Biaya ada **Impor Excel dokumen biaya** (PR, UMK, PJ UMK, SPPD, PTT). Semua impor memakai alur yang sama: unduh template, periksa dulu, simpan; baris bermasalah dijelaskan dan tidak disimpan. Aturan biaya (akun RAB, duplikat, batas UMK) tetap berlaku.
+- **Dasbor per peran**: kartu **Tugas** di bagian atas menampilkan tugas bagian pengguna (PM, Keuangan, Human Capital, QHSE, Manajemen) beserta jumlah tugas bagian lain. Tab Project memakai status kesehatan yang sama dengan Monitoring Project (Sesuai rencana, Waspada, Kritis), bukan sekadar tanggal.
+- Perbaikan tampilan ponsel (angka statistik tidak terpotong, subjudul ringkas) dan istilah "Expired" diganti "Berakhir".
+
 ## Struktur Folder
 
 ```text
@@ -587,7 +596,7 @@ base64 -i nama-file-key.json | tr -d '\n'
 
 **Internal** ([http://localhost:3000/login](http://localhost:3000/login)):
 ```
-Administrator : admin@certificatereminder.id  / admin123
+Administrator : admin@certificatereminder.id  / admin123   (hanya untuk lokal)
 Viewer (demo) : viewer@certificatereminder.id / viewer123
 ```
 
@@ -596,7 +605,7 @@ Viewer (demo) : viewer@certificatereminder.id / viewer123
 Klien (demo) : portal@nusantarapangan.co.id / portal123
 ```
 
-> Ganti semua password ini sebelum digunakan di lingkungan produksi.
+> Ganti semua password ini sebelum digunakan di lingkungan produksi, atau nonaktifkan akun bawaan tersebut setelah akun administrator sendiri dibuat.
 
 ## Mengaktifkan Email Reminder Sungguhan
 
@@ -611,7 +620,7 @@ perusahaan.
    ```
    GMAIL_USER="nama.anda@gmail.com"
    GMAIL_APP_PASSWORD="16_karakter_dari_langkah_2"
-   EMAIL_FROM_NAME="Reminder System - PT Sucofindo (Persero)"
+   EMAIL_FROM_NAME="SIMPRO - PT Sucofindo (Persero)"
    APP_URL="https://domain-produksi-anda.com"
    ```
 4. Restart server. Isi field **Email PIC** di setiap sertifikat — reminder hanya terkirim kalau

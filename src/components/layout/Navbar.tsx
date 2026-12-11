@@ -37,7 +37,7 @@ export async function Navbar({
         <PageIcon />
         <div className="min-w-0">
           <h1 className="font-bold text-lg text-ink dark:text-slate-100 leading-tight">{title}</h1>
-          {subtitle && <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 hidden truncate text-xs text-slate-500 sm:block dark:text-slate-400">{subtitle}</p>}
         </div>
       </div>
       <div className="flex items-center gap-2.5">

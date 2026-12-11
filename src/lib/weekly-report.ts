@@ -173,12 +173,15 @@ export async function buildWeeklyReport(): Promise<WeeklyReportData> {
 
   const sum = (f: (r: PortfolioRow) => number, list = rows) => list.reduce((s, r) => s + f(r), 0);
   const ongoingContract = sum((r) => r.summary.contractValue, ongoing);
+  // progres gabungan (rencana vs realisasi) hanya dari project berjadwal; project sederhana tidak punya rencana bertahap
+  const scheduled = ongoing.filter((r) => !r.simple);
+  const scheduledContract = sum((r) => r.summary.contractValue, scheduled);
   const weighted = (k: "actualPercent" | "plannedPercent") =>
-    ongoing.length === 0
+    scheduled.length === 0
       ? null
-      : ongoingContract > 0
-        ? ongoing.reduce((s, r) => s + r.summary[k] * r.summary.contractValue, 0) / ongoingContract
-        : ongoing.reduce((s, r) => s + r.summary[k], 0) / ongoing.length;
+      : scheduledContract > 0
+        ? scheduled.reduce((s, r) => s + r.summary[k] * r.summary.contractValue, 0) / scheduledContract
+        : scheduled.reduce((s, r) => s + r.summary[k], 0) / scheduled.length;
 
   const kpi = {
     ongoing: ongoing.length,

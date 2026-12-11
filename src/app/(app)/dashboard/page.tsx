@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { RUNNING_CERT_WHERE } from "@/lib/brevet-shared";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
@@ -10,11 +9,13 @@ import { RecentActivity } from "@/components/dashboard/RecentActivity";
 import { ReminderCenter } from "@/components/dashboard/ReminderCenter";
 import { ENTITY_ICON } from "@/lib/entity-icons";
 import { PageBody } from "@/components/layout/PageBody";
-import { Notice } from "@/components/ui/Notice";
 import { can } from "@/lib/permissions";
 import { StatCard, StatGrid } from "@/components/ui/Stat";
 import { buildWeeklySdm } from "@/lib/weekly-sdm";
 import { getClientFeaturesEnabled } from "@/lib/features";
+import { getProjectPortfolio } from "@/lib/project-monitoring";
+import { getTasks, ownerOfRole } from "@/lib/tasks";
+import { MyTasksCard } from "@/components/dashboard/MyTasksCard";
 
 export default async function DashboardPage() {
   const session = await getSession();
@@ -51,11 +52,6 @@ export default async function DashboardPage() {
     personnelExpired,
     personnelWithin30,
     personnelUpcoming,
-    projectOngoing,
-    projectCompleted,
-    projectExpired,
-    projectWithin30,
-    projectUpcoming,
     equipmentTotal,
     equipmentExpired,
     equipmentWithin30,
@@ -101,20 +97,7 @@ export default async function DashboardPage() {
       include: { category: true, employee: { select: { name: true } } },
     }),
 
-    // --- Project (ONGOING only — completed/cancelled projects don't need attention) ---
-    prisma.project.count({ where: { ...notDeleted, status: "ONGOING" } }),
-    prisma.project.count({ where: { ...notDeleted, status: "COMPLETED" } }),
-    prisma.project.count({ where: { ...notDeleted, status: "ONGOING", targetEndDate: { lt: today } } }),
-    prisma.project.count({
-      where: { ...notDeleted, status: "ONGOING", targetEndDate: { gte: today, lte: in30 } },
-    }),
-    prisma.project.findMany({
-      where: { ...notDeleted, status: "ONGOING", targetEndDate: { lte: in30 } },
-      orderBy: { targetEndDate: "asc" },
-      take: 8,
-      include: { category: true },
-    }),
-
+    // --- Project: kondisi dihitung dari data monitoring (lihat portfolio di bawah) ---
     // --- Equipment Calibration ---
     prisma.equipment.count({ where: notDeleted }),
     prisma.equipment.count({ where: { ...notDeleted, nextCalibrationDate: { lt: today } } }),
@@ -290,25 +273,34 @@ export default async function DashboardPage() {
     })),
   };
 
-  const projectActive = projectOngoing - projectExpired - projectWithin30;
+  // Project: kondisi sebenarnya (progres terhadap rencana dan target), sama dengan Monitoring Project dan Tugas Saya
+  const portfolio = await getProjectPortfolio();
+  const ongoingRows = portfolio.rows.filter((r) => r.status === "ONGOING");
+  const countHealth = (h: string) => ongoingRows.filter((r) => r.summary.health === h).length;
+  const SEV: Record<string, number> = { KRITIS: 0, WASPADA: 1 };
   const projectData = {
     stats: {
-      total: projectOngoing,
-      active: projectActive,
-      expiringSoon: projectWithin30,
-      expired: projectExpired,
+      total: ongoingRows.length,
+      active: countHealth("ON_TRACK"),
+      expiringSoon: countHealth("WASPADA"),
+      expired: countHealth("KRITIS"),
       extraLabel: "Selesai",
-      extraValue: projectCompleted,
+      extraValue: portfolio.rows.filter((r) => r.status === "COMPLETED").length,
     },
-    upcoming: projectUpcoming.map((p) => ({
-      id: p.id,
-      title: p.projectName,
-      subtitle: p.projectNumber,
-      secondary: `${p.clientName}, ${p.category.name}`,
-      date: p.targetEndDate.toISOString(),
-      daysRemaining: getDaysRemaining(p.targetEndDate),
-      detailHref: `/projects/${p.id}`,
-    })),
+    upcoming: ongoingRows
+      .filter((r) => r.summary.health === "KRITIS" || r.summary.health === "WASPADA")
+      .sort((a, b) => SEV[a.summary.health] - SEV[b.summary.health] || a.summary.deviation - b.summary.deviation)
+      .slice(0, 8)
+      .map((r) => ({
+        id: r.id,
+        title: r.projectName,
+        subtitle: `${r.projectNumber}, ${r.pic}`,
+        secondary: r.summary.healthReason,
+        date: r.targetEndDate,
+        daysRemaining: r.summary.daysRemaining,
+        detailHref: `/projects/${r.id}`,
+        badge: r.summary.health === "KRITIS" ? { label: "Kritis", tone: "bad" as const } : { label: "Waspada", tone: "warn" as const },
+      })),
   };
 
   const equipmentActive = equipmentTotal - equipmentExpired - equipmentWithin30;
@@ -327,42 +319,15 @@ export default async function DashboardPage() {
 
   // SDM, UMK, dan pengajuan kalibrasi (integrasi HC Hub, KOMPAS, Inventra)
   const sdm = await buildWeeklySdm();
-  const contractAttention = sdm.contractsSoon.length + sdm.contractsExpired;
 
-  // Per-domain breakdown for the cross-domain "Perlu Perhatian" banner —
-  // each domain's own Expiring Soon + Expired count.
-  const attentionBreakdown = [
-    { label: "Project", count: projectWithin30 + projectExpired, href: "/projects/dashboard", icon: ENTITY_ICON.project },
-    { label: "Sertifikasi personil", count: personnelWithin30 + personnelExpired, href: "/personnel-certifications", icon: ENTITY_ICON.personnelCert },
-    { label: "Kalibrasi alat", count: equipmentWithin30 + equipmentExpired, href: "/equipment", icon: ENTITY_ICON.equipment },
-    { label: "Kontrak PTT", count: contractAttention, href: "/employees/contracts", icon: ENTITY_ICON.contract },
-    { label: "UMK terlambat", count: sdm.lateUmk, href: "/projects/costs", icon: ENTITY_ICON.costDoc },
-    ...(clientFeatures ? [{ label: "Sertifikat klien", count: within30 + expired, href: "/certificate", icon: ENTITY_ICON.certificate }] : []),
-  ].filter((d) => d.count > 0);
+  const tasks = await getTasks({ portfolio });
 
   return (
     <>
       <Navbar title="Dasbor" subtitle="Ringkasan hal yang perlu ditindaklanjuti" adminName={session?.name || "Admin"} role={session?.role || "ADMIN"} />
 
       <PageBody>
-        {attentionBreakdown.length > 0 && (
-          <Notice
-            tone="warning"
-            title={`${attentionBreakdown.reduce((s, d) => s + d.count, 0)} data perlu ditindaklanjuti`}
-            action={attentionBreakdown.map((d) => (
-              <Link
-                key={d.label}
-                href={d.href}
-                className="inline-flex items-center gap-1.5 rounded-full border border-signal-soonBorder bg-white px-3 py-1 text-xs font-semibold text-ink hover:bg-slate-50 dark:bg-slate-900 dark:text-slate-100"
-              >
-                <d.icon className="h-3.5 w-3.5 text-slate-500" aria-hidden />
-                {d.count} {d.label.toLowerCase()}
-              </Link>
-            ))}
-          >
-            Sudah berakhir atau berakhir dalam 30 hari ke depan.
-          </Notice>
-        )}
+        <MyTasksCard tasks={tasks} mine={ownerOfRole(session?.role)} />
 
         <DashboardTabs
           certificate={certificateData}

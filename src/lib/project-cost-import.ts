@@ -389,7 +389,7 @@ export async function lockBaselineIfOpen(projectId: string, actorName: string, f
 /** Template workbook with both sheets, headers, an example row and an instructions sheet. */
 export async function buildCostTemplate(projects: { projectNumber: string; projectName: string }[]): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Reminder System";
+  wb.creator = "SIMPRO";
   const head = (ws: ExcelJS.Worksheet) => {
     ws.getRow(1).eachCell((c) => {
       c.font = { bold: true, color: { argb: "FFFFFFFF" } };

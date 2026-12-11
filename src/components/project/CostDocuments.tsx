@@ -3,7 +3,8 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Ban, ChevronDown, ChevronRight, FileStack, HandCoins, Pencil, Plus, Receipt, Trash2, Wallet } from "lucide-react";
+import { Ban, ChevronDown, ChevronRight, FileSpreadsheet, FileStack, HandCoins, Pencil, Plus, Receipt, Trash2, Wallet } from "lucide-react";
+import { ExcelImportDialog } from "@/components/ui/ExcelImportDialog";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -15,6 +16,7 @@ import { useToast } from "@/components/ui/Toast";
 import { EMPTY_FILE, FileLink, FileUploadField, FormError, SubTabs, fmtDate, todayInput, type FileValue } from "@/components/project/monitoring/shared";
 import { Pill, idr } from "@/components/hr/ui";
 import { cn } from "@/lib/utils";
+import { formatRupiah } from "@/lib/project-monitoring-shared";
 
 type DocType = "UMK" | "PR" | "VENDOR" | "PTT" | "SPPD";
 const TYPE_LABEL: Record<DocType, string> = { UMK: "UMK", PR: "PR", VENDOR: "Vendor", PTT: "Payroll PTT", SPPD: "SPPD" };
@@ -67,6 +69,7 @@ export function CostDocuments({ docs, options, canManage }: { docs: CostDoc[]; o
   const [form, setForm] = useState<{ type: DocType; doc: CostDoc | null; settle?: boolean } | null>(null);
   const [cancel, setCancel] = useState<CostDoc | null>(null);
   const [pick, setPick] = useState(false);
+  const [importing, setImporting] = useState(false);
 
   const active = docs.filter((d) => d.status !== "BATAL");
   const openUmk = active.filter((d) => d.type === "UMK" && d.status === "TERBUKA");
@@ -87,7 +90,7 @@ export function CostDocuments({ docs, options, canManage }: { docs: CostDoc[]; o
   return (
     <div className="space-y-5">
       <StatGrid cols={4}>
-        <StatCard icon={Wallet} label="Realisasi bulan ini" value={idr(monthTotal)} sub="Dari dokumen yang tercatat bulan berjalan" />
+        <StatCard icon={Wallet} label="Realisasi bulan ini" value={formatRupiah(monthTotal, true)} hint={idr(monthTotal)} sub="Dari dokumen yang tercatat bulan berjalan" />
         <StatCard icon={HandCoins} label="UMK belum diperjab" tone={openUmk.length ? "warn" : "good"} value={`${openUmk.length} UMK`} sub={openUmk.length ? `Total ${idr(openUmk.reduce((s, d) => s + (d.amount || 0), 0))}` : "Semua UMK sudah diperjab"} />
         <StatCard icon={Receipt} label="UMK lewat seminggu" tone={lateUmk.length ? "bad" : "good"} value={`${lateUmk.length} UMK`} sub="Menahan pengajuan UMK berikutnya" />
         <StatCard icon={FileStack} label="Dokumen tercatat" value={`${active.length} dokumen`} sub={`${docs.length - active.length} dibatalkan`} />
@@ -109,10 +112,26 @@ export function CostDocuments({ docs, options, canManage }: { docs: CostDoc[]; o
               <SearchPopoverButton value={q} onChange={setQ} label="Cari dokumen" placeholder="Nomor, vendor, project, akun" />
             </div>
             {canManage && (
+              <Button variant="outline" onClick={() => setImporting(true)}>
+                <FileSpreadsheet className="h-4 w-4" />
+                Impor Excel
+              </Button>
+            )}
+            {canManage && (
               <Button onClick={() => (view !== "SEMUA" && view !== "BATAL" ? setForm({ type: view, doc: null }) : setPick(true))}>
                 <Plus className="h-4 w-4" />
                 Catat dokumen
               </Button>
+            )}
+            {importing && (
+              <ExcelImportDialog
+                title="Impor dokumen biaya dari Excel"
+                intro="Satu baris untuk satu baris biaya; baris dengan jenis dan nomor dokumen yang sama digabung menjadi satu dokumen. Setiap baris diperiksa terhadap Master Akun, dan dokumen yang sudah tercatat dilewati."
+                endpoint="/api/cost-documents/import"
+                templateHref="/api/cost-documents/import/template"
+                noun="dokumen"
+                onClose={() => setImporting(false)}
+              />
             )}
           </div>
         </div>

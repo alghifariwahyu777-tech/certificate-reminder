@@ -10,7 +10,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/Button";
 import { getProjectPortfolio } from "@/lib/project-monitoring";
 import { formatRupiah as formatRupiahShort } from "@/lib/project-monitoring-shared";
-import { CostImportDialog } from "@/components/project/monitoring/CostImportDialog";
+import { ProjectImportButtons } from "@/components/project/ProjectImportButtons";
 import { DemoSeeder } from "@/components/project/monitoring/DemoSeeder";
 import { PageBody } from "@/components/layout/PageBody";
 import { StatCard, StatGrid } from "@/components/ui/Stat";
@@ -72,11 +72,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
           canDelete={can(session?.role, "system")}
           extraActions={
             <>
-              {can(session?.role, "projectCost") && (
-                <div>
-                  <CostImportDialog label="Impor biaya (Excel)" size="md" />
-                </div>
-              )}
+              <ProjectImportButtons cost={can(session?.role, "projectCost")} terms={can(session?.role, "projectBilling")} activities={can(session?.role, "project")} />
             </>
           }
           categories={categories.map((c) => ({ id: c.id, name: c.name }))}

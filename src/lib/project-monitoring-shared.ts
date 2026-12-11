@@ -128,6 +128,11 @@ export type MonitoringInput = {
   baseline?: { contractValue: number | null; budget: number | null; budgetByCategory: Record<string, number>; endDate: number | null } | null;
   /** target margin (%) set for this project — taken from its RAB; null = fall back to the baseline margin */
   targetMarginPct?: number | null;
+  /**
+   * project sederhana (jasa singkat/ritel): tanpa Gantt dan Kurva S. Progres diisi langsung
+   * (laporan progres atau "Tandai selesai"); status hanya kritis bila target selesai terlewat.
+   */
+  simple?: boolean;
 };
 
 export type CurvePoint = { t: number; value: number };
@@ -490,10 +495,12 @@ export function computeMonitoring(
   const events = actualEvents(input);
 
   let actualPercent = actualAt(events, today);
-  if (input.status === "COMPLETED" && events.length === 0) actualPercent = 100;
-  const plannedPercent = interpolate(plan.points, today);
-  const deviation = actualPercent - plannedPercent;
-  const spi = plannedPercent > 0 ? actualPercent / plannedPercent : null;
+  if (input.status === "COMPLETED" && (events.length === 0 || input.simple)) actualPercent = 100;
+  // project sederhana: rencana dianggap selesai pada target, tanpa kurva di antaranya
+  const plannedPercent = input.simple ? (today >= end ? 100 : 0) : interpolate(plan.points, today);
+  // project sederhana tidak punya rencana bertahap: deviasi dan SPI tidak dihitung
+  const deviation = input.simple ? 0 : actualPercent - plannedPercent;
+  const spi = !input.simple && plannedPercent > 0 ? actualPercent / plannedPercent : null;
 
   const span = Math.max(1, end - start);
   const timeElapsedPercent = clamp(((today - start) / span) * 100);
@@ -502,7 +509,7 @@ export function computeMonitoring(
 
   let forecastEndDate: number | null = null;
   const elapsedDays = (today - start) / DAY_MS;
-  if (input.status === "ONGOING" && actualPercent > 0 && actualPercent < 100 && elapsedDays > 0) {
+  if (!input.simple && input.status === "ONGOING" && actualPercent > 0 && actualPercent < 100 && elapsedDays > 0) {
     // schedule performance (progress vs plan) stretched over the planned duration — the usual
     // "duration ÷ SPI" estimate, which respects the S shape of the plan; straight-line pace as fallback
     const spiNow = plannedPercent > 0.5 ? Math.max(0.2, actualPercent / plannedPercent) : null;
@@ -515,7 +522,7 @@ export function computeMonitoring(
   const referenceForStale = lastProgressUpdate ?? start;
   const daysSinceUpdate = input.status === "ONGOING" ? Math.max(0, Math.round((today - referenceForStale) / DAY_MS)) : null;
   const isStale =
-    input.status === "ONGOING" && today >= start && daysSinceUpdate !== null && daysSinceUpdate >= thresholds.progressStaleDays;
+    !input.simple && input.status === "ONGOING" && today >= start && daysSinceUpdate !== null && daysSinceUpdate >= thresholds.progressStaleDays;
 
   // health
   let health: ProjectHealth;
@@ -530,6 +537,9 @@ export function computeMonitoring(
   } else if (isOverdue) {
     health = "KRITIS";
     healthReason = `Telah melewati target selesai ${Math.abs(daysRemaining)} hari dengan progres ${fmt1(actualPercent)}%.`;
+  } else if (input.simple) {
+    health = "ON_TRACK";
+    healthReason = daysRemaining === 0 ? "Target selesai hari ini." : `Project sederhana, target selesai ${daysRemaining} hari lagi.`;
   } else if (behind >= thresholds.deviationCritical) {
     health = "KRITIS";
     healthReason = `Progres tertinggal ${fmt1(behind)} poin dari rencana.`;

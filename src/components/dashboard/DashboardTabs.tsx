@@ -19,6 +19,8 @@ type UpcomingItem = {
   date: string;
   daysRemaining: number;
   detailHref: string;
+  /** label kondisi (mis. Kritis) menggantikan label tanggal */
+  badge?: { label: string; tone: "bad" | "warn" | "good" };
 };
 
 type DomainStats = {
@@ -30,7 +32,25 @@ type DomainStats = {
   extraValue?: number;
 };
 
-type Labels = { total: string; active: string; expiringSoon: string; expired: string; dateColumn: string; item: string };
+type Labels = {
+  total: string;
+  active: string;
+  expiringSoon: string;
+  expired: string;
+  dateColumn: string;
+  item: string;
+  /** keterangan kecil di bawah angka; default: tanggal jatuh tempo */
+  totalSub?: string;
+  soonSub?: string;
+  expiredSub?: string;
+  description?: string;
+};
+
+const BADGE_TONE = {
+  bad: "border-signal-expiredBorder bg-signal-expiredBg text-signal-expired",
+  warn: "border-signal-soonBorder bg-signal-soonBg text-signal-soon",
+  good: "border-signal-activeBorder bg-signal-activeBg text-signal-active",
+};
 
 function statusBadgeFor(days: number, soonLabel: string, lateLabel: string) {
   if (days < 0) return <span className="stamp-badge border-signal-expiredBorder bg-signal-expiredBg text-signal-expired">{lateLabel}</span>;
@@ -57,7 +77,7 @@ function UpcomingTable({
     <Card>
       <CardHead
         title="Perlu ditindaklanjuti"
-        description="Sudah lewat atau jatuh tempo dalam 30 hari, diurutkan dari yang paling dekat"
+        description={labels.description ?? "Sudah lewat atau jatuh tempo dalam 30 hari, diurutkan dari yang paling dekat"}
         action={
           <Link href={viewAllHref} className="text-[13px] font-semibold text-accent hover:text-accent-light">
             Lihat semua
@@ -93,7 +113,7 @@ function UpcomingTable({
                       {item.daysRemaining < 0 ? `Lewat ${Math.abs(item.daysRemaining)} hari` : item.daysRemaining === 0 ? "Hari ini" : `${item.daysRemaining} hari lagi`}
                     </p>
                   </td>
-                  <td className="px-5 py-3">{statusBadgeFor(item.daysRemaining, soonLabel, lateLabel)}</td>
+                  <td className="px-5 py-3">{item.badge ? <span className={`stamp-badge ${BADGE_TONE[item.badge.tone]}`}>{item.badge.label}</span> : statusBadgeFor(item.daysRemaining, soonLabel, lateLabel)}</td>
                 </tr>
               ))}
             </tbody>
@@ -108,10 +128,10 @@ function Stats({ stats, labels, icon }: { stats: DomainStats; labels: Labels; ic
   const pct = (n: number) => (stats.total ? `${Math.round((n / stats.total) * 100)}% dari total` : "Belum ada data");
   return (
     <StatGrid cols={stats.extraLabel ? 5 : 4}>
-      <StatCard icon={icon} label={labels.total} value={stats.total.toLocaleString("id-ID")} sub="Seluruh data tercatat" />
+      <StatCard icon={icon} label={labels.total} value={stats.total.toLocaleString("id-ID")} sub={labels.totalSub ?? "Seluruh data tercatat"} />
       <StatCard icon={CheckCircle2} label={labels.active} value={stats.active.toLocaleString("id-ID")} tone={stats.active ? "good" : "default"} sub={pct(stats.active)} />
-      <StatCard icon={Clock} label={labels.expiringSoon} value={stats.expiringSoon.toLocaleString("id-ID")} tone={stats.expiringSoon ? "warn" : "default"} sub="Dalam 30 hari ke depan" />
-      <StatCard icon={AlertTriangle} label={labels.expired} value={stats.expired.toLocaleString("id-ID")} tone={stats.expired ? "bad" : "default"} sub="Perlu tindakan segera" />
+      <StatCard icon={Clock} label={labels.expiringSoon} value={stats.expiringSoon.toLocaleString("id-ID")} tone={stats.expiringSoon ? "warn" : "default"} sub={labels.soonSub ?? "Dalam 30 hari ke depan"} />
+      <StatCard icon={AlertTriangle} label={labels.expired} value={stats.expired.toLocaleString("id-ID")} tone={stats.expired ? "bad" : "default"} sub={labels.expiredSub ?? "Perlu tindakan segera"} />
       {stats.extraLabel && <StatCard icon={RefreshCw} label={stats.extraLabel} value={(stats.extraValue || 0).toLocaleString("id-ID")} sub={stats.extraLabel === "Selesai" ? "Project yang sudah selesai" : "Sertifikat dalam proses perpanjangan"} />}
     </StatGrid>
   );
@@ -217,13 +237,13 @@ export function DashboardTabs({
           <Stats
             stats={project.stats}
             icon={ENTITY_ICON.project}
-            labels={{ total: "Project berjalan", active: "Sesuai jadwal", expiringSoon: "Mendekati target", expired: "Lewat target", dateColumn: "Target selesai", item: "Project" }}
+            labels={{ total: "Project berjalan", totalSub: "Sedang dikerjakan", active: "Sesuai rencana", expiringSoon: "Waspada", expired: "Kritis", dateColumn: "Target selesai", item: "Project", soonSub: "Progres mulai tertinggal", expiredSub: "Tertinggal jauh atau lewat target" }}
           />
           <UpcomingTable
             items={project.upcoming}
-            emptyText="Tidak ada project yang perlu ditindaklanjuti saat ini."
+            emptyText="Semua project berjalan sesuai rencana."
             viewAllHref="/projects/dashboard"
-            labels={{ total: "", active: "", expiringSoon: "", expired: "", dateColumn: "Target selesai", item: "Project" }}
+            labels={{ total: "", active: "", expiringSoon: "", expired: "", dateColumn: "Target selesai", item: "Project", description: "Project kritis dan waspada, yang paling mendesak di atas" }}
             soonLabel="Mendekati target"
             lateLabel="Lewat target"
           />

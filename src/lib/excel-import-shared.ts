@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { prisma } from "@/lib/prisma";
 
 /** Ringkasan hasil periksa/simpan impor Excel sederhana (alat, klien). */
 export type SimpleImportRow = { row: number; name: string; action: "BARU" | "DIPERBARUI" | "GALAT"; message?: string };
@@ -96,3 +97,39 @@ export async function loadSheet(buffer: Buffer, preferred: string): Promise<Exce
   if (!ws) throw new Error(`Sheet ${preferred} tidak ditemukan.`);
   return ws;
 }
+
+/** "1.500.000", "1,500,000", "Rp 1.500.000,50" atau angka Excel → number; null bila tidak terbaca. */
+export function parseAmount(s: string | undefined): number | null {
+  if (!s) return null;
+  let t = s.replace(/rp\.?/i, "").replace(/\s/g, "");
+  const neg = /^-|^\(.*\)$/.test(t);
+  t = t.replace(/[()\-]/g, "");
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, "");
+  else t = t.replace(",", ".");
+  const n = Number(t);
+  return Number.isFinite(n) ? (neg ? -n : n) : null;
+}
+
+/** Project cabang aktif, dicari dengan nomor project (tanpa beda huruf besar/kecil). */
+export async function projectLookup() {
+  const list = await prisma.project.findMany({
+    where: { deletedAt: null },
+    select: { id: true, projectNumber: true, projectName: true, usePackages: true, simpleTracking: true, packages: { select: { id: true, name: true } } },
+  });
+  const map = new Map(list.map((p) => [p.projectNumber.trim().toLowerCase(), p]));
+  return (no: string | undefined) => (no ? map.get(no.trim().toLowerCase()) ?? null : null);
+}
+
+/** Pegawai cabang aktif, dicari dengan NPP, email, atau nama lengkap; null bila tidak ada, "many" bila ganda. */
+export async function employeeLookup() {
+  const emps = await prisma.employee.findMany({ select: { id: true, name: true, employeeId: true, email: true } });
+  return (key: string | undefined): { id: string; name: string } | null | "many" => {
+    const k = (key || "").trim().toLowerCase();
+    if (!k) return null;
+    const m = emps.filter((e) => e.employeeId?.toLowerCase() === k || e.email?.toLowerCase() === k || e.name.trim().toLowerCase() === k);
+    return m.length === 1 ? m[0] : m.length > 1 ? "many" : null;
+  };
+}
+
+export const isoToDate = (iso: string) => new Date(`${iso}T00:00:00.000Z`);

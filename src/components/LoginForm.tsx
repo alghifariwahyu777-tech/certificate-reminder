@@ -50,7 +50,7 @@ export function LoginForm() {
         <Input
           id="email"
           type="email"
-          placeholder="admin@certificatereminder.id"
+          placeholder="nama@sucofindo.co.id"
           error={errors.email?.message}
           {...register("email")}
         />
@@ -83,9 +83,6 @@ export function LoginForm() {
         Masuk
       </Button>
 
-      <p className="text-xs text-slate-400 text-center pt-2 font-mono">
-        Demo: admin@certificatereminder.id / admin123
-      </p>
     </form>
   );
 }

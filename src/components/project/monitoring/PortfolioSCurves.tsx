@@ -21,7 +21,8 @@ export function SCurveGridCard({ rows, curves, curve, today }: { rows: Portfolio
   const [page, setPage] = useState(0);
   const [health, setHealth] = useState("");
   const [order, setOrder] = useState<"dev" | "value" | "end">("dev");
-  const ongoing = rows.filter((r) => r.status === "ONGOING");
+  // project sederhana tidak punya Kurva S
+  const ongoing = rows.filter((r) => r.status === "ONGOING" && !r.simple);
   const sorted = ongoing
     .filter((r) => !health || r.summary.health === health)
     .sort((a, b) =>

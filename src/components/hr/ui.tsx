@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import { LEVEL_TONE, levelText, type ExpiryLevel } from "@/lib/hr-shared";
+import { LEVEL_TONE, levelText, type ExpiryLevel, LEVEL_LABEL } from "@/lib/hr-shared";
 
 const TONE_CLASS = {
   good: "text-signal-active bg-signal-activeBg border-signal-activeBorder dark:bg-signal-active/10 dark:border-signal-active/30",
@@ -23,10 +23,11 @@ export function Pill({ tone, children, title, className }: { tone: BadgeTone; ch
 
 /** Masa berlaku: label + "23 hari lagi", tanggal di tooltip. */
 export function LevelPill({ level, days, date }: { level: ExpiryLevel; days: number | null; date?: string | null }) {
-  const label = level === "Aktif" ? "Aktif" : level === "Belum Ada" ? "Belum ada" : level;
+  const label = LEVEL_LABEL[level];
   return (
     <Pill tone={LEVEL_TONE[level]} title={date ? `Berakhir ${date}` : undefined}>
-      {days !== null && level !== "Aktif" && level !== "Belum Ada" ? `${label}, ${levelText(level, days)}` : label}
+      {/* sudah berakhir: cukup "Berakhir 12 hari lalu"; H-30/H-60: "H-30, 10 hari lagi" */}
+      {days !== null && level === "Expired" ? levelText(level, days) : days !== null && level !== "Aktif" && level !== "Belum Ada" ? `${label}, ${levelText(level, days)}` : label}
     </Pill>
   );
 }

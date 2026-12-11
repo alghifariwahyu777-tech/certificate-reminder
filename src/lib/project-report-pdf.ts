@@ -78,8 +78,8 @@ export async function generateProjectReportPdf(projectId: string): Promise<{ pdf
         cells: [
           "Waktu",
           [{ text: SIG_WORD[m.signals.time], bold: true, color: SIG_COLOR[m.signals.time] }],
-          cell(`${formatPercent(s.actualPercent)} / ${formatPercent(s.plannedPercent)}`, "realisasi / rencana", PDF_COLOR.INK),
-          `Deviasi ${s.deviation > 0 ? "+" : ""}${s.deviation.toLocaleString("id-ID")} poin. ${s.forecastEndDate ? `Proyeksi selesai ${shortDate(s.forecastEndDate)}.` : ""} ${s.lastProgressUpdate ? `Laporan progres terakhir ${shortDate(s.lastProgressUpdate)}.` : "Belum ada laporan progres."}`,
+          input.simple ? cell(formatPercent(s.actualPercent), "progres pekerjaan", PDF_COLOR.INK) : cell(`${formatPercent(s.actualPercent)} / ${formatPercent(s.plannedPercent)}`, "realisasi / rencana", PDF_COLOR.INK),
+          input.simple ? `Project sederhana, dipantau dari progres dan target selesai ${shortDate(input.targetEndDate)}.` : `Deviasi ${s.deviation > 0 ? "+" : ""}${s.deviation.toLocaleString("id-ID")} poin. ${s.forecastEndDate ? `Proyeksi selesai ${shortDate(s.forecastEndDate)}.` : ""} ${s.lastProgressUpdate ? `Laporan progres terakhir ${shortDate(s.lastProgressUpdate)}.` : "Belum ada laporan progres."}`,
         ],
       },
       {
@@ -131,10 +131,11 @@ export async function generateProjectReportPdf(projectId: string): Promise<{ pdf
   });
 
   // ------------------------------------------------------------ 3. schedule
-  r.section("Jadwal dan progres", 230);
+  r.section(input.simple ? "Progres" : "Jadwal dan progres", input.simple ? 60 : 230);
   const curve = buildSCurve(input, today);
   const ticks = curve.filter((_, i) => i % Math.max(1, Math.ceil(curve.length / 6)) === 0).map((c) => ({ x: c.t, text: shortDate(c.t) }));
-  r.lineChart(
+  // project sederhana tidak punya Kurva S; cukup riwayat laporan progres di bawah
+  if (!input.simple) r.lineChart(
     [
       { points: curve.map((c) => ({ x: c.t, y: c.planned })), color: "#94A3B8", dash: true, label: "Rencana" },
       { points: curve.map((c) => ({ x: c.t, y: c.actual })), color: BLUE, label: "Realisasi" },
@@ -397,7 +398,7 @@ export async function generateProjectReportPdf(projectId: string): Promise<{ pdf
     );
 
   doc.moveDown(1);
-  r.note("Laporan ini disusun otomatis oleh Reminder System berdasarkan data progres, termin, biaya, dan kendala yang dicatat oleh PIC dan admin project.");
+  r.note("Laporan ini disusun otomatis oleh SIMPRO berdasarkan data progres, termin, biaya, dan kendala yang dicatat oleh PIC dan admin project.");
 
   const pdf = await r.finish();
   return { pdf, fileName: `laporan-project-${p.projectNumber.replace(/[^A-Za-z0-9-]+/g, "_")}.pdf` };

@@ -50,7 +50,7 @@ export function generateWeeklyReportPdf(r: WeeklyReportData): Promise<Buffer> {
       layout: "portrait",
       margins: { top: MARGIN_TOP, bottom: MARGIN_BOTTOM, left: MARGIN_X, right: MARGIN_X },
       bufferPages: true,
-      info: { Title: `Laporan Mingguan Monitoring Project ${r.weekKey}`, Author: "PT Sucofindo (Persero), Reminder System" },
+      info: { Title: `Laporan Mingguan Monitoring Project ${r.weekKey}`, Author: "PT Sucofindo (Persero), SIMPRO" },
     });
     const chunks: Buffer[] = [];
     doc.on("data", (c) => chunks.push(c));
@@ -167,7 +167,7 @@ export function generateWeeklyReportPdf(r: WeeklyReportData): Promise<Buffer> {
       ["Tanggal laporan", formatLongDate(jakartaDay(r.generatedAt))],
       ["Data per", `${formatLongDate(jakartaDay(r.generatedAt))}, pukul ${dataAs} WIB`],
       ["Cakupan", `${k.ongoing} project berjalan`],
-      ["Sumber data", "Reminder System, Project Monitoring (data dari PIC dan admin project)"],
+      ["Sumber data", "SIMPRO (data dari PIC dan admin project)"],
     ];
     meta.forEach(([a, b]) => {
       const y = doc.y;
@@ -536,7 +536,7 @@ export function generateWeeklyReportPdf(r: WeeklyReportData): Promise<Buffer> {
     doc.moveDown(1.2);
     ensure(30);
     doc.font(REG).fontSize(7.5).fillColor(MUTED).text(
-      "Laporan ini disusun secara otomatis oleh Reminder System berdasarkan data progres, termin, dan kendala yang dicatat oleh PIC dan admin project. Rincian setiap project tersedia pada Monitoring Project.",
+      "Laporan ini disusun secara otomatis oleh SIMPRO berdasarkan data progres, termin, dan kendala yang dicatat oleh PIC dan admin project. Rincian setiap project tersedia pada Monitoring Project.",
       left,
       doc.y,
       { width }

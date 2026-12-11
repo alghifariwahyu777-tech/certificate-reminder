@@ -51,11 +51,13 @@ export function ProjectForm({
   const [rab, setRab] = useState<RabData | null>(null);
   const [rabBusy, setRabBusy] = useState(false);
   const [rabError, setRabError] = useState<string | null>(null);
+  const [simpleTracking, setSimpleTracking] = useState<boolean>(initialData?.simpleTracking ?? false);
 
   const {
     register,
     handleSubmit,
     setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<ProjectInput>({
     resolver: zodResolver(projectSchema),
@@ -140,7 +142,7 @@ export function ProjectForm({
 
   async function onSubmit(data: ProjectInput) {
     setServerError(null);
-    const payload = { ...data, fileUrl, driveFileId, fileMimeType };
+    const payload = { ...data, simpleTracking: usePackages ? false : simpleTracking, fileUrl, driveFileId, fileMimeType };
 
     const url = isEdit ? `/api/projects/${initialData.id}` : "/api/projects";
     const res = await fetch(url, {
@@ -260,6 +262,43 @@ export function ProjectForm({
               </Select>
             </div>
           </div>
+
+          {!usePackages && (
+            <fieldset>
+              <legend className="mb-1.5 text-sm font-medium text-ink dark:text-slate-200">Cara memantau progres</legend>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {[
+                  { v: false, title: "Lengkap", desc: "Jadwal kegiatan (Gantt) dan Kurva S. Untuk project berjalan berminggu-minggu atau berbulan-bulan." },
+                  { v: true, title: "Sederhana", desc: "Tanpa Gantt dan Kurva S, cukup isi persen atau tandai selesai. Untuk jasa ritel atau pekerjaan 1 sampai beberapa hari." },
+                ].map((o) => (
+                  <label
+                    key={o.title}
+                    className={`flex cursor-pointer gap-2.5 rounded-lg border px-3.5 py-3 transition ${simpleTracking === o.v ? "border-accent bg-accent/5" : "border-line hover:border-accent/50 dark:border-slate-700"}`}
+                  >
+                    <input type="radio" name="pr-tracking" className="mt-1 accent-[var(--color-accent,#1E6FB8)]" checked={simpleTracking === o.v} onChange={() => setSimpleTracking(o.v)} />
+                    <span>
+                      <span className="block text-[13.5px] font-semibold text-ink dark:text-slate-100">{o.title}</span>
+                      <span className="block text-[12.5px] text-slate-500">{o.desc}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+              {(() => {
+                const s = watch("startDate");
+                const t = watch("targetEndDate");
+                const days = s && t ? Math.round((Date.parse(t) - Date.parse(s)) / 86400000) + 1 : null;
+                return !simpleTracking && days !== null && days > 0 && days <= 7 ? (
+                  <p className="mt-1.5 text-xs text-signal-soon">
+                    Project ini hanya {days} hari. Mode Sederhana biasanya lebih praktis untuk pekerjaan sesingkat ini.{" "}
+                    <button type="button" className="font-semibold underline" onClick={() => setSimpleTracking(true)}>
+                      Pakai Sederhana
+                    </button>
+                  </p>
+                ) : null;
+              })()}
+              {isEdit && <p className="mt-1 text-xs text-slate-400">Data kegiatan yang sudah ada tetap tersimpan bila beralih ke Sederhana, dan tampil lagi bila dikembalikan ke Lengkap.</p>}
+            </fieldset>
+          )}
 
           <div>
             <Label htmlFor="pr-actualEnd">Tanggal selesai aktual (opsional)</Label>
