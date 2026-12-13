@@ -102,7 +102,14 @@ export async function runTool(name: string, input: Record<string, unknown>): Pro
         .filter((r) => !input.kesehatan || (r.status === "ONGOING" && r.summary.health === input.kesehatan))
         .filter((r) => min === null || (r.status === "ONGOING" && -r.summary.deviation >= min));
       if (!list.length) return "Tidak ada project yang cocok.";
-      return `${list.length} project${list.length > 25 ? " (25 pertama ditampilkan)" : ""}:\n` + list.slice(0, 25).map((r) => "- " + rowLine(r)).join("\n");
+      const on = list.filter((r) => r.status === "ONGOING");
+      const overdue = on.filter((r) => r.summary.isOverdue).length;
+      const behind = on.filter((r) => !r.summary.isOverdue && r.summary.deviation < 0).length;
+      const why =
+        on.length && (overdue || behind)
+          ? ` Penyebabnya: ${[behind && `${behind} project progresnya tertinggal dari target`, overdue && `${overdue} project sudah lewat target selesai`].filter(Boolean).join(", ")}.`
+          : "";
+      return `Ada **${list.length} project**${list.length > 25 ? " (25 pertama ditampilkan)" : ""}.${why}\n` + list.slice(0, 25).map((r) => "- " + rowLine(r)).join("\n");
     }
     case "detail_project": {
       const { rows } = await getProjectPortfolio();

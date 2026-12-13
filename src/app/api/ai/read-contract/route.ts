@@ -6,7 +6,8 @@ import { AiError, BASE_RULES, callAi, type AiContent } from "@/lib/ai/client";
 import { redact } from "@/lib/ai/redact";
 import { logAudit } from "@/lib/audit";
 
-export const maxDuration = 60;
+// Vercel Hobby dengan Fluid compute (bawaan) mengizinkan hingga 300 detik
+export const maxDuration = 120;
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_PAGES = 40;
@@ -74,7 +75,7 @@ export async function POST(req: NextRequest) {
   const clean = redact(text.slice(0, MAX_CHARS));
   try {
     const res = await callAi({
-      deadline: Date.now() + 50_000,
+      deadline: Date.now() + 105_000,
       system: SYSTEM,
       messages: [{ role: "user", content: `Teks dokumen (${pages} halaman, data pribadi sudah disamarkan):\n<dokumen>\n${clean.text}\n</dokumen>` }],
       tools: [FORM_TOOL],

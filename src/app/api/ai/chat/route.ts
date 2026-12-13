@@ -6,12 +6,13 @@ import { AI_TOOLS, runTool } from "@/lib/ai/tools";
 import { redact } from "@/lib/ai/redact";
 import { logAudit } from "@/lib/audit";
 
-export const maxDuration = 60;
+// Vercel Hobby dengan Fluid compute (bawaan) mengizinkan hingga 300 detik
+export const maxDuration = 120;
 
 const SYSTEM = `${BASE_RULES}
 
 Tugas Anda: menjawab pertanyaan tentang data SIMPRO memakai alat yang tersedia (hanya baca).
-- Panggil alat untuk setiap angka atau fakta; jangan menebak. Bila perlu beberapa alat, panggil semuanya sekaligus dalam satu langkah.
+- Panggil alat untuk setiap angka atau fakta; jangan menebak. Bila perlu beberapa alat, panggil semuanya sekaligus dalam satu langkah. Untuk pertanyaan daftar (mis. project kritis), hasil cari_project sudah cukup; panggil detail_project hanya bila pengguna meminta rincian satu project.
 - Untuk pertanyaan cara memakai SIMPRO (menu, langkah, istilah, hak akses), panggil cari_faq dan jawab berdasarkan hasilnya.
 - Sebutkan nomor project bila membahas project tertentu.
 - Jawaban singkat: paling banyak sekitar 8 kalimat atau daftar pendek.
@@ -35,8 +36,8 @@ export async function POST(req: NextRequest) {
 
   const messages: AiMessage[] = history;
   const inputChars = history.reduce((a, m) => a + m.content.length, 0);
-  // batas waktu fungsi Vercel 60 detik: sisakan waktu untuk mengirim jawaban
-  const deadline = Date.now() + 50_000;
+  // batas fungsi 120 detik: sisakan waktu untuk mengirim jawaban
+  const deadline = Date.now() + 105_000;
   const collected: string[] = [];
   try {
     let answer = "";
@@ -47,7 +48,7 @@ export async function POST(req: NextRequest) {
       } catch (e) {
         // waktu habis setelah data terkumpul: tampilkan datanya daripada gagal sama sekali
         if (e instanceof AiError && e.code === "TIMEOUT" && collected.length) {
-          answer = `AI belum sempat merangkum karena waktunya habis. Berikut datanya langsung dari SIMPRO:\n\n${collected.join("\n\n")}`;
+          answer = autoAnswer(collected);
           break;
         }
         throw e;
@@ -81,4 +82,32 @@ export async function POST(req: NextRequest) {
     await logAiUsage(session!.userId, "CHAT", { ok: false, inputChars, note: (e as Error).message });
     return NextResponse.json({ message: e instanceof AiError ? e.message : "Asisten AI gagal menjawab. Coba lagi." }, { status: 502 });
   }
+}
+
+/**
+ * Jawaban cadangan bila AI lambat: data yang sudah dibaca disusun rapi tanpa baris berulang
+ * (mis. project yang muncul di daftar dan di rincian).
+ */
+function autoAnswer(collected: string[]): string {
+  const ids = new Set<string>();
+  const idOf = (line: string) => line.match(/\*\*([A-Z]{2,5}-[A-Z]{2,5}-\d{4}-\d{2,4})\*\*/)?.[1];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const block of collected) {
+    const lines = block.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) continue;
+    // rincian satu project yang sudah muncul di daftar: lewati seluruh bloknya
+    const firstId = idOf(lines[0]);
+    if (firstId && !lines[0].startsWith("-") && ids.has(firstId)) continue;
+    for (const line of lines) {
+      const key = line.replace(/^[-*]\s+/, "");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const id = idOf(line);
+      if (id) ids.add(id);
+      out.push(line);
+    }
+    out.push("");
+  }
+  return `${out.join("\n").trim()}\n\n(Disusun otomatis dari data SIMPRO karena AI sedang lambat merespons.)`;
 }

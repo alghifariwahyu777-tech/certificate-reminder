@@ -7,7 +7,8 @@ import { runTool } from "@/lib/ai/tools";
 import { redact } from "@/lib/ai/redact";
 import { logAudit } from "@/lib/audit";
 
-export const maxDuration = 60;
+// Vercel Hobby dengan Fluid compute (bawaan) mengizinkan hingga 300 detik
+export const maxDuration = 120;
 
 const SYSTEM = `${BASE_RULES}
 
@@ -30,7 +31,7 @@ export async function POST(req: NextRequest) {
   const facts = redact(await runTool("detail_project", { nomor_atau_nama: project.projectNumber })).text;
   try {
     const res = await callAi({
-      deadline: Date.now() + 50_000, system: SYSTEM, messages: [{ role: "user", content: `Data project:\n${facts}\n\nTulis ringkasannya.` }], maxTokens: 700 });
+      deadline: Date.now() + 105_000, system: SYSTEM, messages: [{ role: "user", content: `Data project:\n${facts}\n\nTulis ringkasannya.` }], maxTokens: 700 });
     const summary = textOf(res);
     await logAiUsage(session!.userId, "SUMMARY", { ok: true, inputChars: facts.length, outputChars: summary.length });
     await logAudit({ userId: session!.userId, userName: session!.name, action: "AI_USE", entityType: "AI", entityId: project.id, description: `Memakai Asisten AI: ringkasan project "${project.projectName}".` });

@@ -49,9 +49,9 @@ export type AiCall = {
 
 /** Sisa waktu untuk satu panggilan AI (maks. 55 detik, dikurangi cadangan 1,5 detik sebelum batas). */
 function timeLeft(deadline?: number): number {
-  const left = deadline ? deadline - Date.now() - 1500 : 55_000;
+  const left = deadline ? deadline - Date.now() - 1500 : 90_000;
   if (left < 3000) throw new AiError("Asisten AI terlalu lama berpikir. Coba pertanyaan yang lebih spesifik.", "TIMEOUT");
-  return Math.min(left, 55_000);
+  return Math.min(left, 90_000);
 }
 
 /** Panggil penyedia AI yang dipasang (Claude, Gemini, atau mode uji). */
