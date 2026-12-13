@@ -11,7 +11,7 @@ export const maxDuration = 60;
 const SYSTEM = `${BASE_RULES}
 
 Tugas Anda: menjawab pertanyaan tentang data SIMPRO memakai alat yang tersedia (hanya baca).
-- Panggil alat untuk setiap angka atau fakta; jangan menebak.
+- Panggil alat untuk setiap angka atau fakta; jangan menebak. Bila perlu beberapa alat, panggil semuanya sekaligus dalam satu langkah.
 - Untuk pertanyaan cara memakai SIMPRO (menu, langkah, istilah, hak akses), panggil cari_faq dan jawab berdasarkan hasilnya.
 - Sebutkan nomor project bila membahas project tertentu.
 - Jawaban singkat: paling banyak sekitar 8 kalimat atau daftar pendek.
@@ -34,10 +34,23 @@ export async function POST(req: NextRequest) {
 
   const messages: AiMessage[] = history;
   const inputChars = history.reduce((a, m) => a + m.content.length, 0);
+  // batas waktu fungsi Vercel 60 detik: sisakan waktu untuk mengirim jawaban
+  const deadline = Date.now() + 50_000;
+  const collected: string[] = [];
   try {
     let answer = "";
-    for (let round = 0; round < 5; round++) {
-      const res = await callAi({ system: SYSTEM, messages, tools: AI_TOOLS, maxTokens: 1200 });
+    for (let round = 0; round < 4; round++) {
+      let res;
+      try {
+        res = await callAi({ system: SYSTEM, messages, tools: AI_TOOLS, maxTokens: 1200, deadline });
+      } catch (e) {
+        // waktu habis setelah data terkumpul: tampilkan datanya daripada gagal sama sekali
+        if (e instanceof AiError && e.code === "TIMEOUT" && collected.length) {
+          answer = `Asisten belum sempat merangkum jawaban, berikut data yang sudah dibaca:\n\n${collected.join("\n\n")}`;
+          break;
+        }
+        throw e;
+      }
       const uses = res.content.filter((c): c is Extract<AiContent, { type: "tool_use" }> => c.type === "tool_use");
       if (res.stop_reason !== "tool_use" || !uses.length) {
         answer = textOf(res);
@@ -53,7 +66,9 @@ export async function POST(req: NextRequest) {
           console.error("[ai] tool", u.name, (e as Error).message);
           out = "Data tidak dapat dibaca saat ini.";
         }
-        results.push({ type: "tool_result", tool_use_id: u.id, content: redact(out).text });
+        const clean = redact(out).text;
+        collected.push(clean);
+        results.push({ type: "tool_result", tool_use_id: u.id, content: clean });
       }
       messages.push({ role: "user", content: results });
     }

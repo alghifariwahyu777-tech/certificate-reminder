@@ -74,6 +74,7 @@ export async function POST(req: NextRequest) {
   const clean = redact(text.slice(0, MAX_CHARS));
   try {
     const res = await callAi({
+      deadline: Date.now() + 50_000,
       system: SYSTEM,
       messages: [{ role: "user", content: `Teks dokumen (${pages} halaman, data pribadi sudah disamarkan):\n<dokumen>\n${clean.text}\n</dokumen>` }],
       tools: [FORM_TOOL],

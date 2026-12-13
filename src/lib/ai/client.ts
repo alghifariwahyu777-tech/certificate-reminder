@@ -34,6 +34,8 @@ export class AiError extends Error {
 /** Model Gemini terakhir yang berhasil dipakai (agar tidak mencoba ulang model yang ditolak). */
 let workingGeminiModel: string | null = null;
 export const activeGeminiModel = () => workingGeminiModel;
+/** Minta Gemini berpikir singkat (lebih cepat); dimatikan sendiri bila model menolak pengaturan ini. */
+let geminiLowThinking = true;
 
 export type AiCall = {
   system: string;
@@ -41,7 +43,16 @@ export type AiCall = {
   tools?: AiTool[];
   toolChoice?: { type: "auto" } | { type: "tool"; name: string };
   maxTokens?: number;
+  /** batas waktu mutlak (epoch ms) agar tidak melewati batas waktu fungsi Vercel */
+  deadline?: number;
 };
+
+/** Sisa waktu untuk satu panggilan AI (maks. 55 detik, dikurangi cadangan 1,5 detik sebelum batas). */
+function timeLeft(deadline?: number): number {
+  const left = deadline ? deadline - Date.now() - 1500 : 55_000;
+  if (left < 3000) throw new AiError("Asisten AI terlalu lama berpikir. Coba pertanyaan yang lebih spesifik.", "TIMEOUT");
+  return Math.min(left, 55_000);
+}
 
 /** Panggil penyedia AI yang dipasang (Claude, Gemini, atau mode uji). */
 export async function callAi(opts: AiCall): Promise<AiResponse> {
@@ -85,9 +96,9 @@ function explainNetworkError(e: unknown): string {
   return `Layanan AI tidak dapat dihubungi dari server${code ? ` (${code})` : ""}. Coba lagi nanti.`;
 }
 
-async function postJson(url: string, headers: Record<string, string>, body: unknown): Promise<unknown> {
+async function postJson(url: string, headers: Record<string, string>, body: unknown, deadline?: number): Promise<unknown> {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 55_000);
+  const timer = setTimeout(() => ctrl.abort(), timeLeft(deadline));
   try {
     const r = await fetch(url, { method: "POST", signal: ctrl.signal, headers: { "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
     if (!r.ok) {
@@ -101,7 +112,7 @@ async function postJson(url: string, headers: Record<string, string>, body: unkn
     return await r.json();
   } catch (e) {
     if (e instanceof AiError) throw e;
-    if ((e as Error).name === "AbortError") throw new AiError("Layanan AI terlalu lama merespons. Coba lagi.");
+    if ((e as Error).name === "AbortError") throw new AiError("Asisten AI terlalu lama berpikir. Coba pertanyaan yang lebih spesifik.", "TIMEOUT");
     console.error("[ai] fetch", (e as Error).message, (e as { cause?: unknown }).cause);
     throw new AiError(explainNetworkError(e));
   } finally {
@@ -150,13 +161,16 @@ async function callOpenAiCompatible(opts: AiCall): Promise<AiResponse> {
     { authorization: `Bearer ${key}` },
     {
       model: m,
-      // model Gemini 2.5 memakai sebagian token untuk "berpikir"; beri ruang agar jawaban tidak kosong
-      max_tokens: Math.max(opts.maxTokens ?? 1500, 8192),
+      // model Gemini memakai sebagian token untuk "berpikir"; beri ruang agar jawaban tidak kosong,
+      // dan minta berpikir singkat agar jawaban cepat (batas waktu fungsi Vercel)
+      max_tokens: Math.max(opts.maxTokens ?? 1500, 4096),
+      ...(geminiLowThinking ? { reasoning_effort: "low" } : {}),
       temperature: 0.2,
       messages,
       ...(tools?.length ? { tools } : {}),
       ...(opts.toolChoice ? { tool_choice: opts.toolChoice.type === "tool" ? { type: "function", function: { name: opts.toolChoice.name } } : "auto" } : {}),
-    }
+    },
+    opts.deadline
   );
   // Model dipilih sendiri lewat AI_MODEL: tidak diganti otomatis. Model bawaan: coba cadangan bila ditolak.
   const pinned = !!(process.env.AI_MODEL || process.env.GEMINI_MODEL);
@@ -164,7 +178,15 @@ async function callOpenAiCompatible(opts: AiCall): Promise<AiResponse> {
   let raw: unknown = null;
   for (const [i, m] of candidates.entries()) {
     try {
-      raw = await send(m);
+      try {
+        raw = await send(m);
+      } catch (e) {
+        // model yang tidak mengenal pengaturan berpikir: ulangi tanpa pengaturan itu
+        if (geminiLowThinking && e instanceof AiError && /reasoning|thinking/i.test(e.message)) {
+          geminiLowThinking = false;
+          raw = await send(m);
+        } else throw e;
+      }
       workingGeminiModel = m;
       break;
     } catch (e) {
@@ -198,7 +220,7 @@ async function callClaude(opts: AiCall): Promise<AiResponse> {
   const { model } = await getAiSettings();
   const base = (process.env.ANTHROPIC_BASE_URL || "https://api.anthropic.com").replace(/\/$/, "");
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 55_000);
+  const timer = setTimeout(() => ctrl.abort(), timeLeft(opts.deadline));
   try {
     const r = await fetch(`${base}/v1/messages`, {
       method: "POST",
@@ -225,7 +247,7 @@ async function callClaude(opts: AiCall): Promise<AiResponse> {
     return (await r.json()) as AiResponse;
   } catch (e) {
     if (e instanceof AiError) throw e;
-    if ((e as Error).name === "AbortError") throw new AiError("Layanan AI terlalu lama merespons. Coba lagi.");
+    if ((e as Error).name === "AbortError") throw new AiError("Asisten AI terlalu lama berpikir. Coba pertanyaan yang lebih spesifik.", "TIMEOUT");
     console.error("[ai] fetch", (e as Error).message, (e as { cause?: unknown }).cause);
     throw new AiError(explainNetworkError(e));
   } finally {

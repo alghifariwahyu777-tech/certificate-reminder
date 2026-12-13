@@ -102,7 +102,11 @@ export function AiChat({ userId, dailyLimit, compact = false }: { userId: string
         body: JSON.stringify({ messages: next.filter((m) => !m.error).map(({ role, content }) => ({ role, content })) }),
       });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) setMsgs([...next, { role: "assistant", content: d.message || "Asisten AI gagal menjawab.", error: true, at: Date.now() }]);
+      const fallback =
+        r.status === 504
+          ? "Asisten AI terlalu lama berpikir dan waktunya habis. Coba pertanyaan yang lebih spesifik."
+          : `Asisten AI gagal menjawab (kode ${r.status}). Coba lagi sebentar lagi.`;
+      if (!r.ok) setMsgs([...next, { role: "assistant", content: d.message || fallback, error: true, at: Date.now() }]);
       else {
         setMsgs([...next, { role: "assistant", content: d.answer, at: Date.now() }]);
         if (typeof d.remaining === "number") setRemaining(d.remaining);
