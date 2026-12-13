@@ -4,7 +4,7 @@
  * ke format kompatibel OpenAI, dan mode uji ("demo") dijawab tanpa AI sama sekali.
  * ANTHROPIC_BASE_URL / AI_BASE_URL hanya untuk pengujian.
  */
-import { aiProvider, getAiSettings } from "@/lib/ai/config";
+import { aiProvider, getAiSettings, GEMINI_FALLBACK_MODELS } from "@/lib/ai/config";
 import { demoReply } from "@/lib/ai/demo";
 
 export type AiContent =
@@ -18,7 +18,15 @@ export type AiTool = { name: string; description: string; input_schema: Record<s
 
 export type AiResponse = { content: AiContent[]; stop_reason: string; usage?: { input_tokens: number; output_tokens: number } };
 
-export class AiError extends Error {}
+export class AiError extends Error {
+  constructor(message: string, readonly code?: string) {
+    super(message);
+  }
+}
+
+/** Model Gemini terakhir yang berhasil dipakai (agar tidak mencoba ulang model yang ditolak). */
+let workingGeminiModel: string | null = null;
+export const activeGeminiModel = () => workingGeminiModel;
 
 export type AiCall = {
   system: string;
@@ -78,7 +86,10 @@ async function postJson(url: string, headers: Record<string, string>, body: unkn
     if (!r.ok) {
       const detail = await r.text().catch(() => "");
       console.error("[ai] HTTP", r.status, detail.slice(0, 300));
-      throw new AiError(explainHttpError(r.status, detail));
+      {
+        const why = explainHttpError(r.status, detail);
+        throw new AiError(why, why.startsWith("Model AI tidak ditemukan") ? "MODEL_NOT_FOUND" : undefined);
+      }
     }
     return await r.json();
   } catch (e) {
@@ -120,11 +131,12 @@ async function callOpenAiCompatible(opts: AiCall): Promise<AiResponse> {
     const props = (t.input_schema as { properties?: Record<string, unknown> }).properties ?? {};
     return { type: "function", function: { name: t.name, description: t.description, ...(Object.keys(props).length ? { parameters: t.input_schema } : {}) } };
   });
-  const data = (await postJson(
+  const send = (m: string) =>
+    postJson(
     `${base}/chat/completions`,
     { authorization: `Bearer ${key}` },
     {
-      model,
+      model: m,
       // model Gemini 2.5 memakai sebagian token untuk "berpikir"; beri ruang agar jawaban tidak kosong
       max_tokens: Math.max(opts.maxTokens ?? 1500, 8192),
       temperature: 0.2,
@@ -132,7 +144,26 @@ async function callOpenAiCompatible(opts: AiCall): Promise<AiResponse> {
       ...(tools?.length ? { tools } : {}),
       ...(opts.toolChoice ? { tool_choice: opts.toolChoice.type === "tool" ? { type: "function", function: { name: opts.toolChoice.name } } : "auto" } : {}),
     }
-  )) as { choices?: { message?: { content?: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[] }; finish_reason?: string }[] };
+  );
+  // Model dipilih sendiri lewat AI_MODEL: tidak diganti otomatis. Model bawaan: coba cadangan bila ditolak.
+  const pinned = !!(process.env.AI_MODEL || process.env.GEMINI_MODEL);
+  const candidates = pinned ? [model] : [...new Set([workingGeminiModel ?? model, ...GEMINI_FALLBACK_MODELS])];
+  let raw: unknown = null;
+  for (const [i, m] of candidates.entries()) {
+    try {
+      raw = await send(m);
+      workingGeminiModel = m;
+      break;
+    } catch (e) {
+      const notFound = e instanceof AiError && e.code === "MODEL_NOT_FOUND";
+      if (!notFound || i === candidates.length - 1) {
+        if (notFound) throw new AiError(`Model AI "${m}" tidak tersedia untuk kunci API ini.${pinned ? " Kosongkan variabel AI_MODEL di Vercel agar memakai model bawaan, lalu Redeploy." : ""}`, "MODEL_NOT_FOUND");
+        throw e;
+      }
+      console.warn("[ai] model tidak tersedia, mencoba cadangan:", m);
+    }
+  }
+  const data = raw as { choices?: { message?: { content?: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[] }; finish_reason?: string }[] };
   const msg = data.choices?.[0]?.message ?? {};
   const content: AiContent[] = [];
   if (msg.content) content.push({ type: "text", text: msg.content });
@@ -173,7 +204,10 @@ async function callClaude(opts: AiCall): Promise<AiResponse> {
     if (!r.ok) {
       const detail = await r.text().catch(() => "");
       console.error("[ai] HTTP", r.status, detail.slice(0, 300));
-      throw new AiError(explainHttpError(r.status, detail));
+      {
+        const why = explainHttpError(r.status, detail);
+        throw new AiError(why, why.startsWith("Model AI tidak ditemukan") ? "MODEL_NOT_FOUND" : undefined);
+      }
     }
     return (await r.json()) as AiResponse;
   } catch (e) {

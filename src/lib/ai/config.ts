@@ -45,7 +45,10 @@ export function aiProvider(): AiProvider {
   return "none";
 }
 
-export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+/** Model Gemini bawaan (tingkat gratis). Model 2.5 hanya untuk akun lama, jadi dipakai seri 3.x. */
+export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
+/** Dicoba berurutan bila model bawaan ditolak (mis. sudah dipensiunkan Google). */
+export const GEMINI_FALLBACK_MODELS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"];
 
 export type AiSettings = {
   enabled: boolean;
