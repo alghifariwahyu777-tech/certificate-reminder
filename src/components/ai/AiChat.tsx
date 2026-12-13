@@ -5,6 +5,7 @@ import { Send, Sparkles, ShieldCheck, Trash2 } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { cn } from "@/lib/utils";
+import { RichText } from "@/components/ai/RichText";
 
 type Msg = { role: "user" | "assistant"; content: string; error?: boolean; at?: number };
 
@@ -140,7 +141,8 @@ export function AiChat({ userId, dailyLimit, compact = false }: { userId: string
           <div key={i} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
             <div
               className={cn(
-                "max-w-[85%] whitespace-pre-wrap break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
+                "max-w-[90%] break-words rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
+                m.role === "user" && "whitespace-pre-wrap",
                 m.role === "user"
                   ? "bg-brand-blueDark text-white"
                   : m.error
@@ -148,7 +150,7 @@ export function AiChat({ userId, dailyLimit, compact = false }: { userId: string
                     : "border border-line bg-slate-50 text-ink dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
               )}
             >
-              {m.content}
+              {m.role === "assistant" && !m.error ? <RichText text={m.content} /> : m.content}
             </div>
           </div>
         ))}

@@ -68,17 +68,14 @@ export const AI_TOOLS: AiTool[] = [
   },
 ];
 
+/** Satu baris ringkas per project (tanpa pengulangan) agar AI cepat membaca dan tetap rapi bila ditampilkan langsung. */
 function rowLine(r: PortfolioRow) {
   const s = r.summary;
-  return [
-    `${r.projectNumber} | ${r.projectName}`,
-    `klien ${r.clientName}, PIC ${r.pic}, ${STATUS[r.status] ?? r.status}`,
-    r.status === "ONGOING" ? `kesehatan ${HEALTH[s.health] ?? s.health}: ${s.healthReason}` : null,
-    r.simple ? `project sederhana, progres ${pct(s.actualPercent)}` : `progres ${pct(s.actualPercent)} dari target saat ini ${pct(s.plannedPercent)}`,
-    `target selesai ${date(r.targetEndDate)}`,
-  ]
-    .filter(Boolean)
-    .join("; ");
+  const state =
+    r.status === "ONGOING"
+      ? `${HEALTH[s.health] ?? s.health}. ${r.simple ? `Project sederhana, progres ${pct(s.actualPercent)}.` : s.healthReason}`
+      : `${STATUS[r.status] ?? r.status}, progres ${pct(s.actualPercent)}.`;
+  return `**${r.projectNumber}** ${r.projectName}: ${state} Target selesai ${date(r.targetEndDate)}. Klien ${r.clientName}, PIC ${r.pic}.`;
 }
 
 async function findProject(rows: PortfolioRow[], key: string) {
@@ -105,7 +102,7 @@ export async function runTool(name: string, input: Record<string, unknown>): Pro
         .filter((r) => !input.kesehatan || (r.status === "ONGOING" && r.summary.health === input.kesehatan))
         .filter((r) => min === null || (r.status === "ONGOING" && -r.summary.deviation >= min));
       if (!list.length) return "Tidak ada project yang cocok.";
-      return `${list.length} project${list.length > 25 ? " (25 pertama)" : ""}:\n` + list.slice(0, 25).map((r) => "- " + rowLine(r)).join("\n");
+      return `${list.length} project${list.length > 25 ? " (25 pertama ditampilkan)" : ""}:\n` + list.slice(0, 25).map((r) => "- " + rowLine(r)).join("\n");
     }
     case "detail_project": {
       const { rows } = await getProjectPortfolio();

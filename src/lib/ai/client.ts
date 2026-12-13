@@ -56,6 +56,15 @@ function timeLeft(deadline?: number): number {
 
 /** Panggil penyedia AI yang dipasang (Claude, Gemini, atau mode uji). */
 export async function callAi(opts: AiCall): Promise<AiResponse> {
+  const t0 = Date.now();
+  try {
+    return await callAiInner(opts);
+  } finally {
+    console.info(`[ai] ${aiProvider()} ${((Date.now() - t0) / 1000).toFixed(1)} detik`);
+  }
+}
+
+async function callAiInner(opts: AiCall): Promise<AiResponse> {
   const provider = aiProvider();
   if (provider === "demo") return demoReply(opts);
   if (provider === "gemini") return callOpenAiCompatible(opts);

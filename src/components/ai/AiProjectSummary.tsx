@@ -5,6 +5,7 @@ import { Sparkles, X } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { useAiFeatures } from "@/components/ai/useAiFeatures";
+import { RichText } from "@/components/ai/RichText";
 
 /** Tombol "Ringkas dengan AI" di Ringkasan project. Tidak tampil bila fitur AI tidak aktif. */
 export function AiProjectSummary({ projectId }: { projectId: string }) {
@@ -49,7 +50,9 @@ export function AiProjectSummary({ projectId }: { projectId: string }) {
         {error ? (
           <p className="text-sm text-signal-expired">{error}</p>
         ) : (
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700 dark:text-slate-200">{text}</p>
+          <div className="text-sm leading-relaxed text-slate-700 dark:text-slate-200">
+            <RichText text={text ?? ""} />
+          </div>
         )}
         <p className="mt-3 text-xs text-slate-400">Dibuat AI dari data project ini. Bisa keliru; angka resmi tetap yang tampil di halaman ini.</p>
       </div>

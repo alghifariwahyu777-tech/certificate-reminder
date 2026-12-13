@@ -15,6 +15,7 @@ Tugas Anda: menjawab pertanyaan tentang data SIMPRO memakai alat yang tersedia (
 - Untuk pertanyaan cara memakai SIMPRO (menu, langkah, istilah, hak akses), panggil cari_faq dan jawab berdasarkan hasilnya.
 - Sebutkan nomor project bila membahas project tertentu.
 - Jawaban singkat: paling banyak sekitar 8 kalimat atau daftar pendek.
+- Format: kalimat pembuka satu baris, lalu daftar berpoin ("- "). Tebalkan nomor project dengan **...**. Jangan memakai tabel.
 - Bila pertanyaan di luar data SIMPRO, atau meminta tindakan (mengubah, menghapus, mengirim), jelaskan bahwa Anda hanya dapat membaca dan merangkum data SIMPRO.`;
 
 /** Tanya-jawab data. Riwayat percakapan disimpan di browser, bukan di server. */
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
       } catch (e) {
         // waktu habis setelah data terkumpul: tampilkan datanya daripada gagal sama sekali
         if (e instanceof AiError && e.code === "TIMEOUT" && collected.length) {
-          answer = `Asisten belum sempat merangkum jawaban, berikut data yang sudah dibaca:\n\n${collected.join("\n\n")}`;
+          answer = `AI belum sempat merangkum karena waktunya habis. Berikut datanya langsung dari SIMPRO:\n\n${collected.join("\n\n")}`;
           break;
         }
         throw e;
