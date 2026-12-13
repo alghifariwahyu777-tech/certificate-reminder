@@ -9,7 +9,14 @@ import { demoReply } from "@/lib/ai/demo";
 
 export type AiContent =
   | { type: "text"; text: string }
-  | { type: "tool_use"; id: string; name: string; input: Record<string, unknown> }
+  | {
+      type: "tool_use";
+      id: string;
+      name: string;
+      input: Record<string, unknown>;
+      /** data tambahan penyedia yang wajib dikirim balik apa adanya (mis. thought signature Gemini 3) */
+      extra?: Record<string, unknown>;
+    }
   | { type: "tool_result"; tool_use_id: string; content: string; is_error?: boolean };
 
 export type AiMessage = { role: "user" | "assistant"; content: string | AiContent[] };
@@ -118,7 +125,13 @@ async function callOpenAiCompatible(opts: AiCall): Promise<AiResponse> {
       const text = m.content.filter((c) => c.type === "text").map((c) => (c as { text: string }).text).join("\n");
       const calls = m.content
         .filter((c): c is Extract<AiContent, { type: "tool_use" }> => c.type === "tool_use")
-        .map((c) => ({ id: c.id, type: "function", function: { name: c.name, arguments: JSON.stringify(c.input ?? {}) } }));
+        .map((c) => ({
+          id: c.id,
+          type: "function",
+          function: { name: c.name, arguments: JSON.stringify(c.input ?? {}) },
+          // Gemini 3 mewajibkan thought signature dikirim balik; bila tidak ada, pakai nilai lewati validasi
+          extra_content: c.extra ?? { google: { thought_signature: "skip_thought_signature_validator" } },
+        }));
       messages.push({ role: "assistant", content: text || null, ...(calls.length ? { tool_calls: calls } : {}) });
     } else {
       for (const c of m.content) {
@@ -163,7 +176,7 @@ async function callOpenAiCompatible(opts: AiCall): Promise<AiResponse> {
       console.warn("[ai] model tidak tersedia, mencoba cadangan:", m);
     }
   }
-  const data = raw as { choices?: { message?: { content?: string | null; tool_calls?: { id: string; function: { name: string; arguments: string } }[] }; finish_reason?: string }[] };
+  const data = raw as { choices?: { message?: { content?: string | null; tool_calls?: { id: string; function: { name: string; arguments: string }; extra_content?: Record<string, unknown> }[] }; finish_reason?: string }[] };
   const msg = data.choices?.[0]?.message ?? {};
   const content: AiContent[] = [];
   if (msg.content) content.push({ type: "text", text: msg.content });
@@ -174,7 +187,7 @@ async function callOpenAiCompatible(opts: AiCall): Promise<AiResponse> {
     } catch {
       input = {};
     }
-    content.push({ type: "tool_use", id: tc.id || `call_${i}`, name: tc.function.name, input });
+    content.push({ type: "tool_use", id: tc.id || `call_${i}`, name: tc.function.name, input, ...(tc.extra_content ? { extra: tc.extra_content } : {}) });
   }
   return { content, stop_reason: msg.tool_calls?.length ? "tool_use" : "end_turn" };
 }
