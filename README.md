@@ -465,6 +465,14 @@ migration tetap lengkap.
 - **Impor alat kalibrasi** (Kalibrasi Alat → Impor Excel) dan **impor daftar klien** (Daftar Klien → Impor Excel): unduh template, periksa dulu, lalu simpan. Alat dicocokkan dengan Kode Aset lalu Nomor Seri; klien dicocokkan dengan nama di cabang aktif. Sel kosong tidak menghapus data lama. Pengguna pusat wajib memilih satu cabang sebelum mengimpor.
 - Migrasi baru: `20261209140000_file_templates`.
 
+## Asisten AI lebih cepat: jalur cepat dan jawaban bertahap (v97)
+
+- **Jalur cepat** (`src/lib/ai/intent.ts`): pertanyaan umum (project kritis/waspada, tertinggal lebih dari X%, nomor project, sertifikasi atau kalibrasi yang akan habis, tugas per bagian, ringkasan portofolio, dan cara pakai dari FAQ) langsung dipetakan ke alat data tanpa menunggu AI memilih alat. AI hanya dipanggil sekali untuk merangkum. Pertanyaan lain tetap lewat jalur biasa (AI memilih alat, lalu merangkum).
+- **Jawaban bertahap (streaming)**: `/api/ai/chat` mengirim baris JSON (`delta`, `done`, `error`); teks tampil sambil AI menulis, di halaman Asisten AI maupun tombol Bantuan. Didukung untuk Gemini, Claude, dan mode uji (`streamAi` di `src/lib/ai/client.ts`).
+- Bila AI lambat atau gagal saat merangkum, jawaban tetap disusun otomatis dari data SIMPRO; bila waktu habis di tengah jawaban, teks yang sudah ada dipertahankan dengan catatan.
+- Log server mencatat jalur (`[ai] jalur cepat/biasa selesai`) dan durasi panggilan (`[ai] gemini (bertahap) … detik`).
+- Tidak ada migrasi database baru.
+
 ## Tombol Bantuan, FAQ, riwayat chat AI, dan pesan galat AI yang jelas (v91–v96)
 
 - **Tombol Bantuan** bulat di pojok kanan bawah setiap halaman: tab **FAQ** (untuk semua pengguna, tanpa AI) dan tab **Tanya AI** (bila Asisten AI aktif untuk peran itu). Tidak perlu berpindah halaman; tombol perluas membuka halaman penuh.

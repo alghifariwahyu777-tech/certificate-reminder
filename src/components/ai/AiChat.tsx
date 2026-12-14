@@ -77,13 +77,15 @@ export function AiChat({ userId, dailyLimit, compact = false }: { userId: string
   const [msgs, setMsgs] = useHistory(userId);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
+  // teks jawaban yang sedang ditulis AI (belum masuk riwayat)
+  const [pending, setPending] = useState<string | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [msgs, busy]);
+  }, [msgs, busy, pending]);
 
   useEffect(() => {
     if (compact) inputRef.current?.focus();
@@ -102,19 +104,49 @@ export function AiChat({ userId, dailyLimit, compact = false }: { userId: string
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: next.filter((m) => !m.error).map(({ role, content }) => ({ role, content })) }),
       });
-      const d = await r.json().catch(() => ({}));
-      const fallback =
-        r.status === 504
-          ? "Asisten AI terlalu lama berpikir dan waktunya habis. Coba pertanyaan yang lebih spesifik."
-          : `Asisten AI gagal menjawab (kode ${r.status}). Coba lagi sebentar lagi.`;
-      if (!r.ok) setMsgs([...next, { role: "assistant", content: d.message || fallback, error: true, at: Date.now() }]);
-      else {
-        setMsgs([...next, { role: "assistant", content: d.answer, at: Date.now() }]);
-        if (typeof d.remaining === "number") setRemaining(d.remaining);
+      const isStream = (r.headers.get("content-type") || "").includes("ndjson");
+      if (!r.ok || !isStream || !r.body) {
+        const d = await r.json().catch(() => ({}));
+        const fallback =
+          r.status === 504
+            ? "Asisten AI terlalu lama berpikir dan waktunya habis. Coba pertanyaan yang lebih spesifik."
+            : `Asisten AI gagal menjawab (kode ${r.status}). Coba lagi sebentar lagi.`;
+        setMsgs([...next, { role: "assistant", content: d.message || d.answer || fallback, error: !r.ok, at: Date.now() }]);
+        return;
       }
+      // jawaban bertahap: tampilkan teks sambil AI menulis
+      const reader = r.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      let text = "";
+      let error: string | null = null;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        let i: number;
+        while ((i = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, i);
+          buf = buf.slice(i + 1);
+          if (!line.trim()) continue;
+          try {
+            const ev = JSON.parse(line) as { t: string; text?: string; message?: string; remaining?: number | null };
+            if (ev.t === "delta" && ev.text) {
+              text += ev.text;
+              setPending(text);
+            } else if (ev.t === "done" && typeof ev.remaining === "number") setRemaining(ev.remaining);
+            else if (ev.t === "error") error = ev.message || "Asisten AI gagal menjawab.";
+          } catch {
+            /* baris tidak lengkap */
+          }
+        }
+      }
+      if (error && !text) setMsgs([...next, { role: "assistant", content: error, error: true, at: Date.now() }]);
+      else setMsgs([...next, { role: "assistant", content: text || error || "Asisten AI tidak memberi jawaban. Coba lagi.", error: !text, at: Date.now() }]);
     } catch {
-      setMsgs([...next, { role: "assistant", content: "Tidak dapat terhubung ke server.", error: true, at: Date.now() }]);
+      setMsgs([...next, { role: "assistant", content: "Koneksi terputus sebelum jawaban selesai. Coba lagi.", error: true, at: Date.now() }]);
     } finally {
+      setPending(null);
       setBusy(false);
     }
   }
@@ -154,7 +186,24 @@ export function AiChat({ userId, dailyLimit, compact = false }: { userId: string
             </div>
           </div>
         ))}
-        {busy && <p className="text-sm text-slate-500">Asisten sedang membaca data...</p>}
+        {busy && pending && (
+          <div className="flex justify-start">
+            <div className="max-w-[90%] break-words rounded-2xl border border-line bg-slate-50 px-4 py-2.5 text-sm leading-relaxed text-ink dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+              <RichText text={pending} />
+              <span className="ml-0.5 inline-block h-3.5 w-1.5 animate-pulse rounded-sm bg-accent align-middle" aria-hidden />
+            </div>
+          </div>
+        )}
+        {busy && !pending && (
+          <p className="flex items-center gap-2 text-sm text-slate-500">
+            <span className="inline-flex gap-1" aria-hidden>
+              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent [animation-delay:-0.3s]" />
+              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent [animation-delay:-0.15s]" />
+              <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-accent" />
+            </span>
+            Asisten sedang membaca data...
+          </p>
+        )}
         <div ref={endRef} />
       </div>
       <form
