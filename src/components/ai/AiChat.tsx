@@ -206,8 +206,24 @@ export function AiChat({ userId, dailyLimit, compact = false }: { userId: string
         )}
         <div ref={endRef} />
       </div>
+      {msgs.length > 0 && (
+        // pertanyaan cepat tetap tersedia setelah percakapan dimulai
+        <div className="flex gap-2 overflow-x-auto border-t border-line px-3 pt-2.5 pb-0.5 [scrollbar-width:thin] dark:border-slate-700" aria-label="Pertanyaan cepat">
+          {EXAMPLES.map((e) => (
+            <button
+              key={e}
+              type="button"
+              disabled={busy}
+              onClick={() => ask(e)}
+              className="shrink-0 whitespace-nowrap rounded-full border border-line px-3 py-1 text-[12.5px] text-slate-600 hover:border-accent hover:text-accent disabled:opacity-50 dark:border-slate-700 dark:text-slate-300"
+            >
+              {e}
+            </button>
+          ))}
+        </div>
+      )}
       <form
-        className="flex items-end gap-2 border-t border-line p-3 dark:border-slate-700"
+        className={cn("flex items-end gap-2 p-3", msgs.length === 0 && "border-t border-line dark:border-slate-700")}
         onSubmit={(e) => {
           e.preventDefault();
           ask(q);

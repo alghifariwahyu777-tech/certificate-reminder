@@ -465,6 +465,11 @@ migration tetap lengkap.
 - **Impor alat kalibrasi** (Kalibrasi Alat → Impor Excel) dan **impor daftar klien** (Daftar Klien → Impor Excel): unduh template, periksa dulu, lalu simpan. Alat dicocokkan dengan Kode Aset lalu Nomor Seri; klien dicocokkan dengan nama di cabang aktif. Sel kosong tidak menghapus data lama. Pengguna pusat wajib memilih satu cabang sebelum mengimpor.
 - Migrasi baru: `20261209140000_file_templates`.
 
+## Pertanyaan cepat Asisten AI selalu tampil (v98)
+
+- Contoh pertanyaan (pertanyaan cepat) di Asisten AI tidak lagi hilang setelah percakapan dimulai: tampil sebagai baris tombol yang dapat digeser di atas kotak pertanyaan, di halaman Asisten AI maupun panel Bantuan. Tombol nonaktif sementara AI sedang menjawab.
+- Tidak ada migrasi database baru.
+
 ## Asisten AI lebih cepat: jalur cepat dan jawaban bertahap (v97)
 
 - **Jalur cepat** (`src/lib/ai/intent.ts`): pertanyaan umum (project kritis/waspada, tertinggal lebih dari X%, nomor project, sertifikasi atau kalibrasi yang akan habis, tugas per bagian, ringkasan portofolio, dan cara pakai dari FAQ) langsung dipetakan ke alat data tanpa menunggu AI memilih alat. AI hanya dipanggil sekali untuk merangkum. Pertanyaan lain tetap lewat jalur biasa (AI memilih alat, lalu merangkum).
