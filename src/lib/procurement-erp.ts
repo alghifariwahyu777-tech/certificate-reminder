@@ -2,7 +2,7 @@ import ExcelJS from "exceljs";
 import { prisma } from "@/lib/prisma";
 import { ensureCoaMaster } from "@/lib/coa";
 import { syncExpenses } from "@/lib/cost-docs";
-import { addGuideSheet, cellText, type SimpleImportSummary } from "@/lib/excel-import-shared";
+import { addGuideSheet, cellText, loadWorkbookForRead, type SimpleImportSummary } from "@/lib/excel-import-shared";
 import { noPrNumber, recognizedAmounts } from "@/lib/rbo-shared";
 
 /**
@@ -67,8 +67,7 @@ export type ErpItem = {
 };
 
 export async function parseErpProcurement(buffer: Buffer): Promise<{ items: ErpItem[]; noPr: number; skipped: number }> {
-  const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(buffer as unknown as ArrayBuffer);
+  const wb = await loadWorkbookForRead(buffer);
   let ws: ExcelJS.Worksheet | undefined;
   let headRow = 0;
   const col: Record<string, number> = {};

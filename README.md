@@ -465,6 +465,11 @@ migration tetap lengkap.
 - **Impor alat kalibrasi** (Kalibrasi Alat → Impor Excel) dan **impor daftar klien** (Daftar Klien → Impor Excel): unduh template, periksa dulu, lalu simpan. Alat dicocokkan dengan Kode Aset lalu Nomor Seri; klien dicocokkan dengan nama di cabang aktif. Sel kosong tidak menghapus data lama. Pengguna pusat wajib memilih satu cabang sebelum mengimpor.
 - Migrasi baru: `20261209140000_file_templates`.
 
+## Template rekap nota perjab UMK sama dengan KOMPAS (v102)
+
+- Tombol Template rekap nota (tab UMK) kini mengunduh berkas Template_Rekap_Nota_Perjab_UMK_KOMPAS.xlsx persis seperti aslinya: logo, judul, Bagian 1 biaya nota, Bagian 2 biaya pegawai, rumus KODE NOTA, TOTAL / UMK / PENGEMBALIAN, kolom tanda tangan, serta sheet Daftar Akun dan daftar Porto.
+- Impor rekap nota membaca template ini apa adanya, termasuk berkas yang logonya tidak terbaca oleh pustaka Excel, dan KODE NOTA yang belum terhitung (rumus belum dihitung Excel) dibuat otomatis dari nomor perjab.
+
 ## Realisasi Biaya mengikuti alur KOMPAS: pengadaan, payroll PTT, rekap nota (v101)
 
 - **Ringkasan per jenis.** Kartu di atas daftar Realisasi Biaya berganti mengikuti tab: Semua, UMK, PR, Vendor, Payroll PTT, SPPD, dan Dibatalkan, masing-masing dengan angka yang relevan (mis. PR: total nilai PR, biaya diakui di RAB, PR yang perlu ditautkan, total PO).

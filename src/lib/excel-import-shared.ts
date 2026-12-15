@@ -13,6 +13,8 @@ export function cellText(v: ExcelJS.CellValue): string {
   if (typeof v === "object") {
     if ("text" in v) return String((v as { text: string }).text).trim();
     if ("result" in v) return cellText((v as { result: ExcelJS.CellValue }).result);
+    if ("formula" in v || "sharedFormula" in v) return ""; // rumus tanpa hasil tersimpan
+
     if ("richText" in v) return (v as { richText: { text: string }[] }).richText.map((t) => t.text).join("").trim();
   }
   return String(v).trim();
@@ -133,3 +135,30 @@ export async function employeeLookup() {
 }
 
 export const isoToDate = (iso: string) => new Date(`${iso}T00:00:00.000Z`);
+
+/**
+ * Buka berkas Excel untuk dibaca saja. Gambar (logo) dibuang lebih dulu: ExcelJS gagal membaca gambar
+ * yang disimpan sebagian aplikasi (mis. template hasil openpyxl), padahal isinya tidak diperlukan untuk impor.
+ */
+export async function loadWorkbookForRead(buffer: Buffer): Promise<ExcelJS.Workbook> {
+  const wb = new ExcelJS.Workbook();
+  try {
+    await wb.xlsx.load(buffer as unknown as ArrayBuffer);
+    return wb;
+  } catch (first) {
+    const JSZip = (await import("jszip")).default;
+    const zip = await JSZip.loadAsync(buffer);
+    const names = Object.keys(zip.files);
+    if (!names.some((n) => n.startsWith("xl/drawings/"))) throw first;
+    for (const n of names) {
+      if (n.startsWith("xl/drawings/") || n.startsWith("xl/media/")) zip.remove(n);
+      else if (/^xl\/worksheets\/sheet[^/]*\.xml$/.test(n)) zip.file(n, (await zip.file(n)!.async("string")).replace(/<drawing\b[^>]*\/>/g, ""));
+      else if (/^xl\/worksheets\/_rels\/.*\.rels$/.test(n)) zip.file(n, (await zip.file(n)!.async("string")).replace(/<Relationship\b[^>]*\/drawings\/[^>]*\/>/g, ""));
+      else if (n === "[Content_Types].xml") zip.file(n, (await zip.file(n)!.async("string")).replace(/<Override\b[^>]*\/xl\/drawings\/[^>]*\/>/g, ""));
+    }
+    const clean = await zip.generateAsync({ type: "nodebuffer" });
+    const wb2 = new ExcelJS.Workbook();
+    await wb2.xlsx.load(clean as unknown as ArrayBuffer);
+    return wb2;
+  }
+}
