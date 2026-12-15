@@ -124,3 +124,9 @@ export function deniedMessage(area: Area): string {
   const who = MATRIX[area].map((r) => ROLE_LABEL[r]).join(", ");
   return `Bagian "${AREA_LABEL[area]}" hanya dapat diubah oleh ${who}.`;
 }
+
+
+/** Ganti kode peran dalam kurung pada teks lama, misalnya "(ADMIN)", dengan nama perannya. */
+export function prettyRoleCodes(text: string): string {
+  return text.replace(/\(([A-Z_]+)\)/g, (m, code) => (code in ROLE_LABEL ? `(${ROLE_LABEL[code as Role]})` : m));
+}

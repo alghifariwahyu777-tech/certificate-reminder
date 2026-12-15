@@ -127,7 +127,7 @@ export function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-2 w-80 bg-white border border-slate-200 rounded-md shadow-panel z-50 max-h-[70vh] overflow-y-auto">
+        <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] bg-white border border-slate-200 rounded-md shadow-panel z-50 max-h-[70vh] overflow-y-auto">
           <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
             <p className="text-sm font-semibold text-ink">Notifikasi</p>
             {newCount > 0 && (

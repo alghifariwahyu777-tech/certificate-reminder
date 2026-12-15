@@ -79,20 +79,21 @@ function BudgetCard({ data }: { data: ProjectMonitoringDTO }) {
         {data.budgetItems.length === 0 ? (
           <EmptyState icon={Wallet} text="Belum ada anggaran manual." action={data.rights.projectCost ? { label: "Tambah anggaran", onClick: () => openForm(null) } : undefined} />
         ) : (
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <tbody>
               {data.budgetItems.map((b) => (
                 <tr key={b.id} className="border-b border-slate-50 dark:border-slate-800/60">
-                  <td className="px-5 py-2.5">
-                    <p className="text-ink dark:text-slate-100">
+                  <td className="px-4 py-2.5 sm:px-5">
+                    <p className="break-words text-ink dark:text-slate-100">
                       {b.category}
                       <PackageTag data={data} id={b.packageId} />
                     </p>
-                    {b.description && <p className="text-xs text-slate-500">{b.description}</p>}
+                    {b.description && <p className="break-words text-xs text-slate-500">{b.description}</p>}
                   </td>
-                  <td className="px-5 py-2.5 text-right tabular-nums">{formatRupiah(b.amount)}</td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-right tabular-nums sm:px-5">{formatRupiah(b.amount)}</td>
                   {data.rights.projectCost && (
-                    <td className="px-3 py-2.5 w-20">
+                    <td className="w-16 px-2 py-2.5 sm:w-20 sm:px-3">
                       <div className="flex justify-end gap-1">
                         <button type="button" aria-label="Ubah anggaran" onClick={() => openForm(b)} className="p-1.5 rounded text-slate-400 hover:text-ink hover:bg-slate-100 dark:hover:bg-slate-800">
                           <Pencil className="h-4 w-4" />
@@ -105,6 +106,7 @@ function BudgetCard({ data }: { data: ProjectMonitoringDTO }) {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </CardContent>
 

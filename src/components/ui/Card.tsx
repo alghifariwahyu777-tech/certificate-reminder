@@ -15,8 +15,10 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
 }
 
 export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+  // judul + tombol di kanan: di ponsel tombol turun ke baris berikutnya agar keterangan tidak terjepit
+  const row = className?.includes("justify-between");
   return (
-    <div className={cn("px-5 pb-1 pt-4", className)} {...props} />
+    <div className={cn("px-5 pb-1 pt-4", className, row && "max-sm:flex-wrap max-sm:gap-y-2.5")} {...props} />
   );
 }
 

@@ -465,6 +465,19 @@ migration tetap lengkap.
 - **Impor alat kalibrasi** (Kalibrasi Alat → Impor Excel) dan **impor daftar klien** (Daftar Klien → Impor Excel): unduh template, periksa dulu, lalu simpan. Alat dicocokkan dengan Kode Aset lalu Nomor Seri; klien dicocokkan dengan nama di cabang aktif. Sel kosong tidak menghapus data lama. Pengguna pusat wajib memilih satu cabang sebelum mengimpor.
 - Migrasi baru: `20261209140000_file_templates`.
 
+## Tampilan ponsel dirapikan (v99)
+
+- Menu di ponsel kini terbuka setinggi layar. Sebelumnya menu terpotong setinggi header sehingga hanya tombol Keluar yang terlihat. Menu juga tertutup otomatis saat pindah halaman, bisa ditutup dengan Esc, dan halaman di belakangnya tidak ikut tergulir.
+- Pemilih cabang (untuk pengguna pusat) dan tombol mode gelap dipindah ke dalam menu ponsel. Header ponsel cukup berisi judul, Cari, notifikasi, dan profil, dan judul halaman tidak lagi terpotong.
+- Kartu di ponsel: label di kiri, nilai rata kiri di kolom yang sama, sehingga lebih mudah dibaca.
+- Tombol tidak lagi terpecah dua baris. Tombol di samping judul kartu turun ke baris berikutnya bila tidak muat.
+- Tombol di kepala project tersusun rapi di ponsel: Perbarui progres paling atas, diikuti Laporan project (PDF) dan Ubah project.
+- Daftar pengguna: nama dan email tidak terpotong; peran tampil di bawah nama.
+- Halaman Pengaturan dan tabel anggaran RAB tidak lagi melebar keluar layar di ponsel.
+- Angka pada kartu ringkasan diberi jarak dari judulnya.
+- Aktivitas dan Log Audit menulis nama peran ("Administrator"), bukan kode peran ("ADMIN").
+- Tidak ada migrasi database baru.
+
 ## Pertanyaan cepat Asisten AI selalu tampil (v98)
 
 - Contoh pertanyaan (pertanyaan cepat) di Asisten AI tidak lagi hilang setelah percakapan dimulai: tampil sebagai baris tombol yang dapat digeser di atas kotak pertanyaan, di halaman Asisten AI maupun panel Bantuan. Tombol nonaktif sementara AI sedang menjawab.

@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { createSession, verifyPassword, type Role } from "@/lib/auth";
 import { loginSchema } from "@/lib/validations";
 import { logAudit } from "@/lib/audit";
+import { ROLE_LABEL } from "@/lib/permissions";
 import { checkLoginRateLimit, recordFailedLogin, clearLoginAttempts } from "@/lib/rate-limit";
 
 function getClientIp(request: NextRequest): string {
@@ -66,7 +67,7 @@ export async function POST(request: NextRequest) {
     userName: user.name,
     action: "LOGIN",
     entityType: "Auth",
-    description: `${user.name} (${user.role}) berhasil login.`,
+    description: `${user.name} (${ROLE_LABEL[user.role as Role] ?? user.role}) berhasil login.`,
   });
 
   return NextResponse.json({ success: true });

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { prettyRoleCodes } from "@/lib/permissions";
 import { Card, CardHead, EmptyState } from "@/components/ui/Card";
 
 type ActivityItem = {
@@ -26,7 +27,7 @@ export function RecentActivity({ items }: { items: ActivityItem[] }) {
         <div className="mt-2 divide-y divide-slate-100 dark:divide-slate-800">
           {items.map((item) => (
             <div key={item.id} className="px-5 py-3 text-sm">
-              <p className="text-ink dark:text-slate-100">{item.description}</p>
+              <p className="text-ink dark:text-slate-100">{prettyRoleCodes(item.description)}</p>
               <p className="mt-0.5 text-xs text-slate-500">
                 {item.userName},{" "}
                 {new Date(item.createdAt).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}

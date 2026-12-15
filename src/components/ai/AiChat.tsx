@@ -241,7 +241,8 @@ export function AiChat({ userId, dailyLimit, compact = false }: { userId: string
           }}
           rows={2}
           maxLength={2000}
-          placeholder={compact ? "Tulis pertanyaan..." : "Tulis pertanyaan. Enter untuk kirim, Shift+Enter untuk baris baru."}
+          placeholder="Tulis pertanyaan..."
+          title="Enter untuk kirim, Shift+Enter untuk baris baru"
           className="min-h-[44px] flex-1 resize-none rounded-lg border border-line bg-white px-3 py-2 text-sm text-ink outline-none focus:border-accent dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         />
         <Button type="submit" disabled={busy || !q.trim()} aria-label="Kirim">

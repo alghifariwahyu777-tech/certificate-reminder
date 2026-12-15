@@ -456,7 +456,7 @@ export default async function ProjectDetailPage(context: { params: Promise<{ id:
                 )}
               </div>
             </div>
-            <div className="flex shrink-0 flex-wrap gap-2">
+            <div className="flex w-full shrink-0 flex-wrap gap-2 sm:w-auto [&>*]:flex-auto sm:[&>*]:flex-none [&_button]:w-full [&_button]:whitespace-nowrap sm:[&_button]:w-auto">
               <a href={`/api/projects/${project.id}/report`}>
                 <Button variant="outline" size="sm">
                   <Download className="h-4 w-4" />
@@ -472,7 +472,7 @@ export default async function ProjectDetailPage(context: { params: Promise<{ id:
                     </Button>
                   </Link>
                   {project.status === "ONGOING" && (
-                    <a href={simple ? "#ringkasan" : "#jadwal/progres/baru"}>
+                    <a href={simple ? "#ringkasan" : "#jadwal/progres/baru"} className="order-first basis-full sm:order-none sm:basis-auto">
                       <Button size="sm">
                         <TrendingUp className="h-4 w-4" />
                         Perbarui progres

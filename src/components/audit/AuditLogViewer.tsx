@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { prettyRoleCodes } from "@/lib/permissions";
 import {
   Eye,
   Download,
@@ -242,7 +243,7 @@ export function AuditLogViewer() {
                     <Icon className="h-4 w-4" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm text-ink">{log.description}</p>
+                    <p className="text-sm text-ink">{prettyRoleCodes(log.description)}</p>
                     <p className="text-xs text-slate-400 mt-0.5 font-mono">
                       {log.userName}, {ENTITY_LABEL[log.entityType] ?? log.entityType},{" "}
                       {new Date(log.createdAt).toLocaleString("id-ID", {

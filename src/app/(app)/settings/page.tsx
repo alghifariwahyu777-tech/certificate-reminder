@@ -52,9 +52,9 @@ export default async function SettingsPage() {
     <>
       <Navbar title="Pengaturan" subtitle="Pengguna, kategori, template email, data master, dan pengaturan sistem" adminName={session?.name || "Admin"} role={role} />
       <PageBody>
-        <div className="grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
           {sections.map((group) => (
-            <section key={group.label} aria-label={group.label ?? undefined} className="space-y-2">
+            <section key={group.label} aria-label={group.label ?? undefined} className="min-w-0 space-y-2">
               <h2 className="text-[13px] font-semibold text-slate-500">{group.label}</h2>
               <div className="overflow-hidden rounded-xl border border-line bg-white dark:border-slate-700 dark:bg-slate-900">
                 {group.items.map((item, i) => (
@@ -68,20 +68,20 @@ export default async function SettingsPage() {
                       <span className="block text-sm font-medium text-ink dark:text-slate-100">{item.label}</span>
                       {item.description && <span className="block truncate text-xs text-slate-500">{item.description}</span>}
                     </span>
-                    <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden />
+                    <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
                   </Link>
                 ))}
               </div>
             </section>
           ))}
-          <section aria-label="Akun saya" className="space-y-2">
+          <section aria-label="Akun saya" className="min-w-0 space-y-2">
             <h2 className="text-[13px] font-semibold text-slate-500">Akun saya</h2>
             <Link href="/profile" className="flex items-center gap-3 rounded-xl border border-line bg-white px-4 py-3 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800">
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium text-ink dark:text-slate-100">Profil dan kata sandi</span>
                 <span className="block text-xs text-slate-500">Ubah nama atau ganti kata sandi</span>
               </span>
-              <ChevronRight className="h-4 w-4 text-slate-400" aria-hidden />
+              <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" aria-hidden />
             </Link>
           </section>
         </div>

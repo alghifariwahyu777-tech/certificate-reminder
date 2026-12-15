@@ -132,7 +132,7 @@ export function UserManager({
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-slate-500">{users.length} pengguna terdaftar</p>
         <Button onClick={openAdd}>
           <Plus className="h-4 w-4" />
@@ -143,8 +143,8 @@ export function UserManager({
       <Card>
         <div className="divide-y divide-slate-100">
           {users.map((user) => (
-            <div key={user.id} className="flex items-center justify-between px-5 py-3.5 gap-3">
-              <div className="flex items-center gap-3 min-w-0">
+            <div key={user.id} className="flex items-center justify-between px-4 py-3.5 gap-2 sm:px-5 sm:gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
                 <div className="h-9 w-9 rounded-full bg-brand-blueDark text-white flex items-center justify-center text-xs font-semibold font-mono shrink-0">
                   {user.name
                     .split(" ")
@@ -167,14 +167,17 @@ export function UserManager({
                   </div>
                   <p className="text-xs text-slate-400 truncate">
                     {user.email}
-                    {showBranch && <span className="text-slate-500">, {branchName(user.branchId)}</span>}
+                    {showBranch && <span className="block truncate text-slate-500 sm:inline"><span className="hidden sm:inline">, </span>{branchName(user.branchId)}</span>}
                   </p>
+                  <span className="mt-1 inline-flex sm:hidden"><span className="stamp-badge border-[#C9DDF0] bg-[#EEF5FB] text-brand-blueDark dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200" title={ROLE_DUTY[user.role as Role]}>
+                      {ROLE_LABEL[user.role as Role] ?? user.role}
+                    </span></span>
                 </div>
               </div>
-              <div className="flex items-center gap-3 shrink-0">
-                <span className="stamp-badge border-[#C9DDF0] bg-[#EEF5FB] text-brand-blueDark dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200" title={ROLE_DUTY[user.role as Role]}>
+              <div className="flex items-center gap-1 shrink-0 sm:gap-3">
+                <span className="hidden sm:inline-flex"><span className="stamp-badge border-[#C9DDF0] bg-[#EEF5FB] text-brand-blueDark dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200" title={ROLE_DUTY[user.role as Role]}>
                   {ROLE_LABEL[user.role as Role] ?? user.role}
-                </span>
+                </span></span>
                 <button
                   onClick={() => openEdit(user)}
                   className="p-1.5 rounded hover:bg-slate-100 text-slate-500 hover:text-accent"
