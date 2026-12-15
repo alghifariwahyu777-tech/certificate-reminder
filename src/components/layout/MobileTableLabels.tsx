@@ -35,7 +35,7 @@ export function MobileTableLabels() {
               if (k === "check") td.classList.add("m-check");
               else if (k === "actions") td.classList.add("m-actions");
               else if (i === titleIdx) td.classList.add("m-title");
-              else if ((td.textContent || "").trim() || td.querySelector("svg,span,img")) {
+              else if ((td.textContent || "").trim() || td.querySelector("svg,span,img,input:not([type=checkbox]),select,textarea")) {
                 td.dataset.label = k;
                 td.classList.add("m-labeled");
               }

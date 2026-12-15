@@ -98,16 +98,19 @@ export function MobileNav({ role, isBranchUser = false, clientFeatures = false, 
                 </div>
               ))}
             </nav>
-            <form action="/api/auth/logout" method="POST" className="flex items-center justify-between gap-2 px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-white/10">
-              <button
-                type="submit"
-                className="flex flex-1 items-center gap-3 rounded px-3 py-2.5 text-sm text-slate-300"
-              >
-                <LogOut className="h-4 w-4" />
-                Keluar
-              </button>
+            {/* tombol mode gelap di luar form Keluar, supaya tidak ikut mengirim form */}
+            <div className="flex items-center justify-between gap-2 px-3 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-white/10">
+              <form action="/api/auth/logout" method="POST" className="flex-1">
+                <button
+                  type="submit"
+                  className="flex w-full items-center gap-3 rounded px-3 py-2.5 text-sm text-slate-300"
+                >
+                  <LogOut className="h-4 w-4" />
+                  Keluar
+                </button>
+              </form>
               <ThemeToggle className="text-sky-100 hover:bg-white/10 dark:text-sky-100 dark:hover:bg-white/10" />
-            </form>
+            </div>
           </div>
           <div className="flex-1 bg-ink/40" onClick={() => setOpen(false)} />
         </div>,

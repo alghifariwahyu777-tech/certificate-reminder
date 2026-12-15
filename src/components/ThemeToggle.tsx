@@ -9,6 +9,7 @@ export function ThemeToggle({ className }: { className?: string }) {
 
   return (
     <button
+      type="button"
       onClick={toggleTheme}
       aria-label={theme === "dark" ? "Ganti ke mode terang" : "Ganti ke mode gelap"}
       className={cn(

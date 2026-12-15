@@ -17,7 +17,8 @@ const COLUMNS: Column[] = [
   { key: "costCenter", header: "Segmen 4", width: 10, note: "Bila kosong dianggap 06. Isi 00 untuk penyesuaian atau pengembalian dana." },
   { key: "amount", header: "Nominal (Rp)", width: 16, note: "Nominal baris biaya. Boleh negatif hanya untuk segmen 4 = 00." },
   { key: "description", header: "Keterangan", width: 30 },
-  { key: "employee", header: "Pegawai", width: 24, note: "NPP, email, atau nama lengkap. Wajib untuk SPPD, disarankan untuk PTT." },
+  { key: "employee", header: "Pegawai", width: 24, note: "NPP, email, atau nama lengkap. Wajib untuk SPPD. Payroll PTT tidak per pegawai: cukup total per project." },
+  { key: "division", header: "Bidang", width: 12, note: "BIP, BITU, KACAB, atau MRW (UP Morowali). Boleh kosong." },
   { key: "notes", header: "Catatan Dokumen", width: 26 },
 ];
 
@@ -29,8 +30,8 @@ const TYPE_ALIASES: Record<string, CostDocType> = {
 export async function costDocTemplateXlsx(): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
   const ws = addDataSheet(wb, "Dokumen Biaya", COLUMNS, {
-    type: "PR", number: "CONTOH-PR-001", docDate: new Date(Date.UTC(2026, 11, 2)), vendor: "CV Contoh Vendor", docAmount: 12500000,
-    projectNumber: "", accountCode: "4421", costCenter: "06", amount: 12500000, description: "Sewa alat",
+    type: "VENDOR", number: "CONTOH-INV-001", docDate: new Date(Date.UTC(2026, 11, 2)), vendor: "CV Contoh Vendor",
+    projectNumber: "", accountCode: "4421", costCenter: "06", amount: 12500000, description: "Sewa alat (contoh)", division: "BIP",
   });
   for (let r = 2; r <= 500; r++) ws.getCell(r, 1).dataValidation = { type: "list", allowBlank: true, formulae: [`"${COST_DOC_TYPES.join(",")}"`] };
   ws.getColumn(11).numFmt = "@";
@@ -47,7 +48,8 @@ export async function costDocTemplateXlsx(): Promise<Buffer> {
     "Petunjuk impor dokumen biaya (UMK, PR, Vendor, Payroll PTT, SPPD)",
     "1. Satu baris untuk satu baris biaya. Baris dengan Jenis dan Nomor Dokumen yang sama digabung menjadi satu dokumen. Hapus baris contoh sebelum mengimpor.",
     "2. UMK yang belum diperjab: cukup satu baris tanpa Kode Akun dan Nominal. UMK yang sudah diperjab: isi baris biayanya; UMK dibuka lalu langsung diperjab.",
-    "3. Payroll PTT memakai akun 4151, 4152, atau 4153; SPPD memakai akun 4302 dan wajib mengisi Pegawai.",
+    "3. Payroll PTT dicatat sebagai total per project per bulan (satu baris per project dan akun 4151, 4152, atau 4153), tanpa nama pegawai. SPPD memakai akun 4302 dan wajib mengisi Pegawai.",
+    "   Pengadaan (PR, PO, BPG) diimpor dari tarikan ERP lewat tab PR, dan perjab UMK diimpor dari Rekap Nota lewat tab UMK; template ini untuk tagihan vendor, payroll PTT, SPPD, dan UMK lama.",
     "4. Setiap baris diperiksa terhadap Master Akun seperti saat mencatat manual. Daftar project dan akun biaya ada di sheet Daftar.",
     "5. Dokumen yang nomornya sudah ada, atau biayanya kemungkinan sudah tercatat, dilewati agar tidak tercatat dua kali.",
     "6. Bila diimpor oleh Keuangan atau Administrator, aturan UMK (batas nilai dan jumlah per minggu) tidak diterapkan karena data impor biasanya data lama; tanda ini tercatat di dokumen.",
@@ -131,7 +133,8 @@ export async function importCostDocsFromExcel(buffer: Buffer, opts: { save: bool
       summary.rows.push({ row: g.row, name: label, action: "BARU", message: g.type === "UMK" ? (lines.length ? "UMK dibuka lalu diperjab" : "UMK dibuka (belum diperjab)") : undefined });
       continue;
     }
-    const base = { type: g.type, number, period, vendor: h.vendor?.trim() || null, requester: h.requester?.trim() || null, notes: h.notes?.trim() || null, override: g.type === "UMK" && canOverride, confirmDuplicates: true };
+    const division = (h.division || "").trim().toUpperCase().replace("UP MOROWALI", "MRW").replace("MOROWALI", "MRW") || null;
+    const base = { type: g.type, number, period, vendor: h.vendor?.trim() || null, requester: h.requester?.trim() || null, notes: h.notes?.trim() || null, division, override: g.type === "UMK" && canOverride, confirmDuplicates: true };
     const user = { name: opts.user.name, role: opts.user.role };
     if (g.type === "UMK") {
       const opened = await saveCostDocument({ ...base, stage: "OPEN", docDate: h.docDate, amount: docAmount, lines: [] }, user);

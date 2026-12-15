@@ -757,6 +757,7 @@ model Project {
   targetEndDate         DateTime // reminder milestones are computed from this date
   actualEndDate         DateTime? // set when the project is actually finished — distinct from the target
   status                String                  @default("ONGOING") // "ONGOING" | "COMPLETED" | "CANCELLED" — reminders only fire while ONGOING
+  division              String? // bidang pengelola: BIP | BITU | KACAB | MRW (UP Morowali)
   simpleTracking        Boolean                 @default(false) // true = project sederhana (jasa singkat/ritel): tanpa Gantt dan Kurva S, progres diisi langsung
   usePackages           Boolean                 @default(false) // true = kontrak induk dengan beberapa paket pekerjaan; nilai dan periode dihitung dari paket
   // --- Baseline (triple constraint): the original plan, locked once so later changes are measured against it ---
@@ -1366,6 +1367,9 @@ model CostDocument {
   ruleOverride Boolean            @default(false) // aturan UMK diabaikan oleh Keuangan
   cancelReason String?
   notes        String?
+  division     String? // bidang: BIP | BITU | KACAB | MRW (UP Morowali)
+  source       String? // PR: "ERP" (impor tarikan ERP) | "MANUAL"
+  unitName     String? // PR: organization unit dari ERP
   fileUrl      String?
   driveFileId  String?
   fileMimeType String?
@@ -1390,16 +1394,32 @@ model CostDocumentLine {
   projectId   String?
   project     Project?        @relation(fields: [projectId], references: [id], onDelete: SetNull)
   costCenter  String          @default("06") // segmen 4
-  accountCode String
-  account     CoaAccount      @relation(fields: [accountCode], references: [code])
-  amount      Decimal
+  accountCode String? // kosong hanya untuk item PR yang akunnya belum diisi
+  account     CoaAccount?     @relation(fields: [accountCode], references: [code])
+  amount      Decimal // nilai yang diakui sebagai biaya (PR: PR Amount, lalu PO Amount setelah BPG)
   description String?
   employeeId  String?
   employee    Employee?       @relation(fields: [employeeId], references: [id], onDelete: SetNull)
   expense     ProjectExpense?
+  sortOrder   Int             @default(0)
+  // --- item pengadaan (PR > RAB > PO > BPG), sumber: KOMPAS Pengadaan ---
+  itemCode     String?
+  itemCategory String?
+  quantity     Decimal?
+  uom          String?
+  unitPrice    Decimal?
+  prAmount     Decimal? // nilai PR item (0 untuk pembelian TANPA PR)
+  poNumber     String?
+  poDate       DateTime?
+  poAmount     Decimal?
+  vendor       String?
+  bpgNumber    String? // nomor BPG / receipt
+  bpgDate      DateTime?
+  importKey    String? // sidik jari baris tarikan ERP, agar impor ulang memperbarui item yang sama
 
   @@index([documentId])
   @@index([projectId])
+  @@index([importKey])
 }
 
 /// Kompensasi akhir kontrak PTT dan BAST. Sumber: HC Hub Kompensasi.gs (rumus Excel pusat). Satu kontrak paling banyak satu kompensasi.

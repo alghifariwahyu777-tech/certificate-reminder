@@ -67,6 +67,7 @@ export async function PUT(request: NextRequest, context: { params: Promise<{ id:
       actualEndDate: parsed.data.actualEndDate ? new Date(parsed.data.actualEndDate) : null,
       status: parsed.data.status,
       // paket pekerjaan selalu memakai jadwal kegiatan, jadi tidak bisa sederhana
+      ...(parsed.data.division !== undefined ? { division: parsed.data.division || null } : {}),
       ...(parsed.data.simpleTracking !== undefined ? { simpleTracking: project.usePackages ? false : parsed.data.simpleTracking } : {}),
       description: parsed.data.description || null,
       notes: parsed.data.notes || null,

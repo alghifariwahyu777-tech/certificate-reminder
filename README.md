@@ -465,6 +465,22 @@ migration tetap lengkap.
 - **Impor alat kalibrasi** (Kalibrasi Alat → Impor Excel) dan **impor daftar klien** (Daftar Klien → Impor Excel): unduh template, periksa dulu, lalu simpan. Alat dicocokkan dengan Kode Aset lalu Nomor Seri; klien dicocokkan dengan nama di cabang aktif. Sel kosong tidak menghapus data lama. Pengguna pusat wajib memilih satu cabang sebelum mengimpor.
 - Migrasi baru: `20261209140000_file_templates`.
 
+## Realisasi Biaya mengikuti alur KOMPAS: pengadaan, payroll PTT, rekap nota (v101)
+
+- **Ringkasan per jenis.** Kartu di atas daftar Realisasi Biaya berganti mengikuti tab: Semua, UMK, PR, Vendor, Payroll PTT, SPPD, dan Dibatalkan, masing-masing dengan angka yang relevan (mis. PR: total nilai PR, biaya diakui di RAB, PR yang perlu ditautkan, total PO).
+- **Pengadaan PR > RAB > PO > BPG.** Satu PR berisi beberapa item; tiap item ditautkan ke project (RAB) dan akun, lalu diisi nomor dan nilai PO, vendor, serta BPG. Biaya tercatat sebesar nilai PR, dan setelah BPG berganti menjadi nilai PO (paling tinggi sebesar nilai PR; PO di bawah PR mengembalikan saldo anggaran). Daftar PR menampilkan alur empat langkah dan langkah berikutnya, dengan saringan Perlu ditautkan RAB dan Menunggu BPG. Detail PR punya pengisian cepat (project, PO, BPG untuk semua item).
+- **Impor tarikan ERP pengadaan.** Berkas Monitoring Realisasi Pengadaan dari ERP diunggah apa adanya (kolom PR NUMBER, PR AMOUNT, ACCOUNT, PO, RECEIPT, dan lainnya). Baris tanpa nomor PR dicatat sebagai pembelian TANPA PR. Impor ulang memperbarui PO, BPG, dan vendor tanpa mengubah tautan project yang sudah dipilih.
+- **Payroll PTT proyek per project per bulan.** Tidak lagi per pegawai: satu baris = satu project, segmen 5 (4151, 4152, 4153), nominal, sifat (Biaya atau Pengurang), dan keterangan; total jumlah project dan total payroll tampil di form. Ada tombol Salin dari bulan sebelumnya. Total payroll per project juga tampil untuk HC di halaman Kontrak Pegawai.
+- **Perjab UMK dari Rekap Nota.** Template Rekapitulasi Nota Realisasi UMK (satu sheet = satu perjab, bagian biaya nota dan biaya pegawai). Saat impor, project diusulkan dari NO RAB atau nama client dan tanggal nota, akun ditebak dari jenis biaya bila NO AKUN kosong, lalu UMK terbuka diperjab atau UMK baru dibuka dan langsung diperjab. Format rekap lama tetap terbaca.
+- **Bidang.** Dokumen dan project punya bidang (BIP, BITU, Kacab, UP Morowali). Form mendahulukan project bidang yang dipilih, dan daftar bisa disaring per bidang. Bidang project diisi di form project.
+- **Lainnya.** Dokumen yang dibatalkan bisa dipulihkan. Template impor umum kini untuk vendor, payroll PTT, SPPD, dan UMK lama.
+- Migrasi: `20261215090000_rbo_procurement_flow` (kolom baru, tidak menghapus data). PR lama otomatis memakai nominalnya sebagai nilai PR.
+
+## Perbaikan: tombol mode gelap di menu ponsel membuat keluar (v100)
+
+- Di v99 tombol mode gelap/terang di menu ponsel terletak di dalam form Keluar, sehingga menekannya ikut mengirim form dan pengguna keluar dari sistem. Tombol sekarang dipisah dari form Keluar dan diberi type="button".
+- Tidak ada migrasi database baru.
+
 ## Tampilan ponsel dirapikan (v99)
 
 - Menu di ponsel kini terbuka setinggi layar. Sebelumnya menu terpotong setinggi header sehingga hanya tombol Keluar yang terlihat. Menu juga tertutup otomatis saat pindah halaman, bisa ditutup dengan Esc, dan halaman di belakangnya tidak ikut tergulir.

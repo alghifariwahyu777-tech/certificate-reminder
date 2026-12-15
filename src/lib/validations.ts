@@ -472,6 +472,8 @@ export const projectSchema = z.object({
   status: z.enum(["ONGOING", "COMPLETED", "CANCELLED"]).default("ONGOING"),
   /** project sederhana: tanpa Gantt dan Kurva S (jasa singkat/ritel) */
   simpleTracking: z.boolean().optional(),
+  /** bidang pengelola (BIP, BITU, KACAB, MRW); dipakai menyaring project di Realisasi Biaya */
+  division: z.string().max(10).optional().or(z.literal("")),
   description: z.string().optional(),
   notes: z.string().optional(),
   province: z.string().max(60).optional().or(z.literal("")),

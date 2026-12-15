@@ -675,11 +675,11 @@ export default async function GuidePage() {
         },
         {
           id: "realisasi-biaya",
-          tags: "rbo umk perjab pr vendor ptt sppd coa akun segmen",
+          tags: "rbo umk perjab rekap nota pr po bpg erp pengadaan vendor ptt payroll sppd coa akun segmen bidang",
           title: "Realisasi biaya (UMK, PR, vendor, PTT, SPPD)",
           lead: (
             <p>
-              Catat setiap pengeluaran sebagai dokumen di menu Realisasi Biaya. UMK dibuka dulu (maks. sesuai Pengaturan, 2 per pemohon per minggu, dan tidak boleh ada UMK minggu lalu yang belum diperjab), lalu diperjab dengan rincian biaya per project. Setiap baris diperiksa terhadap Master Akun. Baris yang menaut project otomatis masuk ke Realisasi Biaya project tersebut; membatalkan dokumen mengeluarkannya lagi.
+              Catat setiap pengeluaran sebagai dokumen di menu Realisasi Biaya. UMK dibuka dulu (maks. sesuai Pengaturan, 2 per pemohon per minggu, dan tidak boleh ada UMK minggu lalu yang belum diperjab), lalu diperjab dengan rincian biaya per project; banyak perjab sekaligus diimpor dari Rekap Nota Perjab UMK (tab UMK). Pengadaan mengikuti alur PR, tautkan ke RAB, PO, lalu BPG: impor tarikan ERP di tab PR, tautkan tiap PR ke project, dan biaya tercatat sebesar nilai PR lalu berganti menjadi nilai PO setelah BPG. Pembelian tanpa PR dicatat dengan nomor PO. Payroll PTT dicatat sebagai total per project per bulan (akun 4151 sampai 4153). Ringkasan di atas daftar berganti mengikuti jenis dokumen yang dibuka. Setiap baris diperiksa terhadap Master Akun. Baris yang menaut project otomatis masuk ke Realisasi Biaya project tersebut; membatalkan dokumen mengeluarkannya lagi, dan dokumen yang dibatalkan bisa dipulihkan.
             </p>
           ),
         },

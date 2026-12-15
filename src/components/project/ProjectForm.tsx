@@ -1,5 +1,6 @@
 "use client";
 
+import { DIVISIONS } from "@/lib/rbo-shared";
 import { RabTemplateLink } from "@/components/project/RabTemplateLink";
 import { AiContractReader } from "@/components/ai/AiContractReader";
 
@@ -220,7 +221,7 @@ export function ProjectForm({
       )}
       <Card>
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_10rem]">
             <div>
               <Label htmlFor="pr-number">Nomor project</Label>
               <Input id="pr-number" {...register("projectNumber")} error={errors.projectNumber?.message} placeholder="Contoh: PRJ-2026-001" />
@@ -232,6 +233,17 @@ export function ProjectForm({
                 {categories.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
+                  </option>
+                ))}
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="pr-division">Bidang</Label>
+              <Select id="pr-division" {...register("division")}>
+                <option value="">Belum ditentukan</option>
+                {DIVISIONS.map((d) => (
+                  <option key={d.code} value={d.code}>
+                    {d.label}
                   </option>
                 ))}
               </Select>
